@@ -1,0 +1,811 @@
+import 'dart:async';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import '../characters/characters.dart';
+import '../data/dictionary.dart';
+import '../logic/checker.dart';
+import '../logic/generator.dart' show typeEnPrompt;
+import '../logic/speech_input.dart';
+import '../models.dart';
+import '../sfx.dart';
+import '../state/app_state.dart';
+import '../theme.dart';
+import '../tts.dart';
+import 'chunky.dart';
+
+typedef OnAnswer = void Function(String? answer);
+
+/// Ink colour for text inside speech bubbles (bubbles stay white in both themes).
+const bubbleInk = Color(0xFF23304A);
+
+const _cast = [Cast.lurdes, Cast.tiago, Cast.ines, Cast.manuel, Cast.rita, Cast.galo];
+
+/// Deterministic cast member for a sentence.
+Cast castFor(String s, [int shift = 0]) {
+  var h = 0;
+  for (final c in s.codeUnits) {
+    h = (h * 31 + c) & 0x7fffffff;
+  }
+  return _cast[(h + shift) % _cast.length];
+}
+
+class ExerciseView extends StatelessWidget {
+  final Exercise ex;
+  final bool locked, hints;
+  final Verdict? verdict;
+  final OnAnswer onAnswer;
+  final VoidCallback? onSubmit, onCantSpeak, onSpeakUnavailable;
+  const ExerciseView({
+    super.key,
+    required this.ex,
+    required this.locked,
+    required this.verdict,
+    required this.onAnswer,
+    this.hints = true,
+    this.onSubmit,
+    this.onCantSpeak,
+    this.onSpeakUnavailable,
+  });
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final small = box.maxHeight < 470;
+        final head = Padding(
+          padding: EdgeInsets.only(bottom: small ? 8 : 16),
+          child: Text(ex.prompt, style: ts(small ? 20 : 24)),
+        );
+        final v = _Ctx(ex: ex, locked: locked, verdict: verdict, onAnswer: onAnswer, head: head, hints: hints, charSize: small ? 58 : 84);
+        switch (ex.type) {
+          case ExType.pick:
+          case ExType.listenPick:
+          case ExType.blank:
+          case ExType.chat:
+            return _Pick(c: v);
+          case ExType.bank:
+          case ExType.tapHear:
+            return _Bank(c: v);
+          case ExType.match:
+            return _Match(c: v, onSubmit: onSubmit);
+          case ExType.listenType:
+          case ExType.type:
+            return _TypeIn(c: v, onSubmit: onSubmit);
+          case ExType.speak:
+            return _Speak(c: v, onCantSpeak: onCantSpeak, onUnavailable: onSpeakUnavailable);
+        }
+      });
+}
+
+class _Ctx {
+  final Exercise ex;
+  final bool locked, hints;
+  final Verdict? verdict;
+  final OnAnswer onAnswer;
+  final Widget head;
+  final double charSize;
+  const _Ctx({required this.ex, required this.locked, required this.verdict, required this.onAnswer, required this.head, required this.hints, required this.charSize});
+}
+
+// ---------- characters + hints ----------
+
+/// A cast member with a speech bubble. Talks while TTS plays, reacts to the verdict.
+class Talker extends StatelessWidget {
+  final Cast cast;
+  final Widget child;
+  final Verdict? verdict;
+  final double size;
+  final bool right;
+  const Talker({super.key, required this.cast, required this.child, this.verdict, this.size = 84, this.right = false});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+        valueListenable: Speech.speaking,
+        builder: (_, talking, _) {
+          final mood = verdict != null ? (verdict == Verdict.wrong ? Mood.sad : Mood.happy) : (talking ? Mood.talking : Mood.idle);
+          final who = CharacterView(cast, mood: mood, size: size);
+          final bubble = Expanded(child: SpeechBubble(tailLeft: !right, child: child));
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: right ? [bubble, who] : [who, bubble],
+          );
+        },
+      );
+}
+
+OverlayEntry? _popover;
+
+/// Closes the word-hint popover if one is open; true when something was closed (back button).
+bool closeHint() {
+  final e = _popover;
+  _popover = null;
+  if (e == null || !e.mounted) return false;
+  e.remove();
+  return true;
+}
+
+void _showHint(BuildContext context, String word, Offset at) {
+  final clean = word.replaceAll(RegExp(r'^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$', unicode: true), '');
+  if (clean.isEmpty) return;
+  Sfx.tap();
+  Speech.speak(clean);
+  closeHint();
+  final hint = hintFor(clean);
+  if (hint == null) return;
+  final overlay = Overlay.of(context);
+  late OverlayEntry e;
+  e = OverlayEntry(builder: (ctx) {
+    final w = MediaQuery.sizeOf(ctx).width;
+    return Stack(children: [
+      Positioned(
+        left: (at.dx - 90).clamp(8.0, w - 188),
+        top: (at.dy - 74).clamp(30.0, 2000.0),
+        width: 180,
+        // no barrier: any tap outside closes it and still reaches whatever was tapped
+        child: TapRegion(
+          onTapOutside: (_) => closeHint(),
+          child: IgnorePointer(
+          child: Material(
+            color: Colors.transparent,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: C.text,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 3))],
+              ),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(clean, style: ts(13, color: C.bg.withValues(alpha: .7), w: FontWeight.w700)),
+                Text(hint, textAlign: TextAlign.center, style: ts(16, color: C.bg)),
+              ]),
+            ),
+          ),
+        ),
+        ),
+      ),
+    ]);
+  });
+  _popover = e;
+  overlay.insert(e);
+  Timer(const Duration(milliseconds: 2800), () {
+    if (_popover == e) closeHint();
+  });
+}
+
+/// Portuguese text whose words are tappable (dotted underline): speaks the word and shows a gloss.
+class HintText extends StatefulWidget {
+  final String text;
+  final TextStyle style;
+  final bool enabled;
+  const HintText(this.text, {super.key, required this.style, this.enabled = true});
+  @override
+  State<HintText> createState() => _HintTextState();
+}
+
+class _HintTextState extends State<HintText> {
+  final _rec = <TapGestureRecognizer>[];
+
+  void _clear() {
+    for (final r in _rec) {
+      r.dispose();
+    }
+    _rec.clear();
+  }
+
+  @override
+  void dispose() {
+    _clear();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.enabled) return Text(widget.text, style: widget.style);
+    _clear();
+    final spans = <InlineSpan>[];
+    for (final part in widget.text.split(RegExp(r'(?<=\s)|(?=\s)'))) {
+      if (!RegExp(r'\p{L}', unicode: true).hasMatch(part)) {
+        spans.add(TextSpan(text: part));
+        continue;
+      }
+      final r = TapGestureRecognizer()..onTapUp = (d) => _showHint(context, part, d.globalPosition);
+      _rec.add(r);
+      spans.add(TextSpan(
+        text: part,
+        recognizer: r,
+        style: TextStyle(
+          decoration: TextDecoration.underline,
+          decorationStyle: TextDecorationStyle.dotted,
+          decorationColor: widget.style.color?.withValues(alpha: .6),
+          decorationThickness: 1.6,
+        ),
+      ));
+    }
+    return Text.rich(TextSpan(children: spans, style: widget.style));
+  }
+}
+
+class SpeakerButton extends StatelessWidget {
+  final String text;
+  final bool big;
+  const SpeakerButton(this.text, {super.key, this.big = false});
+  @override
+  Widget build(BuildContext context) {
+    final s = big ? 72.0 : 44.0;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Chunky(
+        circle: true,
+        width: s,
+        height: s,
+        padding: EdgeInsets.zero,
+        onTap: () => Speech.speak(text),
+        child: Icon(Icons.volume_up_rounded, color: Colors.white, size: big ? 38 : 24),
+      ),
+      const SizedBox(width: 10),
+      Chunky(
+        width: s * .7,
+        height: s * .7,
+        circle: true,
+        padding: EdgeInsets.zero,
+        color: C.blueL,
+        edge: C.lineD,
+        onTap: () => Speech.speak(text, slow: true),
+        child: Text('🐢', style: TextStyle(fontSize: big ? 24 : 16)),
+      ),
+    ]);
+  }
+}
+
+mixin _AutoSpeak<T extends StatefulWidget> on State<T> {
+  void autoSpeak(String? t) {
+    if (t != null) WidgetsBinding.instance.addPostFrameCallback((_) => Speech.speak(t));
+  }
+}
+
+BoxDecoration _box() => BoxDecoration(color: C.card, border: Border.all(color: C.line, width: 2), borderRadius: BorderRadius.circular(16));
+
+// ---------- pick / listenPick / blank / chat ----------
+
+class _Pick extends StatefulWidget {
+  final _Ctx c;
+  const _Pick({required this.c});
+  @override
+  State<_Pick> createState() => _PickState();
+}
+
+class _PickState extends State<_Pick> with _AutoSpeak {
+  String? sel;
+  _Ctx get c => widget.c;
+  @override
+  void initState() {
+    super.initState();
+    if (c.ex.type == ExType.listenPick || c.ex.type == ExType.chat) autoSpeak(c.ex.speak);
+  }
+
+  Widget tile(String o) {
+    final on = sel == o;
+    final done = c.locked && on;
+    final good = done && c.verdict != Verdict.wrong;
+    final fill = done ? (good ? C.greenL : C.redL) : (on ? C.blueL : C.card);
+    final line = done ? (good ? C.green : C.red) : (on ? C.blue : C.line);
+    final edge = done ? (good ? C.greenD : C.redD) : (on ? C.blueD : C.line);
+    final emoji = c.ex.emojiOptions;
+    final li = c.ex.options.indexOf(o);
+    final label = emoji && li >= 0 && li < c.ex.labels.length ? c.ex.labels[li] : null;
+    return Chunky.outline(
+      fill: fill,
+      line: line,
+      edge: edge,
+      width: double.infinity,
+      onTap: c.locked
+          ? null
+          : () {
+              Sfx.tap();
+              if (c.ex.type == ExType.listenPick) Speech.speak(o);
+              setState(() => sel = o);
+              c.onAnswer(o);
+            },
+      padding: EdgeInsets.symmetric(vertical: emoji ? 8 : 14, horizontal: emoji ? 8 : 16),
+      child: Center(
+        child: emoji
+            ? Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(o, style: const TextStyle(fontSize: 40)),
+                if (label != null) Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: ts(13, color: on ? C.blueD : C.sub, w: FontWeight.w700)),
+              ])
+            : Text(o, textAlign: TextAlign.center, style: ts(19, color: on ? (done ? (good ? C.greenD : C.redD) : C.blueD) : C.text)),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ex = c.ex;
+    final ink = ts(20, color: bubbleInk, w: FontWeight.w800);
+    return SingleChildScrollView(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (ex.intro) const _NewWord(),
+        c.head,
+        if (ex.type == ExType.listenPick)
+          Center(child: Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: SpeakerButton(ex.speak!, big: true)))
+        else if (ex.type == ExType.blank)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Talker(
+              cast: castFor(ex.key),
+              size: c.charSize,
+              verdict: c.verdict,
+              child: Row(children: [
+                SpeakerButton(ex.speak!),
+                const SizedBox(width: 10),
+                Expanded(child: HintText(ex.sentence!, style: ink, enabled: c.hints)),
+              ]),
+            ),
+          )
+        else if (ex.type == ExType.chat) ...[
+          Talker(
+            cast: castFor(ex.key),
+            size: c.charSize,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              HintText(ex.sentence!, style: ink, enabled: c.hints),
+              if (ex.gloss != null) Text(ex.gloss!, style: ts(14, color: const Color(0xFF7A8AA6), w: FontWeight.w600)),
+            ]),
+          ),
+          Talker(
+            cast: castFor(ex.key, 1),
+            size: c.charSize,
+            right: true,
+            verdict: c.verdict,
+            child: Text(sel ?? '…', style: ts(20, color: sel == null ? const Color(0xFF9AA7BF) : bubbleInk, w: FontWeight.w800)),
+          ),
+          const SizedBox(height: 8),
+        ] else if (ex.type == ExType.pick && ex.speak != null && !ex.emojiOptions)
+          Padding(padding: const EdgeInsets.only(bottom: 12), child: SpeakerButton(ex.speak!)),
+        if (ex.emojiOptions)
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 12,
+            childAspectRatio: 1.2,
+            physics: const NeverScrollableScrollPhysics(),
+            children: [for (final o in ex.options) tile(o)],
+          )
+        else
+          for (final o in ex.options) Padding(padding: const EdgeInsets.only(bottom: 6), child: tile(o)),
+      ]),
+    );
+  }
+}
+
+class _NewWord extends StatelessWidget {
+  const _NewWord();
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(color: const Color(0xFF7B5CE0), borderRadius: BorderRadius.circular(20)),
+          child: Text('NEW WORD', style: ts(12, color: Colors.white).copyWith(letterSpacing: 1)),
+        ),
+      );
+}
+
+// ---------- word bank (bank, tapHear) ----------
+
+class _Bank extends StatefulWidget {
+  final _Ctx c;
+  const _Bank({required this.c});
+  @override
+  State<_Bank> createState() => _BankState();
+}
+
+class _BankState extends State<_Bank> with _AutoSpeak {
+  final chosen = <int>[];
+  _Ctx get c => widget.c;
+
+  @override
+  void initState() {
+    super.initState();
+    if (c.ex.type == ExType.tapHear) autoSpeak(c.ex.speak);
+  }
+
+  void toggle(int i) {
+    if (c.locked) return;
+    Sfx.tap();
+    setState(() => chosen.contains(i) ? chosen.remove(i) : chosen.add(i));
+    c.onAnswer(chosen.isEmpty ? null : chosen.map((k) => c.ex.options[k]).join(' '));
+  }
+
+  Widget chip(int i, {required bool inAnswer}) {
+    final t = c.ex.options[i];
+    // Tiles slide between the bank (below) and the answer line (above).
+    return TweenAnimationBuilder<double>(
+      key: ValueKey('c$i$inAnswer'),
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 240),
+      curve: Curves.easeOutCubic,
+      builder: (_, p, child) => Opacity(
+        opacity: (.3 + .7 * p).clamp(0, 1),
+        child: Transform.translate(offset: Offset(0, (1 - p) * (inAnswer ? 46 : -46)), child: child),
+      ),
+      child: Chunky.outline(
+        onTap: c.locked ? null : () => toggle(i),
+        radius: 12,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Text(t, style: ts(18, w: FontWeight.w800)),
+      ),
+    );
+  }
+
+  Widget slot(int i) => Stack(children: [
+        Positioned.fill(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 5),
+            child: DecoratedBox(decoration: BoxDecoration(color: C.locked, borderRadius: BorderRadius.circular(12))),
+          ),
+        ),
+        Opacity(
+          opacity: 0,
+          child: Chunky.outline(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10), radius: 12, child: Text(c.ex.options[i], style: ts(18, w: FontWeight.w800))),
+        ),
+      ]);
+
+  @override
+  Widget build(BuildContext context) {
+    final ex = c.ex;
+    final ink = ts(19, color: bubbleInk, w: FontWeight.w800);
+    return SingleChildScrollView(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        c.head,
+        Talker(
+          cast: castFor(ex.key),
+          size: c.charSize,
+          verdict: c.verdict,
+          child: ex.type == ExType.tapHear
+              ? Align(alignment: Alignment.centerLeft, child: SpeakerButton(ex.speak!))
+              : Row(children: [
+                  if (ex.speak != null) ...[SpeakerButton(ex.speak!), const SizedBox(width: 10)],
+                  Expanded(child: ex.speak != null ? HintText(ex.sentence!, style: ink, enabled: c.hints) : Text(ex.sentence!, style: ink)),
+                ]),
+        ),
+        const SizedBox(height: 10),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 110),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.only(top: 4),
+            decoration: const BoxDecoration(border: Border(top: BorderSide(color: C.line, width: 2), bottom: BorderSide(color: C.line, width: 2))),
+            child: Wrap(spacing: 8, runSpacing: 6, children: [for (final i in chosen) chip(i, inAnswer: true)]),
+          ),
+        ),
+        const SizedBox(height: 18),
+        Center(
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            alignment: WrapAlignment.center,
+            children: [for (var i = 0; i < ex.options.length; i++) chosen.contains(i) ? slot(i) : chip(i, inAnswer: false)],
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+// ---------- match ----------
+
+class _Match extends StatefulWidget {
+  final _Ctx c;
+  final VoidCallback? onSubmit;
+  const _Match({required this.c, this.onSubmit});
+  @override
+  State<_Match> createState() => _MatchState();
+}
+
+class _MatchState extends State<_Match> {
+  late final left = [for (final p in widget.c.ex.pairs) p.$1]..shuffle();
+  late final right = [for (final p in widget.c.ex.pairs) p.$2]..shuffle();
+  final done = <String>{};
+  String? l, r, bad;
+  bool get won => done.length == widget.c.ex.pairs.length * 2;
+
+  void tap(String text, bool isLeft) {
+    if (bad != null) return;
+    Sfx.tap();
+    if (isLeft) Speech.speak(text);
+    setState(() => isLeft ? l = text : r = text);
+    if (l != null && r != null) {
+      final ok = widget.c.ex.pairs.any((p) => p.$1 == l && p.$2 == r);
+      if (ok) {
+        Sfx.match();
+        setState(() {
+          done..add(l!)..add(r!);
+          l = r = null;
+        });
+        if (won) {
+          widget.c.onAnswer('ok');
+          // brief celebration (tiles turn green), then check automatically
+          Timer(const Duration(milliseconds: 700), () {
+            if (mounted) widget.onSubmit?.call();
+          });
+        }
+      } else {
+        app.haptic(heavy: true); // wrong pair costs nothing, it just flashes red
+        setState(() => bad = '$l|$r');
+        Timer(const Duration(milliseconds: 450), () {
+          if (mounted) setState(() => l = r = bad = null);
+        });
+      }
+    }
+  }
+
+  Widget tile(String t, bool isLeft) {
+    final isDone = done.contains(t);
+    final on = (isLeft ? l : r) == t;
+    final isBad = bad != null && on;
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 350),
+      opacity: isDone && !won ? .15 : 1,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Chunky.outline(
+          fill: won ? C.greenL : isBad ? C.redL : (on ? C.blueL : C.card),
+          line: won ? C.green : isBad ? C.red : (on ? C.blue : C.line),
+          edge: won ? C.greenD : isBad ? C.redD : (on ? C.blueD : C.line),
+          onTap: isDone ? null : () => tap(t, isLeft),
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+          child: Text(t, textAlign: TextAlign.center, style: ts(16, w: FontWeight.w800, color: isBad ? C.redD : null)),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          widget.c.head,
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: Column(children: [for (final t in left) tile(t, true)])),
+            const SizedBox(width: 12),
+            Expanded(child: Column(children: [for (final t in right) tile(t, false)])),
+          ]),
+        ]),
+      );
+}
+
+// ---------- typing ----------
+
+class _TypeIn extends StatefulWidget {
+  final _Ctx c;
+  final VoidCallback? onSubmit;
+  const _TypeIn({required this.c, this.onSubmit});
+  @override
+  State<_TypeIn> createState() => _TypeInState();
+}
+
+class _TypeInState extends State<_TypeIn> with _AutoSpeak {
+  final ctrl = TextEditingController();
+  final focus = FocusNode();
+  final fieldKey = GlobalKey();
+  _Ctx get c => widget.c;
+
+  @override
+  void initState() {
+    super.initState();
+    if (c.ex.type == ExType.listenType) autoSpeak(c.ex.speak);
+    focus.addListener(() {
+      if (!focus.hasFocus) return;
+      // wait for the keyboard to resize the view, then bring the field into sight
+      Future.delayed(const Duration(milliseconds: 350), () {
+        if (!mounted) return;
+        final ctx = fieldKey.currentContext;
+        if (ctx != null && ctx.mounted) Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 200), alignment: .5);
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    ctrl.dispose();
+    focus.dispose();
+    super.dispose();
+  }
+
+  void _insert(String ch) {
+    final v = ctrl.value, sel = v.selection;
+    final a = sel.isValid ? sel.start : v.text.length, z = sel.isValid ? sel.end : v.text.length;
+    final text = v.text.replaceRange(a, z, ch);
+    ctrl.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: a + ch.length));
+    c.onAnswer(text.trim().isEmpty ? null : text);
+    focus.requestFocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ex = c.ex;
+    final en = ex.prompt == typeEnPrompt;
+    OutlineInputBorder b(Color col) => OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: col, width: 2));
+    return SingleChildScrollView(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        c.head,
+        Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Talker(
+            cast: castFor(ex.key),
+            size: c.charSize,
+            verdict: c.verdict,
+            child: ex.type == ExType.listenType
+                ? Align(alignment: Alignment.centerLeft, child: SpeakerButton(ex.speak!))
+                : Text(ex.sentence!, style: ts(20, color: bubbleInk, w: FontWeight.w800)),
+          ),
+        ),
+        TextField(
+          key: fieldKey,
+          controller: ctrl,
+          focusNode: focus,
+          enabled: !c.locked,
+          autofocus: true,
+          autocorrect: false,
+          enableSuggestions: false,
+          keyboardType: TextInputType.text,
+          textInputAction: TextInputAction.done,
+          minLines: 1,
+          maxLines: 3,
+          scrollPadding: const EdgeInsets.only(bottom: 120),
+          textCapitalization: TextCapitalization.sentences,
+          style: ts(20, w: FontWeight.w700),
+          decoration: InputDecoration(
+            hintText: en ? 'Type in English' : 'Type in Portuguese',
+            hintStyle: ts(18, color: C.lineD, w: FontWeight.w600),
+            filled: true,
+            fillColor: C.card,
+            border: b(C.line),
+            enabledBorder: b(C.line),
+            focusedBorder: b(C.blue),
+          ),
+          onChanged: (t) => c.onAnswer(t.trim().isEmpty ? null : t),
+          onSubmitted: (_) => widget.onSubmit?.call(),
+        ),
+        if (!en)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final ch in accentKeys)
+                Material(
+                  color: C.blueL,
+                  borderRadius: BorderRadius.circular(10),
+                  child: InkWell(
+                    key: ValueKey('accent-$ch'),
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: c.locked ? null : () => _insert(ch),
+                    child: SizedBox(width: 38, height: 40, child: Center(child: Text(ch, style: ts(20, color: C.blue)))),
+                  ),
+                ),
+            ]),
+          ),
+        const SizedBox(height: 16),
+      ]),
+    );
+  }
+}
+
+const accentKeys = ['á', 'à', 'â', 'ã', 'ç', 'é', 'ê', 'í', 'ó', 'ô', 'õ', 'ú'];
+
+// ---------- speaking ----------
+
+class _Speak extends StatefulWidget {
+  final _Ctx c;
+  final VoidCallback? onCantSpeak, onUnavailable;
+  const _Speak({required this.c, this.onCantSpeak, this.onUnavailable});
+  @override
+  State<_Speak> createState() => _SpeakState();
+}
+
+class _SpeakState extends State<_Speak> with SingleTickerProviderStateMixin {
+  late final pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+  bool listening = false, ready = false;
+  String heard = '';
+  _Ctx get c => widget.c;
+
+  @override
+  void initState() {
+    super.initState();
+    SpeechInput.ensure().then((ok) {
+      if (!mounted) return;
+      if (!ok) {
+        widget.onUnavailable?.call();
+        return;
+      }
+      setState(() => ready = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    pulse.dispose();
+    SpeechInput.stop();
+    super.dispose();
+  }
+
+  Future<void> mic() async {
+    if (!ready || c.locked) return;
+    if (listening) {
+      await SpeechInput.stop();
+      return;
+    }
+    Sfx.tap();
+    Speech.stop(); // don't let TTS bleed into the mic
+    setState(() {
+      listening = true;
+      heard = '';
+    });
+    pulse.repeat(reverse: true);
+    await SpeechInput.listen((words, done) {
+      if (!mounted) return;
+      setState(() {
+        heard = words;
+        if (done) listening = false;
+      });
+      if (done) pulse.stop();
+      if (words.trim().isNotEmpty) c.onAnswer(words);
+    });
+    // listen() returns right away; also stop the pulse if the recognizer ends silently
+    Timer(const Duration(seconds: 22), () {
+      if (mounted && listening) {
+        setState(() => listening = false);
+        pulse.stop();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ex = c.ex;
+    return SingleChildScrollView(
+      child: Column(children: [
+        Align(alignment: Alignment.centerLeft, child: c.head),
+        Talker(
+          cast: castFor(ex.key),
+          size: c.charSize,
+          verdict: c.verdict,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              SpeakerButton(ex.speak!),
+              const SizedBox(width: 10),
+              Expanded(child: HintText(ex.sentence!, style: ts(20, color: bubbleInk, w: FontWeight.w800), enabled: c.hints)),
+            ]),
+            if (ex.gloss != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(ex.gloss!, style: ts(14, color: const Color(0xFF7A8AA6), w: FontWeight.w600))),
+          ]),
+        ),
+        const SizedBox(height: 22),
+        AnimatedBuilder(
+          animation: pulse,
+          builder: (_, child) => Transform.scale(scale: 1 + .08 * pulse.value, child: child),
+          child: Chunky(
+            circle: true,
+            width: 84,
+            height: 84,
+            padding: EdgeInsets.zero,
+            color: listening ? C.red : (ready ? C.blue : C.locked),
+            edge: listening ? C.redD : (ready ? C.blueD : C.line),
+            onTap: ready && !c.locked ? mic : null,
+            child: Icon(listening ? Icons.stop_rounded : Icons.mic_rounded, color: Colors.white, size: 42),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          !ready ? 'Checking the microphone…' : listening ? 'Listening… tap to stop' : heard.isEmpty ? 'Tap the mic and say it' : 'Tap the mic to try again',
+          style: ts(14, color: C.sub, w: FontWeight.w700),
+        ),
+        if (heard.isNotEmpty)
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.all(12),
+            decoration: _box(),
+            child: Text('“$heard”', textAlign: TextAlign.center, style: ts(18, w: FontWeight.w700)),
+          ),
+        if (!c.locked) TextButton(onPressed: widget.onCantSpeak, child: Text("CAN'T SPEAK NOW", style: ts(14, color: C.sub))),
+      ]),
+    );
+  }
+}

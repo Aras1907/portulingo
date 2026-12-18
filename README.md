@@ -1,0 +1,55 @@
+# Portulingo 🐓
+
+A free, offline, gamified course for **European Portuguese (pt-PT)**, from absolute beginner (A1) to upper intermediate (B2). It focuses on what you need to *speak* Portuguese as it is spoken in Portugal.
+
+Built with Flutter. Android APKs are on the [Releases](../../releases) page.
+
+> Portulingo is an independent project and is not affiliated with any other language-learning app.
+
+## What's inside
+
+- **44 units, 208 lessons in four CEFR sections**
+  - **A1:** greetings, people, food, the city, family, home, numbers and weather.
+  - **A2:** shopping, the restaurant, health, work, travel, services, the past and future, daily routine, the imperfect tense, comparisons, requests and phone calls.
+  - **B1:** telling stories, the conditional, the subjunctive, renting a flat, job interviews, the SNS (national health service), opinions, travel problems, *por* and *para*.
+  - **B2:** the imperfect and future subjunctives, the personal infinitive, reported speech, the passive and the news, bureaucracy, meetings, idioms, argumentation and current affairs.
+- **Grammar guidebooks** for every unit, with pt-PT specifics such as pronoun placement, *tu* and *o senhor*, and how pt-PT differs from Brazilian Portuguese.
+- **10 exercise types:** picture choice, translation word bank, matching pairs, tap what you hear, listen and type, fill in the blank, typing, speaking (speech recognition), complete the chat, and new-word intros. Every Portuguese word has a tap-to-translate hint.
+- **Ouvir e Escrever (listening and typing)** has five modes for each level (A1, A2, B1, B2):
+  - dictation
+  - spelling of dictated words
+  - listening comprehension
+  - written translation
+  - a mixed session
+
+  An accent keyboard (á à â ã ç é ê í ó ô õ ú) appears wherever you type Portuguese.
+- **31 illustrated stories**, plus a pronunciation guide with a sound quiz.
+- **Game features:**
+  - XP, streaks, streak freezes and repair
+  - hearts and gems, and a shop with outfits for the mascot
+  - daily and monthly quests, leagues and achievements
+  - unit reviews, legendary levels, jump-ahead tests and a placement test
+  - daily reminders and dark mode
+- **An original cast:**
+  - Galo, a rooster from Barcelos
+  - Avó Lurdes, a grandmother from Porto
+  - Tiago, a student in Lisbon
+  - Inês, a barista
+  - Sr. Manuel, a tram driver
+  - Rita, a fado singer
+  - Bolacha, Tiago's cat
+
+Text-to-speech and speech recognition use the device's **Portuguese (Portugal)** voice. Install it under Android Settings → Text-to-speech / Speech services.
+
+## Build
+
+```sh
+flutter pub get
+flutter test
+flutter build apk --release
+```
+
+## Notes
+
+- The Portuguese content was written with AI help and checked by automated rules: pt-PT vocabulary, no gerund progressive, and AO90 spelling. It has **not been reviewed by a native speaker yet**. Corrections are very welcome through issues or pull requests.
+- The release APK is signed with a debug key. It is meant for sideloading, not for the Play Store.

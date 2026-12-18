@@ -1,0 +1,702 @@
+import 'dart:math';
+import 'package:flutter/material.dart';
+import '../characters/characters.dart';
+import '../data/course.dart';
+import '../logic/generator.dart';
+import '../models.dart';
+import '../state/app_state.dart';
+import '../sfx.dart';
+import '../theme.dart';
+import '../widgets/mascot_slot.dart';
+import '../widgets/chunky.dart';
+import '../widgets/common.dart';
+import 'leagues.dart';
+import 'lesson.dart';
+import 'practice.dart';
+import 'profile.dart';
+import 'quests.dart';
+import 'shop.dart';
+import 'streak.dart';
+
+void startLesson(BuildContext context, Lesson l) {
+  if (app.hearts == 0) {
+    showHeartsSheet(context, onPractice: () => startPractice(context));
+    return;
+  }
+  Navigator.push(context, slideUp(LessonScreen(exercises: generateLesson(l), lessonId: l.id, title: l.name)));
+}
+
+class HomeShell extends StatefulWidget {
+  /// True right after onboarding: jump straight into the first lesson.
+  final bool startFirst;
+  const HomeShell({super.key, this.startFirst = false});
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  int tab = 0;
+  bool _busy = false, _repairAsked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    app.addListener(_popups);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (widget.startFirst) {
+        final id = app.currentId;
+        if (id != null) startLesson(context, allLessons.firstWhere((l) => l.id == id));
+      } else {
+        _popups();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    app.removeListener(_popups);
+    super.dispose();
+  }
+
+  /// League result, streak repair offer and achievement unlocks; only while Home is the visible route.
+  Future<void> _popups() async {
+    if (_busy || !mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    _busy = true;
+    try {
+      final w = app.takeWeekResult();
+      if (w != null && mounted) await showWeekResult(context, w);
+      if (mounted && !_repairAsked && app.canRepair && app.streak == 0) {
+        _repairAsked = true;
+        await showRepairSheet(context);
+      }
+      while (mounted && app.pendingAch.isNotEmpty) {
+        // ignore: use_build_context_synchronously
+        await showAchievementUnlocks(context, app.takeAchievements());
+      }
+    } finally {
+      _busy = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = [const LearnPage(), const PracticePage(), const QuestsPage(), const LeaguesPage(), const ProfilePage()];
+    return Scaffold(
+      body: SafeArea(
+        child: Column(children: [
+          if (tab == 0) const TopBar(),
+          Expanded(child: AnimatedSwitcher(duration: const Duration(milliseconds: 250), child: KeyedSubtree(key: ValueKey(tab), child: pages[tab]))),
+        ]),
+      ),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: C.line, width: 2))),
+        child: ListenableBuilder(
+          listenable: app,
+          builder: (_, _) {
+            final claim = app.quests.where((q) => app.questDone(q) && !app.questClaimed(q)).length + (app.chestReady ? 1 : 0);
+            return NavigationBar(
+              height: 68,
+              backgroundColor: C.bg,
+              indicatorColor: C.blueL,
+              selectedIndex: tab,
+              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+              onDestinationSelected: (i) => setState(() => tab = i),
+              destinations: [
+                const NavigationDestination(icon: Text('🏠', style: TextStyle(fontSize: 26)), label: 'Learn'),
+                const NavigationDestination(icon: Text('💪', style: TextStyle(fontSize: 26)), label: 'Practice'),
+                NavigationDestination(
+                    icon: Badge(isLabelVisible: claim > 0, label: Text('$claim'), child: const Text('🎯', style: TextStyle(fontSize: 26))), label: 'Quests'),
+                const NavigationDestination(icon: Text('🏆', style: TextStyle(fontSize: 26)), label: 'Leagues'),
+                const NavigationDestination(icon: Text('👤', style: TextStyle(fontSize: 26)), label: 'Profile'),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> showWeekResult(BuildContext context, WeekResult w) => showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            MascotSlot(mood: w.demoted ? MascotMood.sad : MascotMood.happy, size: 90),
+            Text(w.promoted ? 'Promovido!' : w.demoted ? 'Descida de liga' : 'Semana terminada', style: ts(24, color: w.promoted ? C.green : w.demoted ? C.red : C.blue)),
+            const SizedBox(height: 6),
+            Text('You finished #${w.rank} in ${leagueDefs[w.oldTier].name} with ${w.xp} XP.', textAlign: TextAlign.center, style: ts(16, color: C.sub, w: FontWeight.w700)),
+            if (w.oldTier != w.newTier) ...[
+              const SizedBox(height: 10),
+              Text('${leagueDefs[w.newTier].emoji} Now in ${leagueDefs[w.newTier].name}', style: ts(20, color: leagueDefs[w.newTier].color)),
+            ],
+            if (w.gems > 0) ...[const SizedBox(height: 10), gemChip(w.gems, size: 22)],
+            const SizedBox(height: 18),
+            BigButton('CONTINUE', onTap: () => Navigator.pop(ctx)),
+          ]),
+        ),
+      ),
+    );
+
+Future<void> showRepairSheet(BuildContext context) => showSheet(context, (ctx) => ListenableBuilder(
+      listenable: app,
+      builder: (_, _) => Column(mainAxisSize: MainAxisSize.min, children: [
+        const MascotSlot(mood: MascotMood.sad, size: 90),
+        Text('Perdeste a sequência!', style: ts(24, color: C.red)),
+        const SizedBox(height: 6),
+        Text('Your ${app.lostStreak}-day streak ended. Repair it for 💎 $repairCost?', textAlign: TextAlign.center, style: ts(16, color: C.sub, w: FontWeight.w700)),
+        const SizedBox(height: 18),
+        BigButton('REPAIR  💎 $repairCost', color: C.blue, edge: C.blueD, onTap: app.gems < repairCost ? null : () {
+          final e = app.repairStreak();
+          e == null ? Navigator.pop(ctx) : toast(ctx, e);
+        }),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text('NO THANKS', style: ts(15, color: C.sub))),
+      ]),
+    ));
+
+Future<void> showAchievementUnlocks(BuildContext context, List<(Achievement, int)> list) async {
+  Sfx.levelUp();
+  for (final (a, tier) in list) {
+    if (!context.mounted) return;
+    await showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const MascotSlot(mood: MascotMood.happy, size: 70),
+            Text('Conquista desbloqueada!', style: ts(14, color: C.sub)),
+            const SizedBox(height: 8),
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: 1),
+              duration: const Duration(milliseconds: 700),
+              curve: Curves.elasticOut,
+              builder: (_, t, _) => Transform.scale(scale: t, child: Text(a.emoji, style: const TextStyle(fontSize: 80))),
+            ),
+            Text(a.name, style: ts(24)),
+            Text(tierNames[min(tier - 1, tierNames.length - 1)], style: ts(16, color: C.yellowD)),
+            const SizedBox(height: 6),
+            Text(a.desc(a.tiers[tier - 1]), textAlign: TextAlign.center, style: ts(15, color: C.sub, w: FontWeight.w700)),
+            const SizedBox(height: 8),
+            gemChip(10 * tier, size: 20),
+            const SizedBox(height: 16),
+            BigButton('NICE!', onTap: () => Navigator.pop(ctx)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class TopBar extends StatelessWidget {
+  const TopBar({super.key});
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: app,
+        builder: (_, _) => Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
+          child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            const Text('🇵🇹', style: TextStyle(fontSize: 26)),
+            _chip('🔥', '${app.streak}', const Color(0xFFE0762B), () => Navigator.push(context, slideUp(const StreakScreen()))),
+            _chip('💎', '${app.gems}', const Color(0xFF1CA3D9), () => Navigator.push(context, slideUp(const ShopScreen()))),
+            if (app.boostActive) _chip('⚡', '${app.boostLeft.inMinutes + 1}m', C.yellowD, () => Navigator.push(context, slideUp(const ShopScreen()))),
+            _chip('❤️', app.unlimitedHearts ? '∞' : '${app.hearts}', C.red, () => showHeartsSheet(context, onPractice: () => startPractice(context))),
+          ]),
+        ),
+      );
+
+  Widget _chip(String e, String n, Color c, VoidCallback? tap) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: tap,
+        child: Row(children: [
+          Text(e, style: const TextStyle(fontSize: 24)),
+          const SizedBox(width: 4),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+            child: Text(n, key: ValueKey(n), style: ts(19, color: c)),
+          ),
+        ]),
+      );
+}
+
+const _legend = Color(0xFF8E4DDB), _legendD = Color(0xFF6A2FB3);
+const _pathCast = [Cast.lurdes, Cast.tiago, Cast.ines, Cast.manuel, Cast.rita, Cast.bolacha, Cast.galo];
+
+enum _Kind { section, banner, node, checkpoint, legendary, gap }
+
+class _Row {
+  final _Kind kind;
+  final int u, j;
+  const _Row(this.kind, this.u, [this.j = 0]);
+  double get height => switch (kind) { _Kind.section => 64, _Kind.banner => 140, _Kind.node => 100, _Kind.checkpoint || _Kind.legendary => 120, _Kind.gap => 12 };
+}
+
+/// Five-segment ring: one segment per crown level.
+class _RingPainter extends CustomPainter {
+  final int level;
+  final Color on, off;
+  const _RingPainter(this.level, this.on, this.off);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Rect.fromLTWH(3, 3, size.width - 6, size.height - 6);
+    const seg = 2 * pi / 5, gap = .22;
+    for (var i = 0; i < 5; i++) {
+      canvas.drawArc(
+        rect,
+        -pi / 2 + i * seg + gap / 2,
+        seg - gap,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 5
+          ..strokeCap = StrokeCap.round
+          ..color = i < level ? on : off,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter o) => o.level != level || o.on != on || o.off != off;
+}
+
+class LearnPage extends StatefulWidget {
+  const LearnPage({super.key});
+  @override
+  State<LearnPage> createState() => _LearnPageState();
+}
+
+class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMixin {
+  late final AnimationController bounce = AnimationController(vsync: this, duration: const Duration(milliseconds: 700))..repeat(reverse: true);
+  final currentKey = GlobalKey();
+  final scroll = ScrollController();
+  String? selected;
+  final topUnit = ValueNotifier<int>(0);
+  final showSticky = ValueNotifier<bool>(false);
+
+  List<_Row> _rows() => [
+        for (var u = 0; u < units.length; u++) ...[
+          if (cefrSections.any((s) => s.$2 == u)) _Row(_Kind.section, u),
+          _Row(_Kind.banner, u),
+          for (var j = 0; j < units[u].lessons.length; j++) _Row(_Kind.node, u, j),
+          _Row(_Kind.checkpoint, u),
+          if (app.unitDone(u)) _Row(_Kind.legendary, u),
+          _Row(_Kind.gap, u),
+        ],
+      ];
+
+  @override
+  void initState() {
+    super.initState();
+    scroll.addListener(_track);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !scroll.hasClients) return;
+      // rows are built lazily, so jump by estimate first, then fine-tune once the node exists
+      final rows = _rows(), cur = app.currentId;
+      var y = 0.0;
+      for (final r in rows) {
+        if (r.kind == _Kind.node && units[r.u].lessons[r.j].id == cur) break;
+        y += r.height;
+      }
+      scroll.jumpTo((y - scroll.position.viewportDimension / 2 + 60).clamp(0.0, scroll.position.maxScrollExtent));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final c = currentKey.currentContext;
+        if (c != null) Scrollable.ensureVisible(c, alignment: .5, duration: const Duration(milliseconds: 400), curve: Curves.easeOut);
+      });
+    });
+  }
+
+  /// Unit at the top of the viewport, from estimated row heights (rows are built lazily).
+  void _track() {
+    var y = 0.0, u = 0, bannerEnd = 0.0;
+    for (final r in _rows()) {
+      y += r.height;
+      if (r.kind == _Kind.banner) bannerEnd = y;
+      if (y > scroll.offset + 40) {
+        u = r.u;
+        break;
+      }
+      u = r.u;
+    }
+    topUnit.value = u;
+    // hide the sticky copy while the unit's own banner is still on screen
+    showSticky.value = scroll.offset + 30 > bannerEnd;
+  }
+
+  @override
+  void dispose() {
+    topUnit.dispose();
+    showSticky.dispose();
+    bounce.dispose();
+    scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: app,
+        builder: (_, _) {
+          final cur = app.currentId, rows = _rows();
+          return Stack(children: [
+            ListView.builder(
+              controller: scroll,
+              padding: const EdgeInsets.only(top: 8, bottom: 40),
+              itemCount: rows.length,
+              itemBuilder: (_, i) {
+                final r = rows[i];
+                return RepaintBoundary(
+                  child: switch (r.kind) {
+                    _Kind.banner => _banner(r.u),
+                    _Kind.node => _node(units[r.u], units[r.u].lessons[r.j], r.u, r.j, cur),
+                    _Kind.checkpoint => _special(r.u, legendary: false),
+                    _Kind.legendary => _special(r.u, legendary: true),
+                    _Kind.gap => const SizedBox(height: 12),
+                    _Kind.section => _section(r.u),
+                  },
+                );
+              },
+            ),
+            Positioned(top: 0, left: 0, right: 0, child: ValueListenableBuilder<int>(valueListenable: topUnit, builder: (_, u, _) => ValueListenableBuilder<bool>(valueListenable: showSticky, builder: (_, show, _) => show ? _sticky(u) : const SizedBox.shrink()))),
+          ]);
+        },
+      );
+
+  static const _levelNames = {'A1': 'Beginner', 'A2': 'Elementary', 'B1': 'Intermediate', 'B2': 'Upper intermediate'};
+
+  /// Divider at the first unit of each CEFR section.
+  Widget _section(int u) {
+    final l = cefrOf(u);
+    return SizedBox(
+      height: 64,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(children: [
+          Expanded(child: Divider(color: C.line, thickness: 2)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text('SECTION $l · ${_levelNames[l]!.toUpperCase()}', style: ts(13, color: C.sub)),
+          ),
+          Expanded(child: Divider(color: C.line, thickness: 2)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _sticky(int u) {
+    final unit = units[u];
+    final leg = app.isLegendary(u);
+    return Container(
+      color: C.bg,
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      child: Chunky(
+        color: leg ? _legend : unit.color,
+        edge: leg ? _legendD : unit.dark,
+        width: double.infinity,
+        depth: 4,
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text('${cefrOf(u)} · UNIT ${u + 1}', style: ts(12, color: leg ? C.yellow : Colors.white70)),
+              Text(unit.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(18, color: Colors.white)),
+            ]),
+          ),
+          Chunky(
+            color: leg ? _legendD : unit.dark,
+            edge: Colors.black26,
+            depth: 3,
+            radius: 12,
+            padding: const EdgeInsets.all(8),
+            onTap: () => _guide(unit, u),
+            child: const Text('📖', style: TextStyle(fontSize: 20)),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  bool _locked(int u) => u > 0 && !app.isUnlocked(units[u].lessons.first.id);
+
+  Widget _banner(int u) {
+    final unit = units[u];
+    final leg = app.isLegendary(u);
+    final color = leg ? _legend : unit.color, dark = leg ? _legendD : unit.dark;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Chunky(
+        color: color,
+        edge: dark,
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(18, 14, 12, 14),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(leg ? 'UNIT ${u + 1}  ·  LEGENDARY' : '${cefrOf(u)} · UNIT ${u + 1}', style: ts(13, color: leg ? C.yellow : Colors.white70)),
+              Text(unit.title, style: ts(22, color: Colors.white)),
+              Text(unit.desc, style: ts(14, color: Colors.white, w: FontWeight.w600)),
+              if (_locked(u))
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Chunky(
+                    color: Colors.white,
+                    edge: Colors.black26,
+                    depth: 3,
+                    radius: 12,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    onTap: () => _jump(u),
+                    child: Text('JUMP HERE?', style: ts(13, color: unit.color)),
+                  ),
+                ),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          Chunky(
+            color: dark,
+            edge: Colors.black26,
+            depth: 3,
+            radius: 14,
+            padding: const EdgeInsets.all(10),
+            onTap: () => _guide(unit, u),
+            child: const Text('📖', style: TextStyle(fontSize: 22)),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  void _jump(int u) => showModalBottomSheet<void>(
+        context: context,
+        builder: (ctx) => Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const CharacterView(Cast.galo, mood: Mood.thinking, size: 90),
+            Text('Jump to Unit ${u + 1}?', style: ts(24)),
+            const SizedBox(height: 8),
+            Text('Pass a short test on everything before it and skip ahead. You can make up to $maxMistakes mistakes.',
+                textAlign: TextAlign.center, style: ts(16, color: C.sub, w: FontWeight.w700)),
+            const SizedBox(height: 20),
+            BigButton('START TEST', color: C.blue, edge: C.blueD, onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(context, slideUp(LessonScreen(exercises: generateJumpTest(u), lessonId: null, title: 'Jump to Unit ${u + 1}', mode: LessonMode.jump, unitIndex: u)));
+            }),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text('NOT NOW', style: ts(15, color: C.sub))),
+          ]),
+        ),
+      );
+
+  void _guide(Unit unit, int u) => showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('📖 Unit ${u + 1} guidebook', style: ts(14, color: unit.color)),
+            const SizedBox(height: 4),
+            Text(unit.title, style: ts(26)),
+            const SizedBox(height: 12),
+            Text(unit.tips, style: ts(17, w: FontWeight.w600, h: 1.4)),
+            const SizedBox(height: 20),
+            BigButton('GOT IT', color: unit.color, edge: unit.dark, onTap: () => Navigator.pop(context)),
+          ]),
+        ),
+      );
+
+  /// Character standing beside a path node (alternating sides, one cast member per unit).
+  Widget _deco(int u, int j, bool onLeft, Widget node, {double dx = 0}) {
+    // two decorations per unit (j 1 and 3): different cast members and moods
+    final second = j == 3;
+    final mood = _locked(u) ? Mood.sleepy : (second ? Mood.thinking : Mood.idle);
+    return SizedBox(
+      width: double.infinity,
+      child: Stack(alignment: Alignment.center, children: [
+        Transform.translate(offset: Offset(dx, 0), child: node),
+        Positioned(
+          left: onLeft ? 10 : null,
+          right: onLeft ? null : 10,
+          bottom: 4,
+          child: CharacterView(_pathCast[(u * 2 + (second ? 1 : 0)) % _pathCast.length], mood: mood, size: 64),
+        ),
+      ]),
+    );
+  }
+
+  Widget _card(Color color, List<Widget> kids, {Color? border}) => Padding(
+        padding: const EdgeInsets.fromLTRB(32, 16, 32, 0),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(18), border: border == null ? null : Border.all(color: border, width: 3)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: kids),
+        ),
+      );
+
+  /// Unit-end CHECKPOINT (trophy) and LEGENDARY nodes.
+  Widget _special(int u, {required bool legendary}) {
+    final unit = units[u];
+    final done = app.unitDone(u);
+    final id = legendary ? 'L$u' : 'C$u';
+    final cleared = legendary ? app.isLegendary(u) : app.checkpointsDone.contains(u);
+    final gold = app.isLegendary(u) && !legendary || cleared && legendary;
+    final color = legendary ? (cleared ? C.yellow : _legend) : (cleared ? (gold ? C.yellow : unit.color) : (done ? unit.color : C.locked));
+    final edge = legendary ? (cleared ? C.yellowD : _legendD) : (cleared ? C.yellowD : (done ? unit.dark : C.lineD));
+    final open = legendary ? app.canLegendary(u) : done;
+    final sel = selected == id;
+    final node = Chunky(
+      circle: true,
+      width: 78,
+      height: 78,
+      depth: 7,
+      color: color,
+      edge: edge,
+      padding: EdgeInsets.zero,
+      onTap: () => setState(() => selected = sel ? null : id),
+      child: Text(legendary ? '🌟' : '🏆', style: TextStyle(fontSize: 34, color: done ? null : C.lineD)),
+    );
+    final mode = legendary ? LessonMode.legendary : LessonMode.checkpoint;
+    return Padding(
+      padding: const EdgeInsets.only(top: 14, bottom: 4),
+      child: Column(children: [
+        Transform.translate(offset: Offset(legendary ? 50 : -50, 0), child: node),
+        const SizedBox(height: 4),
+        Text(legendary ? 'LEGENDARY' : 'UNIT REVIEW', style: ts(12, color: legendary ? _legend : C.sub)),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: sel
+              ? _card(legendary ? _legend : (done ? unit.color : C.locked), [
+                  Text(legendary ? 'Legendary challenge' : 'Unit review', style: ts(20, color: done ? Colors.white : C.sub)),
+                  Text(
+                    legendary
+                        ? 'Harder questions, no hints, $maxMistakes mistakes at most. Costs nothing but needs full hearts.'
+                        : done ? '15 exercises from this whole unit.' : 'Finish every lesson in this unit first.',
+                    style: ts(14, color: done ? Colors.white70 : C.sub, w: FontWeight.w700),
+                  ),
+                  if (legendary && !open) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Refill your hearts to try.', style: ts(14, color: C.yellow))),
+                  if (open) ...[
+                    const SizedBox(height: 12),
+                    Chunky(
+                      color: Colors.white,
+                      edge: Colors.black26,
+                      width: double.infinity,
+                      onTap: () {
+                        setState(() => selected = null);
+                        Navigator.push(
+                          context,
+                          slideUp(LessonScreen(
+                            exercises: generateUnitReview(u, null, legendary),
+                            lessonId: null,
+                            title: legendary ? 'Legendary: ${unit.title}' : 'Review: ${unit.title}',
+                            mode: mode,
+                            unitIndex: u,
+                          )),
+                        );
+                      },
+                      child: Text(cleared ? 'PLAY AGAIN' : legendary ? 'GO LEGENDARY' : 'START REVIEW', style: ts(16, color: legendary ? _legend : unit.color)),
+                    ),
+                  ],
+                ], border: legendary ? C.yellow : null)
+              : const SizedBox(width: double.infinity),
+        ),
+      ]),
+    );
+  }
+
+  Widget _node(Unit unit, Lesson l, int u, int j, String? cur) {
+    final done = app.isDone(l.id), isCur = l.id == cur, open = app.isUnlocked(l.id);
+    final level = app.levelOf(l.id);
+    final dx = sin(j * pi / 2) * 70;
+    final color = done ? C.yellow : (open ? unit.color : C.locked);
+    final edge = done ? C.yellowD : (open ? unit.dark : C.lineD);
+    final icon = done ? (level >= 5 ? Icons.workspace_premium_rounded : Icons.check_rounded) : (open ? Icons.star_rounded : Icons.lock_rounded);
+    Widget node = Chunky(
+      circle: true,
+      width: 78,
+      height: 78,
+      depth: 7,
+      color: color,
+      edge: edge,
+      padding: EdgeInsets.zero,
+      onTap: () => setState(() => selected = selected == l.id ? null : l.id),
+      child: Icon(icon, size: 38, color: open ? Colors.white : C.lineD),
+    );
+    if (level > 0) {
+      node = SizedBox(
+        width: 96,
+        height: 96,
+        child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+          Positioned(top: 0, left: 0, right: 0, bottom: 0, child: CustomPaint(painter: _RingPainter(level, level >= 5 ? C.yellowD : C.yellow, C.line))),
+          Padding(padding: const EdgeInsets.only(bottom: 4), child: node),
+          Positioned(
+            right: -2,
+            bottom: 2,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(color: C.card, border: Border.all(color: C.yellowD, width: 2), borderRadius: BorderRadius.circular(10)),
+              child: Text('👑$level', style: ts(11, color: C.yellowD)),
+            ),
+          ),
+        ]),
+      );
+    }
+    if (isCur) {
+      node = AnimatedBuilder(
+        animation: bounce,
+        builder: (_, child) => Transform.translate(offset: Offset(0, -8 * Curves.easeInOut.transform(bounce.value)), child: child),
+        child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
+          node,
+          Positioned(
+            top: -40,
+            child: Column(children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                decoration: BoxDecoration(color: C.card, border: Border.all(color: C.line, width: 2), borderRadius: BorderRadius.circular(12)),
+                child: Text('START', style: ts(14, color: unit.color)),
+              ),
+              Transform.rotate(angle: pi / 4, child: Container(width: 10, height: 10, color: C.card)),
+            ]),
+          ),
+        ]),
+      );
+    }
+    final sel = selected == l.id;
+    final side = j == 1 || j == 3; // nodes at the far left/right leave room for a character on the other side
+    return Padding(
+      key: isCur ? currentKey : null,
+      padding: EdgeInsets.only(top: isCur ? 56 : 14, bottom: 4),
+      child: Column(children: [
+        side ? _deco(u, j, j == 1, node, dx: dx) : Transform.translate(offset: Offset(dx, 0), child: node),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: sel
+              ? _card(open ? unit.color : C.locked, [
+                  Text(l.name, style: ts(20, color: open ? Colors.white : C.sub)),
+                  Text(
+                      open
+                          ? (done ? 'Level $level of 5. Practise again to level up (+10 XP)' : 'Lesson ${j + 1} of ${unit.lessons.length}')
+                          : 'Complete the previous lesson to unlock',
+                      style: ts(14, color: open ? Colors.white70 : C.sub, w: FontWeight.w700)),
+                  if (open) ...[
+                    const SizedBox(height: 12),
+                    Chunky(
+                      color: Colors.white,
+                      edge: Colors.black26,
+                      width: double.infinity,
+                      onTap: () {
+                        setState(() => selected = null);
+                        startLesson(context, l);
+                      },
+                      child: Text(done ? (level >= 5 ? 'PRACTISE AGAIN' : 'LEVEL UP') : 'START +10 XP', style: ts(16, color: unit.color)),
+                    ),
+                  ],
+                ])
+              : const SizedBox(width: double.infinity),
+        ),
+      ]),
+    );
+  }
+}

@@ -1,0 +1,76 @@
+import 'package:flutter/material.dart';
+import '../data/course.dart';
+import '../logic/generator.dart';
+import '../state/app_state.dart';
+import '../theme.dart';
+import '../widgets/chunky.dart';
+import 'lesson.dart';
+
+const _modes = [
+  (LTMode.dictation, '✍️', 'Ditado', 'Hear a full sentence and type it in Portuguese.', '~5 min', C.blue, C.blueD),
+  (LTMode.spelling, '🔡', 'Palavras ditadas', 'Hear a word and spell it. Accents matter!', '~4 min', C.green, C.greenD),
+  (LTMode.comprehension, '👂', 'Compreensão', 'Hear a sentence and tap or build its meaning.', '~4 min', C.yellowD, Color(0xFFA9760A)),
+  (LTMode.writing, '⌨️', 'Tradução escrita', 'Type translations, English to Portuguese and back.', '~5 min', C.red, C.redD),
+  (LTMode.mixed, '🔀', 'Mistura', 'A bit of everything: hearing and typing.', '~6 min', C.blueD, Color(0xFF0F3C7A)),
+];
+
+/// CEFR level of the first unit the learner has not fully completed.
+String _currentLevel() {
+  for (var i = 0; i < units.length; i++) {
+    if (units[i].lessons.any((l) => !app.isDone(l.id))) return cefrOf(i);
+  }
+  return cefrSections.last.$1;
+}
+
+class ListenTypeScreen extends StatefulWidget {
+  const ListenTypeScreen({super.key});
+  @override
+  State<ListenTypeScreen> createState() => _ListenTypeScreenState();
+}
+
+class _ListenTypeScreenState extends State<ListenTypeScreen> {
+  late final levels = [for (final s in cefrSections) if (lessonsOfLevel(s.$1).any((l) => l.sentences.isNotEmpty)) s.$1];
+  late String level = levels.contains(_currentLevel()) ? _currentLevel() : (levels.isEmpty ? '' : levels.first);
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: C.bg,
+        appBar: AppBar(backgroundColor: C.bg, scrolledUnderElevation: 0, title: Text('Ouvir e Escrever', style: ts(22))),
+        body: ListView(padding: const EdgeInsets.all(20), children: [
+          Text('Train your ear and your spelling. No hearts are lost.', style: ts(15, color: C.sub, w: FontWeight.w700)),
+          const SizedBox(height: 14),
+          Wrap(spacing: 8, children: [
+            for (final l in levels)
+              ChoiceChip(label: Text(l, style: ts(15, color: l == level ? Colors.white : C.text)), selected: l == level, selectedColor: C.blue,
+                  onSelected: (_) => setState(() => level = l)),
+          ]),
+          const SizedBox(height: 16),
+          if (levels.isEmpty) Text('No lessons available yet', style: ts(16, color: C.sub)),
+          for (final m in _modes)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Chunky(
+                color: levels.isEmpty ? C.locked : m.$6,
+                edge: levels.isEmpty ? C.lineD : m.$7,
+                width: double.infinity,
+                padding: const EdgeInsets.all(18),
+                onTap: levels.isEmpty
+                    ? null
+                    : () => Navigator.push(context,
+                        slideUp(LessonScreen(exercises: generateListenTypeSession(m.$1, level), lessonId: null, title: m.$3))),
+                child: Row(children: [
+                  Text(m.$2, style: const TextStyle(fontSize: 36)),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(m.$3, style: ts(20, color: Colors.white)),
+                      Text(m.$4, style: ts(14, color: Colors.white70, w: FontWeight.w700)),
+                      Text(m.$5, style: ts(13, color: Colors.white70, w: FontWeight.w800)),
+                    ]),
+                  ),
+                ]),
+              ),
+            ),
+        ]),
+      );
+}
