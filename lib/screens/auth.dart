@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../net/api.dart';
 import '../state/account.dart';
+import 'settings.dart' show openLink, privacyUrl;
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/chunky.dart';
@@ -205,6 +206,12 @@ class _AuthScreenState extends State<AuthScreen> {
               Center(child: TextButton(onPressed: busy ? null : _forgot, child: Text('FORGOT PASSWORD?', style: ts(14, color: C.blue)))),
             const SizedBox(height: 8),
             SocialButtons(dividerAbove: true, onSignedIn: () => mounted ? Navigator.pop(context, true) : null),
+            Center(
+              child: TextButton(
+                onPressed: () => openLink(privacyUrl),
+                child: Text('How we handle your data: Privacy policy', style: ts(13, color: C.sub)),
+              ),
+            ),
             Center(
               child: TextButton(
                 onPressed: busy ? null : () => setState(() { signIn = !signIn; error = null; tried = false; }),

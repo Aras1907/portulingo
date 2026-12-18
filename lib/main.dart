@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'screens/home.dart';
 import 'screens/onboarding.dart';
+import 'demo.dart';
 import 'firebase_options.dart';
 import 'sfx.dart';
 import 'state/account.dart';
@@ -15,6 +16,7 @@ import 'theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  if (demoMode) await seedDemo(await SharedPreferences.getInstance());
   app = AppState(await SharedPreferences.getInstance());
   await Sfx.init();
   Sfx.enabled = app.soundEnabled;

@@ -111,4 +111,34 @@ void main() {
       }
     });
   });
+
+  // Run with STORE=1 to render the Play Store icon (store/icon-512.png) and large character art for store graphics.
+  testWidgets('store art', (t) async {
+    if (Platform.environment['STORE'] != '1') return;
+    Future<void> paint(String path, int w, int h, void Function(Canvas) draw) async {
+      final rec = ui.PictureRecorder();
+      draw(Canvas(rec));
+      final img = await rec.endRecording().toImage(w, h);
+      final data = await img.toByteData(format: ui.ImageByteFormat.png);
+      await File(path).create(recursive: true);
+      await File(path).writeAsBytes(data!.buffer.asUint8List());
+    }
+
+    await t.runAsync(() async {
+      // Play masks the icon itself, so it's a full square.
+      await paint('store/icon-512.png', 512, 512, (c) {
+        const s = 512.0;
+        c.drawRect(const Rect.fromLTWH(0, 0, s, s),
+            Paint()..shader = ui.Gradient.linear(Offset.zero, const Offset(0, s), const [Color(0xFF3C8CF0), Color(0xFF1F6FD9)]));
+        c.translate(-s * 0.025, -s * 0.06);
+        CharacterPainter(Cast.galo, Mood.happy, const AlwaysStoppedAnimation(0), shadow: false).paint(c, const Size.square(s * 1.05));
+      });
+      for (final cast in Cast.values) {
+        await paint('$_out/store/${cast.id}.png', 600, 600, (c) {
+          CharacterPainter(cast, cast == Cast.galo ? Mood.celebrate : Mood.happy, const AlwaysStoppedAnimation(0), shadow: false)
+              .paint(c, const Size.square(600));
+        });
+      }
+    });
+  });
 }

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delete your account · Portulingo</title>
+<link rel="icon" href="icon.png"><link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<header><img src="icon.png" alt=""><a href="./">Portulingo</a></header>
+<h1>Delete your Portulingo account</h1>
+<p>Deleting your account permanently removes:</p>
+<ul>
+  <li>your sign-in account (email, name and password or Google link),</li>
+  <li>your synced learning progress, and</li>
+  <li>your entry on the weekly league tables.</li>
+</ul>
+<p class="muted">This happens immediately and can't be undone. Progress stored only on your phone stays there. You can also delete your account in the app under Profile → Account → Delete account.</p>
+
+<div class="card" id="signin">
+  <strong>First, sign in to confirm it's you.</strong>
+  <label for="email">Email</label><input id="email" type="email" autocomplete="email">
+  <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password">
+  <button id="pwBtn">SIGN IN</button>
+  <button id="gBtn" class="google">Continue with Google</button>
+  <div class="msg err" id="err1" hidden></div>
+</div>
+
+<div class="card" id="confirm" hidden>
+  <p>Signed in as <strong id="who"></strong>.</p>
+  <label for="typed">Type DELETE to confirm</label><input id="typed" autocomplete="off">
+  <button id="delBtn" class="danger" disabled>DELETE MY ACCOUNT FOREVER</button>
+  <button id="outBtn" class="google">Cancel</button>
+  <div class="msg err" id="err2" hidden></div>
+</div>
+
+<div class="card" id="done" hidden>
+  <p class="msg ok">Your account and all its data have been deleted.</p>
+</div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+import { getAuth, signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut, deleteUser } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import { getFirestore, doc, deleteDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+
+// Public web config (not a secret: access is controlled by sign-in and the Firestore security rules).
+const fb = initializeApp({
+  apiKey: 'AIzaSyD7pO6LGT0HuPywiTeSEHn94AUtFf_hDeU',
+  authDomain: 'portulingo-pt.firebaseapp.com',
+  projectId: 'portulingo-pt',
+  appId: '1:1088901340070:web:0ae90c40b4ab29b9accd67',
+});
+const auth = getAuth(fb), db = getFirestore(fb);
+const $ = (id) => document.getElementById(id);
+const show = (id) => ['signin', 'confirm', 'done'].forEach((x) => ($(x).hidden = x !== id));
+const fail = (el, e) => {
+  const c = e?.code || '';
+  el.textContent = c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found')
+    ? 'Wrong email or password.'
+    : c.includes('too-many-requests') ? 'Too many tries. Please wait a few minutes.'
+    : c.includes('popup-closed') || c.includes('cancelled-popup') ? 'Sign-in was cancelled.'
+    : 'Something went wrong. Please try again.';
+  el.hidden = false;
+};
+const signedIn = (u) => { $('who').textContent = u.email || 'your account'; $('typed').value = ''; $('delBtn').disabled = true; show('confirm'); };
+
+$('pwBtn').onclick = async () => {
+  $('err1').hidden = true;
+  try { signedIn((await signInWithEmailAndPassword(auth, $('email').value.trim(), $('pw').value)).user); } catch (e) { fail($('err1'), e); }
+};
+$('gBtn').onclick = async () => {
+  $('err1').hidden = true;
+  try { signedIn((await signInWithPopup(auth, new GoogleAuthProvider())).user); } catch (e) { fail($('err1'), e); }
+};
+$('typed').oninput = () => ($('delBtn').disabled = $('typed').value.trim() !== 'DELETE');
+$('outBtn').onclick = async () => { await signOut(auth); show('signin'); };
+$('delBtn').onclick = async () => {
+  const u = auth.currentUser;
+  if (!u) return show('signin');
+  $('delBtn').disabled = true; $('err2').hidden = true;
+  try {
+    await deleteDoc(doc(db, 'league', u.uid));
+    await deleteDoc(doc(db, 'users', u.uid));
+    await deleteUser(u); // just signed in, so no re-authentication is needed
+    show('done');
+  } catch (e) { fail($('err2'), e); $('delBtn').disabled = false; }
+};
+</script>
+</main></body>
+</html>

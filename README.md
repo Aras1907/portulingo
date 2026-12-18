@@ -8,7 +8,7 @@ Built with Flutter. Android APKs are on the [Releases](../../releases) page.
 
 ## What's inside
 
-- **44 units, 208 lessons in four CEFR sections**
+- **44 units, 209 lessons in four CEFR sections**
   - **A1:** greetings, people, food, the city, family, home, numbers and weather.
   - **A2:** shopping, the restaurant, health, work, travel, services, the past and future, daily routine, the imperfect tense, comparisons, requests and phone calls.
   - **B1:** telling stories, the conditional, the subjunctive, renting a flat, job interviews, the SNS (national health service), opinions, travel problems, *por* and *para*.
@@ -69,3 +69,11 @@ flutter build apk --release
 
 - The Portuguese content was written with AI help and checked by automated rules: pt-PT vocabulary, no gerund progressive, and AO90 spelling. It has **not been reviewed by a native speaker yet**. Corrections are very welcome through issues or pull requests.
 - The release APK is meant for sideloading, not for the Play Store.
+
+## Privacy
+
+Privacy policy: https://portulingo-pt.web.app/privacy.html. You can delete your account in the app or at https://portulingo-pt.web.app/delete-account.html.
+
+## License
+
+[MIT](LICENSE). The software is provided "as is", without warranty of any kind, and the authors are not liable for any claim or damages arising from its use.

@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../state/app_state.dart';
 import '../state/notifier.dart';
 import '../theme.dart';
 import '../widgets/chunky.dart';
 import '../widgets/common.dart';
+
+const privacyUrl = 'https://portulingo-pt.web.app/privacy.html';
+const deleteAccountUrl = 'https://portulingo-pt.web.app/delete-account.html';
+
+Future<void> openLink(String url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -14,6 +20,13 @@ class SettingsScreen extends StatelessWidget {
         subtitle: Text(sub, style: ts(13, color: C.sub, w: FontWeight.w600)),
         value: v,
         onChanged: (b) => app.update(() => f(b)),
+      );
+
+  Widget _link(String t, VoidCallback f) => ListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(t, style: ts(16)),
+        trailing: Icon(Icons.chevron_right_rounded, color: C.sub),
+        onTap: f,
       );
 
   Widget _h(String t) => Padding(padding: const EdgeInsets.only(top: 18, bottom: 4), child: Text(t, style: ts(14, color: C.blue)));
@@ -70,6 +83,10 @@ class SettingsScreen extends StatelessWidget {
                   if (r != null) app.update(() => app.reminderMinutes = r.hour * 60 + r.minute);
                 },
               ),
+              _h('ABOUT'),
+              _link('Privacy policy', () => openLink(privacyUrl)),
+              _link('Delete account on the web', () => openLink(deleteAccountUrl)),
+              _link('Open-source licences', () => showLicensePage(context: context, applicationName: 'Portulingo')),
               const SizedBox(height: 24),
               TextButton(onPressed: () => _confirmReset(context), child: Text('RESET PROGRESS', style: ts(15, color: C.red))),
             ]);
