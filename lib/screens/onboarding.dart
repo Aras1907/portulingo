@@ -146,6 +146,8 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
             final ok = await Navigator.push<bool>(context, slideUp(const AuthScreen()));
             if (ok == true) app.completeOnboarding();
           }),
+          const SizedBox(height: 10),
+          SocialButtons(onSignedIn: app.completeOnboarding),
           TextButton(onPressed: app.completeOnboarding, child: Text('SKIP FOR NOW', style: ts(15, color: C.sub))),
         ]), mood: MascotMood.cheer);
       default:

@@ -8,10 +8,31 @@ const String apiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://10
 
 class ApiUser {
   final String id, email, displayName, avatar;
-  const ApiUser(this.id, this.email, this.displayName, this.avatar);
-  factory ApiUser.fromJson(Map<String, dynamic> j) =>
-      ApiUser('${j['id']}', '${j['email']}', '${j['displayName']}', '${j['avatar'] ?? ''}');
-  Map<String, dynamic> toJson() => {'id': id, 'email': email, 'displayName': displayName, 'avatar': avatar};
+  final bool hasPassword;
+  final List<String> providers;
+  const ApiUser(this.id, this.email, this.displayName, this.avatar, {this.hasPassword = true, this.providers = const ['password']});
+  factory ApiUser.fromJson(Map<String, dynamic> j) => ApiUser('${j['id']}', '${j['email']}', '${j['displayName']}', '${j['avatar'] ?? ''}',
+      hasPassword: j['hasPassword'] as bool? ?? true,
+      providers: [for (final x in (j['providers'] as List?) ?? const ['password']) '$x']);
+  Map<String, dynamic> toJson() =>
+      {'id': id, 'email': email, 'displayName': displayName, 'avatar': avatar, 'hasPassword': hasPassword, 'providers': providers};
+}
+
+/// Social sign-in config from GET /v1/auth/providers; a null field means that provider is off.
+class Providers {
+  final String? googleClientId, appleServiceId, appleRedirectUri;
+  const Providers({this.googleClientId, this.appleServiceId, this.appleRedirectUri});
+  factory Providers.fromJson(Map<String, dynamic> j) {
+    final g = j['google'], a = j['apple'];
+    final gid = g is Map ? g['clientId'] : null, sid = a is Map ? a['serviceId'] : null, ru = a is Map ? a['redirectUri'] : null;
+    return Providers(
+      googleClientId: gid is String && gid.isNotEmpty ? gid : null,
+      appleServiceId: sid is String && ru is String && sid.isNotEmpty && ru.isNotEmpty ? sid : null,
+      appleRedirectUri: sid is String && ru is String && sid.isNotEmpty && ru.isNotEmpty ? ru : null,
+    );
+  }
+  bool get google => googleClientId != null;
+  bool get apple => appleServiceId != null;
 }
 
 /// Server error codes from the API spec, plus `network` for unreachable / timed out / unreadable replies.
@@ -34,6 +55,7 @@ class ApiException implements Exception {
         'rate_limited' => 'Too many tries. Wait ${retryAfter ?? 60} seconds and try again.',
         'payload_too_large' => 'Your progress is too large to sync.',
         'not_found' => 'Not found.',
+        'social_failed' => message.isEmpty ? 'Sign-in did not work. Please try again.' : message,
         _ => 'The server had a problem. Please try again in a moment.',
       };
 }
@@ -94,6 +116,19 @@ class Api {
     return ('${j['token']}', ApiUser.fromJson(j['user'] as Map<String, dynamic>));
   }
 
+  Future<Providers> providers() async => Providers.fromJson((await _call('GET', '/v1/auth/providers', auth: false))!);
+
+  Future<(String, ApiUser, bool)> _social(String path, Map<String, dynamic> body) async {
+    final j = (await _call('POST', path, auth: false, body: body))!;
+    return ('${j['token']}', ApiUser.fromJson(j['user'] as Map<String, dynamic>), j['created'] == true);
+  }
+
+  Future<(String, ApiUser, bool)> google(String idToken, {String? displayName}) =>
+      _social('/v1/auth/google', {'idToken': idToken, 'displayName': ?displayName});
+
+  Future<(String, ApiUser, bool)> apple(String identityToken, {String? displayName}) =>
+      _social('/v1/auth/apple', {'identityToken': identityToken, 'displayName': ?displayName});
+
   Future<void> logout() => _call('POST', '/v1/auth/logout');
 
   Future<ApiUser> me() async => ApiUser.fromJson((await _call('GET', '/v1/me'))!['user'] as Map<String, dynamic>);
@@ -102,10 +137,12 @@ class Api {
       (await _call('PATCH', '/v1/me', body: {'displayName': ?displayName, 'avatar': ?avatar}))!['user'] as Map<String, dynamic>);
 
   /// Returns the new token (all other sessions are revoked by the server).
-  Future<String> changePassword(String current, String next) async =>
-      '${(await _call('POST', '/v1/me/password', body: {'currentPassword': current, 'newPassword': next}))!['token']}';
+  /// [current] is null for accounts without a password (first password).
+  Future<String> changePassword(String? current, String next) async =>
+      '${(await _call('POST', '/v1/me/password', body: {'currentPassword': ?current, 'newPassword': next}))!['token']}';
 
-  Future<void> deleteMe(String password) => _call('DELETE', '/v1/me', body: {'password': password});
+  /// [password] null means a password-less account: sends the DELETE confirmation instead.
+  Future<void> deleteMe(String? password) => _call('DELETE', '/v1/me', body: password == null ? {'confirm': 'DELETE'} : {'password': password});
 
   Future<({Map<String, dynamic>? data, String? updatedAt})> getProgress() async {
     final j = (await _call('GET', '/v1/progress'))!;

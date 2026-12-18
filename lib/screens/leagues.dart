@@ -83,7 +83,8 @@ class _LeaguesPageState extends State<LeaguesPage> {
           if (!account.signedIn) {
             return _msg('🏆', 'Compete in weekly leagues', 'Leagues need a free account so you can climb the ranks against other learners. Everything else works without one.', [
               BigButton('CREATE ACCOUNT', onTap: () => Navigator.push(context, slideUp(const AuthScreen()))),
-              const SizedBox(height: 4),
+              const SizedBox(height: 10),
+              SocialButtons(onSignedIn: () {}),
               TextButton(onPressed: () => Navigator.push(context, slideUp(const AuthScreen(signIn: true))), child: Text('I ALREADY HAVE AN ACCOUNT', style: ts(14, color: C.blue))),
             ]);
           }

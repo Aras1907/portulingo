@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../net/api.dart';
 import 'app_state.dart';
@@ -58,6 +60,49 @@ class SyncConflict {
   const SyncConflict(this.server, this.serverXp, this.serverLessons, this.localXp, this.localLessons);
 }
 
+/// Thin seam over the Google/Apple plugins so tests never touch platform channels.
+/// Both return null when the user cancels.
+abstract class SocialAuth {
+  Future<String?> googleIdToken(String serverClientId);
+  Future<({String token, String? name})?> appleIdentity(String serviceId, String redirectUri);
+}
+
+class PluginSocialAuth implements SocialAuth {
+  bool _init = false;
+  @override
+  Future<String?> googleIdToken(String serverClientId) async {
+    try {
+      if (!_init) {
+        await GoogleSignIn.instance.initialize(serverClientId: serverClientId);
+        _init = true;
+      }
+      final t = (await GoogleSignIn.instance.authenticate()).authentication.idToken;
+      if (t == null) throw const ApiException('social_failed', '');
+      return t;
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) return null;
+      throw const ApiException('social_failed', 'Google sign-in did not work. Please try again.');
+    }
+  }
+
+  @override
+  Future<({String token, String? name})?> appleIdentity(String serviceId, String redirectUri) async {
+    try {
+      final c = await SignInWithApple.getAppleIDCredential(
+        scopes: [AppleIDAuthorizationScopes.email, AppleIDAuthorizationScopes.fullName],
+        webAuthenticationOptions: WebAuthenticationOptions(clientId: serviceId, redirectUri: Uri.parse(redirectUri)),
+      );
+      final t = c.identityToken;
+      if (t == null) throw const ApiException('social_failed', '');
+      final n = [c.givenName, c.familyName].whereType<String>().join(' ').trim();
+      return (token: t, name: n.isEmpty ? null : n);
+    } on SignInWithAppleAuthorizationException catch (e) {
+      if (e.code == AuthorizationErrorCode.canceled) return null;
+      throw const ApiException('social_failed', 'Apple sign-in did not work. Please try again.');
+    }
+  }
+}
+
 class Account extends ChangeNotifier {
   final Api api;
   final TokenStore store;
@@ -68,9 +113,26 @@ class Account extends ChangeNotifier {
   bool _ready = false; // false until sign-in reconciliation is done, so we never overwrite server data
   String _lastSent = '';
 
-  Account({Api? api, TokenStore? store, this.debounce = const Duration(seconds: 5)})
+  final SocialAuth social;
+  Providers? providers; // null until fetched, or when the server is unreachable (social buttons stay hidden)
+  bool _providersTried = false;
+
+  Account({Api? api, TokenStore? store, SocialAuth? social, this.debounce = const Duration(seconds: 5)})
       : api = api ?? Api(),
-        store = store ?? SecureTokenStore();
+        store = store ?? SecureTokenStore(),
+        social = social ?? PluginSocialAuth();
+
+  /// Fetched once per app start; failures leave [providers] null.
+  Future<void> loadProviders() async {
+    if (_providersTried) return;
+    _providersTried = true;
+    try {
+      providers = await api.providers();
+    } catch (_) {
+      providers = null;
+    }
+    notifyListeners();
+  }
 
   bool get signedIn => user != null;
 
@@ -151,6 +213,29 @@ class Account extends ChangeNotifier {
     app.update(() => app.name = r.$2.displayName); // the account name is the profile name
   }
 
+  /// Returns false if the user cancelled. Throws [ApiException] on failure.
+  Future<bool> signInWithGoogle() async {
+    final id = providers?.googleClientId;
+    if (id == null) throw const ApiException('not_found', '');
+    final t = await social.googleIdToken(id);
+    if (t == null) return false;
+    final r = await api.google(t);
+    await _start(r.$1, r.$2);
+    app.update(() => app.name = r.$2.displayName);
+    return true;
+  }
+
+  Future<bool> signInWithApple() async {
+    final p = providers;
+    if (p == null || !p.apple) throw const ApiException('not_found', '');
+    final c = await social.appleIdentity(p.appleServiceId!, p.appleRedirectUri!);
+    if (c == null) return false;
+    final r = await api.apple(c.token, displayName: c.name);
+    await _start(r.$1, r.$2);
+    app.update(() => app.name = r.$2.displayName);
+    return true;
+  }
+
   /// Local progress stays on the device.
   Future<void> signOut() async {
     if (signedIn) {
@@ -171,13 +256,17 @@ class Account extends ChangeNotifier {
     if (displayName != null) app.update(() => app.name = u.displayName);
   }
 
-  Future<void> changePassword(String current, String next) async {
+  Future<void> changePassword(String? current, String next) async {
     final t = await _auth(() => api.changePassword(current, next));
     api.token = t;
     await store.write('token', t);
+    if (user != null && !user!.hasPassword) {
+      final u = user!;
+      await _setUser(ApiUser(u.id, u.email, u.displayName, u.avatar, hasPassword: true, providers: {...u.providers, 'password'}.toList()));
+    }
   }
 
-  Future<void> deleteAccount(String password) async {
+  Future<void> deleteAccount(String? password) async {
     await _auth(() => api.deleteMe(password));
     await _clear();
     notifyListeners();

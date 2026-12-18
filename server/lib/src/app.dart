@@ -7,6 +7,7 @@ import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import 'jwt.dart';
 import 'league.dart';
 import 'security.dart';
 
@@ -41,7 +42,12 @@ Handler buildHandler({
   DateTime Function()? now,
   int iterations = 310000,
   bool trustProxy = false,
+  bool flyProxy = false,
+  SocialConfig? social,
+  JwksFetcher? fetchJwks,
 }) {
+  final cfg = social ?? SocialConfig();
+  final verifier = JwtVerifier(fetchJwks ?? httpJwksFetcher, now ?? () => DateTime.now().toUtc());
   final clock = now ?? () => DateTime.now().toUtc();
   final ipLimit = RateLimiter(clock), tokenLimit = RateLimiter(clock);
   final failLimit = RateLimiter(clock);
@@ -50,6 +56,10 @@ Handler buildHandler({
   final dummySalt = randomBytes(16);
 
   String clientIp(Request r) {
+    if (flyProxy) {
+      final f = r.headers['fly-client-ip'];
+      if (f != null && f.trim().isNotEmpty) return f.trim();
+    } else
     if (trustProxy) {
       final x = r.headers['x-forwarded-for'];
       if (x != null && x.trim().isNotEmpty) return x.split(',').last.trim();
@@ -115,13 +125,21 @@ Handler buildHandler({
     return v;
   }
 
-  Map<String, dynamic> userJson(Row r) => {
-        'id': r['id'],
-        'email': r['email'],
-        'displayName': r['display_name'],
-        'avatar': r['avatar'],
-        'createdAt': r['created_at'],
-      };
+  Map<String, dynamic> userJson(Row r) {
+    final hasPw = r['pw_hash'] != null;
+    final provs = db
+        .select('SELECT provider FROM identities WHERE user_id=? ORDER BY provider', [r['id']])
+        .map((x) => x['provider'] as String);
+    return {
+      'id': r['id'],
+      'email': r['email'],
+      'displayName': r['display_name'],
+      'avatar': r['avatar'],
+      'createdAt': r['created_at'],
+      'hasPassword': hasPw,
+      'providers': [if (hasPw) 'password', ...provs],
+    };
+  }
 
   Row userById(String id) =>
       db.select('SELECT * FROM users WHERE id=?', [id]).first;
@@ -135,6 +153,10 @@ Handler buildHandler({
   }
 
   Future<bool> checkPassword(Row u, String pw) async {
+    if (u['pw_hash'] == null) {
+      await pbkdf2(pw, dummySalt, iterations); // same timing as a real check
+      return false;
+    }
     final h = await pbkdf2(pw, u['pw_salt'] as Uint8List, u['pw_iter'] as int);
     return u['pw_algo'] == _algo && constantTimeEquals(h, u['pw_hash'] as Uint8List);
   }
@@ -280,8 +302,102 @@ Handler buildHandler({
     });
   }
 
+  String cleanName(String s) {
+    final t = s
+        .replaceAll(RegExp(r'[^\p{L}\p{N} ._-]', unicode: true), '')
+        .replaceAll(RegExp(r' +'), ' ')
+        .trim();
+    return String.fromCharCodes(t.runes.take(24)).trim();
+  }
+
+  /// Shared by Google and Apple once the token's signature and claims passed.
+  Response socialLogin(String provider, Map<String, dynamic> c, Object? bodyName) {
+    final sub = c['sub'] as String;
+    final rawEmail = c['email'];
+    final verified = c['email_verified'] == true || c['email_verified'] == 'true';
+    final email = rawEmail is String ? rawEmail.trim().toLowerCase() : null;
+    final emailOk = verified && email != null && email.length <= 254 && _emailRe.hasMatch(email);
+    final found = db.select(
+        'SELECT user_id FROM identities WHERE provider=? AND subject=?', [provider, sub]);
+    if (found.isNotEmpty) {
+      final u = userById(found.first['user_id'] as String);
+      return _json(200, {'token': issueToken(u['id'] as String), 'user': userJson(u), 'created': false});
+    }
+    if (!emailOk) throw _unauth; // no verified email: cannot link or create
+    final addIdentity = 'INSERT INTO identities VALUES (?,?,?,?,?)';
+    final existing = db.select('SELECT id FROM users WHERE email=?', [email]);
+    if (existing.isNotEmpty) {
+      // The verified owner of the email takes over: drop any password and sessions
+      // so a pre-registered attacker account cannot stay in.
+      final id = existing.first['id'] as String;
+      db.execute('BEGIN');
+      db.execute(addIdentity, [provider, sub, id, email, iso(clock())]);
+      db.execute('UPDATE users SET pw_algo=NULL,pw_iter=NULL,pw_salt=NULL,pw_hash=NULL WHERE id=?', [id]);
+      db.execute('DELETE FROM sessions WHERE user_id=?', [id]);
+      db.execute('COMMIT');
+      return _json(200, {'token': issueToken(id), 'user': userJson(userById(id)), 'created': false});
+    }
+    final dn = [bodyName, c['name'], c['given_name'], email.split('@').first]
+        .whereType<String>()
+        .map(cleanName)
+        .firstWhere(_nameRe.hasMatch, orElse: () => 'Utilizador');
+    final id = _uuid();
+    db.execute('BEGIN');
+    db.execute(
+        'INSERT INTO users (id,email,display_name,avatar,created_at) VALUES (?,?,?,?,?)',
+        [id, email, dn, '🙂', iso(clock())]);
+    db.execute(addIdentity, [provider, sub, id, email, iso(clock())]);
+    db.execute('COMMIT');
+    return _json(200, {'token': issueToken(id), 'user': userJson(userById(id)), 'created': true});
+  }
+
+  Handler socialRoute(String provider, bool enabled, String field) => authLimited((r) async {
+        if (!enabled) throw ApiError(404, 'not_found', 'Not found.');
+        final b = await body(r);
+        final tok = str(b, field, max: 8000);
+        final google = provider == 'google';
+        final claims = await verifier.verify(
+          tok,
+          jwksUrl: Uri.parse(google
+              ? 'https://www.googleapis.com/oauth2/v3/certs'
+              : 'https://appleid.apple.com/auth/keys'),
+          issuers: google
+              ? {'accounts.google.com', 'https://accounts.google.com'}
+              : {'https://appleid.apple.com'},
+          audiences: google ? cfg.googleAudiences : [cfg.appleServiceId!],
+        );
+        if (claims == null) throw _unauth;
+        return socialLogin(provider, claims, b['displayName']);
+      });
+
+  Future<Response> appleCallback(Request r) async {
+    final tooBig = ApiError(413, 'payload_too_large', 'Request body too large.');
+    if ((r.contentLength ?? 0) > _maxBody) throw tooBig;
+    final bytes = BytesBuilder(copy: false);
+    await for (final c in r.read()) {
+      bytes.add(c);
+      if (bytes.length > _maxBody) throw tooBig;
+    }
+    final form = utf8.decode(bytes.takeBytes(), allowMalformed: true);
+    // urlencoded bodies are plain ASCII; refuse anything that could break out of the URL.
+    if (!RegExp(r'^[A-Za-z0-9%+=&._~*-]*$').hasMatch(form)) throw _bad('Invalid form body.');
+    return Response(303, headers: {
+      'location':
+          'intent://callback?$form#Intent;package=pt.portulingo.portulingo;scheme=signinwithapple;end',
+    });
+  }
+
   final router = Router(notFoundHandler: (r) => throw ApiError(404, 'not_found', 'Not found.'))
     ..get('/v1/health', (Request r) => _json(200, {'ok': true}))
+    ..get('/v1/auth/providers', (Request r) => _json(200, {
+          'google': cfg.google ? {'clientId': cfg.googleClientId} : null,
+          'apple': cfg.apple
+              ? {'serviceId': cfg.appleServiceId, 'redirectUri': cfg.redirectUri}
+              : null,
+        }))
+    ..post('/v1/auth/google', socialRoute('google', cfg.google, 'idToken'))
+    ..post('/v1/auth/apple', socialRoute('apple', cfg.apple, 'identityToken'))
+    ..post('/v1/auth/apple/callback', authLimited(appleCallback))
     ..post('/v1/auth/register', authLimited(register))
     ..post('/v1/auth/login', authLimited(login))
     ..post('/v1/auth/logout', (Request r) {
@@ -304,9 +420,10 @@ Handler buildHandler({
     }))
     ..post('/v1/me/password', authed((r, uid) async {
       final b = await body(r);
-      final cur = str(b, 'currentPassword', max: 128);
       final np = password(b, 'newPassword');
-      await reauth(uid, cur);
+      if (userById(uid)['pw_hash'] != null) {
+        await reauth(uid, str(b, 'currentPassword', max: 128));
+      }
       final salt = randomBytes(16);
       final hash = await pbkdf2(np, salt, iterations);
       db.execute('BEGIN');
@@ -319,7 +436,11 @@ Handler buildHandler({
     }))
     ..delete('/v1/me', authed((r, uid) async {
       final b = await body(r);
-      await reauth(uid, str(b, 'password', max: 128));
+      if (userById(uid)['pw_hash'] != null) {
+        await reauth(uid, str(b, 'password', max: 128));
+      } else if (b['confirm'] != 'DELETE') {
+        throw _bad('Send {"confirm": "DELETE"} to delete this account.');
+      }
       db.execute('DELETE FROM users WHERE id=?', [uid]); // cascades
       return Response(204);
     }))

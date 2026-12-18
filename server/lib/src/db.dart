@@ -41,9 +41,43 @@ CREATE TABLE league_xp (
 );
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 ''',
+  // v2: social sign-in. Password columns become nullable (SQLite cannot drop
+  // NOT NULL in place, so the table is rebuilt; foreign keys are off while
+  // this runs, see openDb).
+  '''
+CREATE TABLE users_new (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  display_name TEXT NOT NULL,
+  avatar TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  pw_algo TEXT,
+  pw_iter INTEGER,
+  pw_salt BLOB,
+  pw_hash BLOB,
+  tier INTEGER NOT NULL DEFAULT 0,
+  last_total_xp INTEGER,
+  last_week TEXT,
+  last_tier INTEGER,
+  last_rank INTEGER,
+  last_change TEXT
+);
+INSERT INTO users_new SELECT * FROM users;
+DROP TABLE users;
+ALTER TABLE users_new RENAME TO users;
+CREATE TABLE identities (
+  provider TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  email TEXT,
+  created_at TEXT NOT NULL,
+  UNIQUE (provider, subject)
+);
+CREATE INDEX identities_user ON identities(user_id);
+''',
 ];
 
-Database openDb(String path) {
+Database openDb(String path, {int maxVersion = 1 << 30}) {
   if (path != ':memory:') {
     Directory(File(path).parent.path).createSync(recursive: true);
   }
@@ -52,12 +86,15 @@ Database openDb(String path) {
   db.execute('PRAGMA journal_mode = WAL');
   db.execute('PRAGMA busy_timeout = 5000');
   var v = db.select('PRAGMA user_version').first.values.first as int;
-  while (v < _migrations.length) {
+  final target = maxVersion < _migrations.length ? maxVersion : _migrations.length;
+  db.execute('PRAGMA foreign_keys = OFF'); // table rebuilds must not cascade
+  while (v < target) {
     db.execute('BEGIN');
     db.execute(_migrations[v]);
     v++;
     db.execute('PRAGMA user_version = $v');
     db.execute('COMMIT');
   }
+  db.execute('PRAGMA foreign_keys = ON');
   return db;
 }

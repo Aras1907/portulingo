@@ -74,6 +74,8 @@ class AccountScreen extends StatelessWidget {
               const SizedBox(height: 10),
               Center(child: Text(u.displayName, style: ts(24))),
               Center(child: Text(u.email, style: ts(14, color: C.sub, w: FontWeight.w700))),
+              const SizedBox(height: 4),
+              Center(child: Text('Signed in with ${u.providers.map((x) => switch (x) { 'google' => 'Google', 'apple' => 'Apple', _ => 'email' }).join(', ')}', style: ts(13, color: C.sub, w: FontWeight.w700))),
               const SizedBox(height: 6),
               Center(child: Text('Your progress syncs automatically while you are signed in.', textAlign: TextAlign.center, style: ts(13, color: C.sub, w: FontWeight.w600))),
               const SizedBox(height: 20),
@@ -100,12 +102,14 @@ class AccountScreen extends StatelessWidget {
                         ),
                     ]),
                   ]))),
-              tile(Icons.lock_rounded, 'Change password', () {
+              tile(Icons.lock_rounded, u.hasPassword ? 'Change password' : 'Set a password', () {
                 final cur = TextEditingController(), nw = TextEditingController();
-                _form(context, 'Change password', 'Other devices will be signed out.', [('Current password', true, cur), ('New password (8 or more characters)', true, nw)], 'CHANGE PASSWORD',
-                    () => account.changePassword(cur.text, nw.text),
-                    check: () => cur.text.isEmpty ? 'Enter your current password.' : validatePassword(nw.text),
-                    onDone: () => context.mounted ? toast(context, 'Password changed') : null);
+                final has = u.hasPassword;
+                _form(context, has ? 'Change password' : 'Set a password', has ? 'Other devices will be signed out.' : 'Lets you also sign in with your email. Other devices will be signed out.',
+                    [if (has) ('Current password', true, cur), ('New password (8 or more characters)', true, nw)], has ? 'CHANGE PASSWORD' : 'SET PASSWORD',
+                    () => account.changePassword(has ? cur.text : null, nw.text),
+                    check: () => has && cur.text.isEmpty ? 'Enter your current password.' : validatePassword(nw.text),
+                    onDone: () => context.mounted ? toast(context, has ? 'Password changed' : 'Password set') : null);
               }),
               tile(Icons.logout_rounded, 'Sign out', () => showSheet(context, (ctx) => Column(mainAxisSize: MainAxisSize.min, children: [
                     Text('Sign out?', style: ts(22)),
@@ -116,9 +120,10 @@ class AccountScreen extends StatelessWidget {
                   ]))),
               tile(Icons.delete_forever_rounded, 'Delete account', () {
                 final pw = TextEditingController();
+                final has = u.hasPassword;
                 _form(context, 'Delete account?', 'This permanently deletes your account, synced progress and league standing from our server. It cannot be undone. Progress on this device is kept.',
-                    [('Password', true, pw)], 'DELETE FOREVER', () => account.deleteAccount(pw.text),
-                    check: () => pw.text.isEmpty ? 'Enter your password to confirm.' : null, danger: true);
+                    [(has ? 'Password' : 'Type DELETE to confirm', has, pw)], 'DELETE FOREVER', () => account.deleteAccount(has ? pw.text : null),
+                    check: () => has ? (pw.text.isEmpty ? 'Enter your password to confirm.' : null) : (pw.text.trim() == 'DELETE' ? null : 'Type DELETE to confirm.'), danger: true);
               }, color: C.red),
             ]),
           );

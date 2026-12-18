@@ -54,6 +54,73 @@ Future<void> finishSignIn(BuildContext context) async {
   if (useServer != null) await account.resolve(conflict, useServer: useServer);
 }
 
+/// "Continue with Google/Apple" buttons; each shows only if the server offers that provider.
+class SocialButtons extends StatefulWidget {
+  final VoidCallback onSignedIn;
+  final bool dividerAbove;
+  const SocialButtons({super.key, required this.onSignedIn, this.dividerAbove = false});
+  @override
+  State<SocialButtons> createState() => _SocialButtonsState();
+}
+
+class _SocialButtonsState extends State<SocialButtons> {
+  bool busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    account.loadProviders();
+  }
+
+  Future<void> _go(Future<bool> Function() f) async {
+    setState(() => busy = true);
+    try {
+      if (await f()) {
+        if (!mounted) return;
+        await finishSignIn(context);
+        widget.onSignedIn();
+      }
+    } on ApiException catch (e) {
+      if (mounted) toast(context, e.friendly);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Widget _btn(String label, Widget mark, Color bg, Color edge, Color fg, VoidCallback f) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Chunky(
+          onTap: busy ? null : f,
+          color: bg,
+          edge: edge,
+          width: double.infinity,
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            mark,
+            const SizedBox(width: 10),
+            Text(label, style: ts(16, color: fg)),
+          ]),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: account,
+        builder: (_, _) {
+          final p = account.providers;
+          if (p == null || (!p.google && !p.apple)) return const SizedBox.shrink();
+          return Column(children: [
+            if (widget.dividerAbove) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text('or', style: ts(14, color: C.sub))),
+            if (p.google)
+              _btn('Continue with Google', Text('G', style: ts(22, color: const Color(0xFF4285F4))), Colors.white, C.line, C.text,
+                  () => _go(account.signInWithGoogle)),
+            if (p.apple)
+              _btn('Continue with Apple', const Icon(Icons.apple, color: Colors.white), Colors.black, const Color(0xFF333333), Colors.white,
+                  () => _go(account.signInWithApple)),
+          ]);
+        },
+      );
+}
+
 class AuthScreen extends StatefulWidget {
   final bool signIn;
   const AuthScreen({super.key, this.signIn = false});
@@ -127,6 +194,7 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
             BigButton(busy ? 'PLEASE WAIT...' : signIn ? 'SIGN IN' : 'CREATE ACCOUNT', onTap: busy ? null : _submit),
             const SizedBox(height: 8),
+            SocialButtons(dividerAbove: true, onSignedIn: () => mounted ? Navigator.pop(context, true) : null),
             Center(
               child: TextButton(
                 onPressed: busy ? null : () => setState(() { signIn = !signIn; error = null; tried = false; }),

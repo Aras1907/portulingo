@@ -1,0 +1,34 @@
+# Run `fly launch --no-deploy --copy-config` (pick your own app name if portulingo-api is taken).
+app = "portulingo-api"
+primary_region = "mad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  HOST = "0.0.0.0"
+  PORT = "8080"
+  DB_PATH = "/data/portulingo.db"
+  # PUBLIC_URL and GOOGLE_CLIENT_ID etc. are set with `fly secrets set`.
+
+[mounts]
+  source = "portulingo_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"   # in-memory rate limiter and lazy week processing need a live process
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/v1/health"
+    interval = "15s"
+    timeout = "3s"
+    grace_period = "10s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
