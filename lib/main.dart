@@ -1,8 +1,10 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'screens/home.dart';
 import 'screens/onboarding.dart';
+import 'firebase_options.dart';
 import 'sfx.dart';
 import 'state/account.dart';
 import 'state/story_progress.dart';
@@ -18,6 +20,11 @@ Future<void> main() async {
   Sfx.enabled = app.soundEnabled;
   app.addListener(() => Sfx.enabled = app.soundEnabled);
   await storyProgress.load();
+  try {
+    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  } catch (_) {
+    // no network config: the app still works fully offline, signed out
+  }
   await account.init(await SharedPreferences.getInstance());
   await Notifier.init();
   app.onScheduleNeeded = () =>

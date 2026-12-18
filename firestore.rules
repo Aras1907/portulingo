@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function me(uid) { return request.auth != null && request.auth.uid == uid; }
+
+    // Private progress: only the owner can read or write it.
+    match /users/{uid} {
+      allow read, delete: if me(uid);
+      allow create, update: if me(uid)
+        && request.resource.data.keys().hasOnly(['progress', 'totalXp', 'avatar', 'updatedAt'])
+        && (!('progress' in request.resource.data) || request.resource.data.progress is map)
+        && (!('totalXp' in request.resource.data) || (request.resource.data.totalXp is int && request.resource.data.totalXp >= 0))
+        && (!('avatar' in request.resource.data) || (request.resource.data.avatar is string && request.resource.data.avatar.size() <= 16));
+    }
+
+    // League rows: public to signed-in players (name, avatar, XP; never email). Only the owner writes.
+    match /league/{uid} {
+      function valid(d) {
+        return d.keys().hasOnly(['name', 'avatar', 'tier', 'week', 'xp', 'prevWeek', 'prevTier', 'prevXp', 'lastResult'])
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 40
+          && d.avatar is string && d.avatar.size() <= 16
+          && d.tier is int && d.tier >= 0 && d.tier <= 9
+          && d.xp is int && d.xp >= 0 && d.xp <= 100000
+          && d.week is timestamp && d.week <= request.time && d.week > request.time - duration.value(7, 'd');
+      }
+      allow read: if request.auth != null;
+      allow delete: if me(uid);
+      allow create: if me(uid) && valid(request.resource.data) && request.resource.data.tier == 0;
+      allow update: if me(uid) && valid(request.resource.data) && (
+        // same week: tier is fixed
+        (request.resource.data.week == resource.data.week && request.resource.data.tier == resource.data.tier)
+        // new week: at most one promotion
+        || (request.resource.data.week > resource.data.week && request.resource.data.tier <= resource.data.tier + 1));
+    }
+  }
+}

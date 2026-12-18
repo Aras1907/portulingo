@@ -54,7 +54,7 @@ Future<void> finishSignIn(BuildContext context) async {
   if (useServer != null) await account.resolve(conflict, useServer: useServer);
 }
 
-/// "Continue with Google/Apple" buttons; each shows only if the server offers that provider.
+/// "Continue with Google/Apple" buttons; Apple shows only when turned on (APPLE_SIGNIN).
 class SocialButtons extends StatefulWidget {
   final VoidCallback onSignedIn;
   final bool dividerAbove;
@@ -65,12 +65,6 @@ class SocialButtons extends StatefulWidget {
 
 class _SocialButtonsState extends State<SocialButtons> {
   bool busy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    account.loadProviders();
-  }
 
   Future<void> _go(Future<bool> Function() f) async {
     setState(() => busy = true);
@@ -97,7 +91,7 @@ class _SocialButtonsState extends State<SocialButtons> {
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             mark,
             const SizedBox(width: 10),
-            Text(label, style: ts(16, color: fg)),
+            Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, style: ts(16, color: fg)))),
           ]),
         ),
       );
@@ -107,11 +101,11 @@ class _SocialButtonsState extends State<SocialButtons> {
         listenable: account,
         builder: (_, _) {
           final p = account.providers;
-          if (p == null || (!p.google && !p.apple)) return const SizedBox.shrink();
+          if (!p.google && !p.apple) return const SizedBox.shrink();
           return Column(children: [
             if (widget.dividerAbove) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text('or', style: ts(14, color: C.sub))),
             if (p.google)
-              _btn('Continue with Google', Text('G', style: ts(22, color: const Color(0xFF4285F4))), Colors.white, C.line, C.text,
+              _btn('Continue with Google', Text('G', style: ts(22, color: const Color(0xFF4285F4))), Colors.white, const Color(0xFFDADCE0), const Color(0xFF1F1F1F), // white in both themes, so fixed dark text
                   () => _go(account.signInWithGoogle)),
             if (p.apple)
               _btn('Continue with Apple', const Icon(Icons.apple, color: Colors.white), Colors.black, const Color(0xFF333333), Colors.white,
@@ -165,6 +159,20 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  Future<void> _forgot() async {
+    final bad = validateEmail(email.text);
+    if (bad != null) return setState(() { tried = true; error = 'Type your email above first.'; });
+    setState(() { busy = true; error = null; });
+    try {
+      await account.resetPassword(email.text);
+      if (mounted) toast(context, 'If that email has an account, a reset link is on its way.');
+    } on ApiException catch (e) {
+      if (mounted) setState(() => error = e.friendly);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Widget _field(TextEditingController c, String label, {String? err, bool obscure = false, TextInputType? type, Widget? suffix, int? max, List<String>? hints}) => Padding(
         padding: const EdgeInsets.only(bottom: 14),
         child: TextField(
@@ -193,6 +201,8 @@ class _AuthScreenState extends State<AuthScreen> {
                 child: Text(error!, style: ts(14, color: C.red, w: FontWeight.w700)),
               ),
             BigButton(busy ? 'PLEASE WAIT...' : signIn ? 'SIGN IN' : 'CREATE ACCOUNT', onTap: busy ? null : _submit),
+            if (signIn)
+              Center(child: TextButton(onPressed: busy ? null : _forgot, child: Text('FORGOT PASSWORD?', style: ts(14, color: C.blue)))),
             const SizedBox(height: 8),
             SocialButtons(dividerAbove: true, onSignedIn: () => mounted ? Navigator.pop(context, true) : null),
             Center(

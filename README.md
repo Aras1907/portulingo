@@ -24,7 +24,7 @@ Built with Flutter. Android APKs are on the [Releases](../../releases) page.
 
   An accent keyboard (á à â ã ç é ê í ó ô õ ú) appears wherever you type Portuguese.
 - **31 illustrated stories**, plus a pronunciation guide with a sound quiz.
-- **Accounts (optional):** sign up with email and password, sign in, change your name, avatar or password, sign out, or delete your account. Progress syncs between devices, and the app works fully offline without an account.
+- **Accounts (optional):** sign up with email and password or with Google, reset a forgotten password by email, change your name, avatar or password, sign out, or delete your account. Progress syncs between devices, and the app works fully offline without an account.
 - **Weekly leagues** with real learners only, never simulated players. Leagues need an account.
 - **No hearts:** mistakes never lock you out.
 - **Game features:**
@@ -46,15 +46,16 @@ Text-to-speech and speech recognition use the device's **Portuguese (Portugal)**
 
 ## Backend
 
-The private backend lives in [`server/`](server/). It's a small Dart server with SQLite, run behind Caddy for HTTPS. Passwords are stored as PBKDF2 hashes and only hashes of session tokens are kept. See [server/README.md](server/README.md) for the security design and deployment steps.
+Accounts, progress sync and leagues run on **Firebase** (Authentication and Cloud Firestore, free Spark plan, data stored in Europe):
 
-Point the app at your server when you build it:
+- `users/{uid}`: your private progress. Only you can read or write it.
+- `league/{uid}`: your league row (display name, avatar, tier and weekly XP, never your email). Signed-in players can read it, and only you can write it.
 
-```sh
-flutter build apk --release --dart-define=API_URL=https://api.your-domain.example
-```
+The security rules are in [`firestore.rules`](firestore.rules). The weekly promote and demote step runs in the app, because the free plan has no server code. The rules limit what a modified app can change, but they can't stop it faking its own XP.
 
-Without `API_URL`, the app uses `http://10.0.2.2:8080`, which is the Android emulator's address for a server running on your computer.
+To use your own Firebase project, run `flutterfire configure`, then `firebase deploy --only firestore`, and turn on the Email/Password and Google sign-in providers in the console. Apple sign-in is built in but hidden; enable the Apple provider in Firebase and build with `--dart-define=APPLE_SIGNIN=true`.
+
+[`server/`](server/) holds an earlier self-hosted Dart + SQLite backend. The app no longer uses it.
 
 ## Build
 
@@ -67,4 +68,4 @@ flutter build apk --release
 ## Notes
 
 - The Portuguese content was written with AI help and checked by automated rules: pt-PT vocabulary, no gerund progressive, and AO90 spelling. It has **not been reviewed by a native speaker yet**. Corrections are very welcome through issues or pull requests.
-- The release APK is signed with a debug key. It is meant for sideloading, not for the Play Store.
+- The release APK is meant for sideloading, not for the Play Store.

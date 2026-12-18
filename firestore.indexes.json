@@ -1,0 +1,11 @@
+{
+  "indexes": [
+    {"collectionGroup": "league", "queryScope": "COLLECTION", "fields": [
+      {"fieldPath": "week", "order": "ASCENDING"}, {"fieldPath": "tier", "order": "ASCENDING"}, {"fieldPath": "xp", "order": "DESCENDING"}]},
+    {"collectionGroup": "league", "queryScope": "COLLECTION", "fields": [
+      {"fieldPath": "week", "order": "ASCENDING"}, {"fieldPath": "tier", "order": "ASCENDING"}, {"fieldPath": "xp", "order": "ASCENDING"}]},
+    {"collectionGroup": "league", "queryScope": "COLLECTION", "fields": [
+      {"fieldPath": "prevWeek", "order": "ASCENDING"}, {"fieldPath": "prevTier", "order": "ASCENDING"}, {"fieldPath": "prevXp", "order": "ASCENDING"}]}
+  ],
+  "fieldOverrides": []
+}

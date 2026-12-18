@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "1088901340070",
+    "project_id": "portulingo-pt",
+    "storage_bucket": "portulingo-pt.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1088901340070:android:82442eaae06665ffaccd67",
+        "android_client_info": {
+          "package_name": "pt.portulingo.portulingo"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1088901340070-08vdlu7ips1phgk5jkos5et442hoecci.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "pt.portulingo.portulingo",
+            "certificate_hash": "9f774145c1f98d5fb12998772e271a81fb256d1b"
+          }
+        },
+        {
+          "client_id": "1088901340070-6h94trkmltrer7f40vcjtkug7psbhg5f.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAhHFc7_KXBH3tke6_I1SgmwCKTH5l06So"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1088901340070-6h94trkmltrer7f40vcjtkug7psbhg5f.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -19,14 +19,12 @@ const leagueDefs = [
   LeagueDef('Lenda', '👑', Color(0xFF8E4FD6)),
 ];
 
-/// One row of the real weekly leaderboard (GET /v1/league). Emails are never part of it.
+/// One row of the weekly leaderboard. Emails are never part of it.
 class LeagueEntry {
   final String name, avatar;
   final int xp;
   final bool me;
   const LeagueEntry(this.name, this.avatar, this.xp, {this.me = false});
-  factory LeagueEntry.fromJson(Map<String, dynamic> j) =>
-      LeagueEntry('${j['displayName'] ?? ''}', '${j['avatar'] ?? ''}', (j['weeklyXp'] as num?)?.toInt() ?? 0, me: j['me'] == true);
 }
 
 class LeagueLastResult {
@@ -40,19 +38,21 @@ class LeagueData {
   final DateTime endsAt;
   final List<LeagueEntry> rows;
   final LeagueLastResult? lastResult;
-  const LeagueData({required this.tier, required this.endsAt, required this.promoteTop, required this.demoteBottom, required this.rows, this.lastResult});
+  const LeagueData({required this.tier, required this.endsAt, this.promoteTop = promoteCount, this.demoteBottom = demoteCount, required this.rows, this.lastResult});
+}
 
-  factory LeagueData.fromJson(Map<String, dynamic> j) {
-    final lr = j['lastResult'];
-    return LeagueData(
-      tier: ((j['tier'] as num?)?.toInt() ?? 0).clamp(0, leagueDefs.length - 1),
-      endsAt: DateTime.parse(j['endsAt'] as String),
-      promoteTop: (j['promoteTop'] as num?)?.toInt() ?? 7,
-      demoteBottom: (j['demoteBottom'] as num?)?.toInt() ?? 5,
-      rows: [for (final r in (j['rows'] as List? ?? const [])) LeagueEntry.fromJson(r as Map<String, dynamic>)],
-      lastResult: lr is Map<String, dynamic>
-          ? LeagueLastResult(((lr['tier'] as num?)?.toInt() ?? 0).clamp(0, leagueDefs.length - 1), (lr['rank'] as num?)?.toInt() ?? 0, '${lr['change']}')
-          : null,
-    );
-  }
+const promoteCount = 7, demoteCount = 5, maxTier = 9;
+
+/// League weeks start Monday 00:00 UTC.
+DateTime weekStartOf(DateTime t) {
+  final u = t.toUtc();
+  return DateTime.utc(u.year, u.month, u.day).subtract(Duration(days: u.weekday - 1));
+}
+
+/// Closes one finished week for a player with XP who finished at [rank] (1-based) of [n] active players.
+(int tier, String change) closeWeek(int tier, int rank, int n) {
+  final i = rank - 1;
+  if (i < promoteCount && tier < maxTier) return (tier + 1, 'promoted');
+  if (n > promoteCount + demoteCount && i >= n - demoteCount && tier > 0) return (tier - 1, 'demoted');
+  return (tier, 'stayed');
 }

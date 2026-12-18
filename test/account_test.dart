@@ -1,72 +1,16 @@
-import 'dart:convert';
-import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:portulingo/net/api.dart';
 import 'package:portulingo/state/account.dart';
 import 'package:portulingo/state/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-const userJson = {'id': 'u1', 'email': 'a@b.pt', 'displayName': 'Ana', 'avatar': '🐓', 'createdAt': '2026-01-01T00:00:00Z'};
-
-http.Response json(int code, Object body, {Map<String, String> headers = const {}}) =>
-    http.Response.bytes(utf8.encode(jsonEncode(body)), code, headers: {'content-type': 'application/json; charset=utf-8', ...headers});
-
-Api apiWith(Future<http.Response> Function(http.Request) h) => Api(client: MockClient(h), base: 'http://test/');
+import 'fake_backend.dart';
 
 void main() {
-  test('login parses token and user and sends JSON', () async {
-    late http.Request seen;
-    final api = apiWith((r) async {
-      seen = r;
-      return json(200, {'token': 't1', 'user': userJson});
-    });
-    final (t, u) = await api.login('a@b.pt', 'secret123');
-    expect(t, 't1');
-    expect(u.displayName, 'Ana');
-    expect(u.avatar, '🐓');
-    expect(seen.url.toString(), 'http://test/v1/auth/login');
-    expect(jsonDecode(seen.body), {'email': 'a@b.pt', 'password': 'secret123'});
-    expect(seen.headers.containsKey('Authorization'), false);
-  });
-
-  test('authenticated calls send the bearer token; 204 is fine; PATCH omits null fields', () async {
-    final seen = <http.Request>[];
-    final api = apiWith((r) async {
-      seen.add(r);
-      return r.method == 'PATCH' ? json(200, {'user': userJson}) : http.Response('', 204);
-    })..token = 'tok';
-    await api.logout();
-    await api.updateMe(displayName: 'Ana');
-    expect(seen[0].headers['Authorization'], 'Bearer tok');
-    expect(jsonDecode(seen[1].body), {'displayName': 'Ana'});
-  });
-
-  test('error codes map to ApiException with friendly text', () async {
-    for (final c in {
-      'invalid_input': 400, 'unauthorized': 401, 'wrong_password': 403, 'not_found': 404, 'email_taken': 409,
-      'payload_too_large': 413, 'rate_limited': 429, 'server_error': 500,
-    }.entries) {
-      final api = apiWith((_) async => json(c.value, {'error': c.key, 'message': 'm'}, headers: {'retry-after': '30'}));
-      final e = await api.me().then<ApiException?>((_) => null, onError: (Object e) => e as ApiException);
-      expect(e!.code, c.key);
-      expect(e.status, c.value);
-      expect(e.friendly, isNotEmpty);
-      if (c.key == 'rate_limited') {
-        expect(e.retryAfter, 30);
-        expect(e.friendly, contains('30'));
-      }
+  test('friendly texts exist for every code', () {
+    for (final c in ['network', 'invalid_input', 'unauthorized', 'wrong_password', 'email_taken', 'rate_limited', 'recent_login', 'social_failed', 'x']) {
+      expect(ApiException(c, '').friendly, isNotEmpty);
     }
-  });
-
-  test('unreachable server and garbage replies', () async {
-    final down = apiWith((_) async => throw const SocketException('no route'));
-    await expectLater(down.health(), throwsA(isA<ApiException>().having((e) => e.isNetwork, 'network', true)));
-    final html = apiWith((_) async => http.Response('<html>', 502));
-    await expectLater(html.me(), throwsA(isA<ApiException>().having((e) => e.code, 'code', 'server_error')));
-    final bad = apiWith((_) async => http.Response('nope', 200));
-    await expectLater(bad.me(), throwsA(isA<ApiException>().having((e) => e.code, 'code', 'server_error')));
+    expect(const ApiException('rate_limited', '', retryAfter: 30).friendly, contains('30'));
   });
 
   test('sync payload excludes device-only keys', () async {
@@ -77,78 +21,102 @@ void main() {
     final d = syncData(await SharedPreferences.getInstance());
     expect(d.keys.toSet(), {'xp', 'done', 'name'});
     expect(d['done'], ['u1l1']);
-    for (final k in deviceOnlyKeys) {
-      expect(d.containsKey(k), false);
-    }
+  });
+
+  test('league week rules', () {
+    expect(weekStartOf(DateTime.utc(2026, 12, 18, 15)), DateTime.utc(2026, 12, 14)); // Friday -> Monday
+    expect(weekStartOf(DateTime.utc(2026, 12, 14)), DateTime.utc(2026, 12, 14));
+    expect(closeWeek(0, 1, 3), (1, 'promoted'));
+    expect(closeWeek(9, 1, 3), (9, 'stayed')); // top tier
+    expect(closeWeek(2, 8, 10), (2, 'stayed')); // small league: nobody demoted
+    expect(closeWeek(2, 20, 20), (1, 'demoted'));
+    expect(closeWeek(0, 20, 20), (0, 'stayed'));
+    final daily = {'2026-12-14': 10, '2026-12-20': 5, '2026-12-21': 99, '2026-12-13': 99};
+    expect(weekXpOf(daily, DateTime.utc(2026, 12, 14)), 15);
   });
 
   group('Account sync', () {
-    late List<http.Request> calls;
-    late Map<String, dynamic>? serverData;
+    late FakeBackend b;
 
     Future<Account> make(Map<String, Object> prefs) async {
       SharedPreferences.setMockInitialValues(prefs);
       final p = await SharedPreferences.getInstance();
       app = AppState(p);
-      calls = [];
-      final a = Account(
-        api: apiWith((r) async {
-          calls.add(r);
-          switch ('${r.method} ${r.url.path}') {
-            case 'POST /v1/auth/login':
-              return json(200, {'token': 'tk', 'user': userJson});
-            case 'GET /v1/progress':
-              return json(200, {'data': serverData, 'updatedAt': serverData == null ? null : '2026-01-02T00:00:00Z'});
-            case 'PUT /v1/progress':
-              return json(200, {'updatedAt': '2026-01-02T00:00:00Z'});
-          }
-          return json(404, {'error': 'not_found', 'message': ''});
-        }),
-        store: MemoryTokenStore(),
-        debounce: const Duration(milliseconds: 20),
-      );
+      b = FakeBackend();
+      final a = Account(backend: b, debounce: const Duration(milliseconds: 20));
       await a.init(p);
       return a;
     }
 
-    test('fresh device restores server progress and keeps device settings', () async {
-      serverData = {'xp': 300, 'done': ['u1l1', 'u1l2'], 'name': 'Rita'};
+    test('fresh device restores synced progress and keeps device settings', () async {
       final a = await make({'themeMode': 2});
+      b.server = {'xp': 300, 'done': ['u1l1', 'u1l2'], 'name': 'Rita'};
       await a.login('a@b.pt', 'secret123');
       expect(await a.reconcile(), isNull);
       expect(app.xp, 300);
       expect(app.completed, {'u1l1', 'u1l2'});
       expect(app.name, 'Rita');
       expect(app.themeMode, 2);
-      expect(calls.where((c) => c.method == 'PUT'), isEmpty);
-      a.dispose();
+      expect(b.puts, isEmpty);
     });
 
     test('both sides have progress: conflict, then keeping the device uploads it', () async {
-      serverData = {'xp': 300, 'done': ['u1l1', 'u1l2']};
       final a = await make({'xp': 50, 'done': ['u1l1']});
+      b.server = {'xp': 300, 'done': ['u1l1', 'u1l2']};
       await a.login('a@b.pt', 'secret123');
       final c = (await a.reconcile())!;
       expect((c.serverXp, c.serverLessons, c.localXp, c.localLessons), (300, 2, 50, 1));
-      expect(app.xp, 50);
-      expect(calls.where((x) => x.method == 'PUT'), isEmpty);
+      expect(b.puts, isEmpty);
       await a.resolve(c, useServer: false);
-      final put = calls.singleWhere((x) => x.method == 'PUT');
-      expect(jsonDecode(put.body)['totalXp'], 50);
-      expect((jsonDecode(put.body)['data'] as Map).containsKey('themeMode'), false);
-      a.dispose();
+      expect(b.puts.single.$2, 50);
+      expect(b.puts.single.$1.containsKey('themeMode'), false);
+      expect(b.calls, contains('syncLeague'));
     });
 
-    test('server has nothing: local progress is uploaded; sign-out keeps it', () async {
-      serverData = null;
+    test('nothing synced yet: local progress is uploaded; sign-out keeps it', () async {
       final a = await make({'xp': 50, 'done': ['u1l1']});
       await a.login('a@b.pt', 'secret123');
       expect(await a.reconcile(), isNull);
-      expect(calls.where((x) => x.method == 'PUT'), hasLength(1));
+      expect(b.puts, hasLength(1));
       await a.signOut();
       expect(a.signedIn, false);
       expect(app.xp, 50);
-      a.dispose();
+    });
+
+    test('changes are uploaded after the debounce, once', () async {
+      final a = await make({});
+      await a.login('a@b.pt', 'x');
+      await a.reconcile();
+      b.puts.clear();
+      app.update(() => app.name = 'Rui');
+      app.update(() => app.name = 'Rui2');
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(b.puts, hasLength(1));
+      expect(b.puts.single.$1['name'], 'Rui2');
+    });
+
+    test('saved session is restored; an expired one signs out, offline does not', () async {
+      SharedPreferences.setMockInitialValues({});
+      final p = await SharedPreferences.getInstance();
+      app = AppState(p);
+      b = FakeBackend()..session = ana;
+      final a = Account(backend: b);
+      await a.init(p);
+      expect(a.user!.displayName, 'Ana');
+      b.fail = const ApiException('network', '');
+      await expectLater(a.updateProfile(avatar: '🐢'), throwsA(isA<ApiException>()));
+      expect(a.signedIn, true);
+      b.fail = const ApiException('unauthorized', '');
+      await expectLater(a.updateProfile(avatar: '🐢'), throwsA(isA<ApiException>()));
+      expect(a.signedIn, false);
+    });
+
+    test('register sets the profile name; reset password trims the email', () async {
+      final a = await make({});
+      await a.register(' z@b.pt ', 'secret123', ' Zé ');
+      expect(app.name, 'Zé');
+      await a.resetPassword(' z@b.pt ');
+      expect(b.calls, contains('reset:z@b.pt'));
     });
   });
 }
