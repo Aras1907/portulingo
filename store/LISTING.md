@@ -7,7 +7,7 @@ Everything needed to fill in Play Console. The graphics in this folder are made 
 | App icon | `icon-512.png` | 512 × 512 PNG |
 | Feature graphic | `feature-graphic.png` | 1024 × 500 |
 | Phone screenshots | `screenshots/01…08` | 2–8 images, 9:16, 1080 × 1920 |
-| App bundle | `portulingo-<version>.aab` from the GitHub release | AAB, target API 36 |
+| App bundle | `portulingo-2.2.1.aab` (or newer) from the GitHub releases | AAB, target API 36 |
 
 ## Store listing
 
