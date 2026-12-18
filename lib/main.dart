@@ -88,6 +88,20 @@ class _PortulingoAppState extends State<PortulingoApp> with WidgetsBindingObserv
             theme: buildTheme(dark),
             themeAnimationDuration: Duration.zero,
             home: const _Gate(),
+            builder: (context, child) {
+              // Wide screens (web, tablets): keep the phone layout in a centred column.
+              final mq = MediaQuery.of(context);
+              if (mq.size.width <= 600) return child!;
+              return ColoredBox(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                child: Center(
+                  child: SizedBox(
+                    width: 560,
+                    child: MediaQuery(data: mq.copyWith(size: Size(560, mq.size.height)), child: child!),
+                  ),
+                ),
+              );
+            },
           );
         },
       );

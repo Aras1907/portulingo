@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
 import '../state/league.dart';
 import 'api.dart';
@@ -114,10 +115,20 @@ class FirebaseBackend implements Backend {
     }
   }
 
-  static bool _cancelled(FirebaseAuthException e) => e.code == 'canceled' || e.code == 'web-context-canceled';
+  static bool _cancelled(FirebaseAuthException e) =>
+      const {'canceled', 'web-context-canceled', 'popup-closed-by-user', 'cancelled-popup-request'}.contains(e.code);
 
   @override
   Future<ApiUser?> google() => _w(() async {
+        if (kIsWeb) {
+          // google_sign_in can't open its picker on the web; Firebase's popup does the same job.
+          try {
+            return await _user((await _auth.signInWithPopup(GoogleAuthProvider())).user!);
+          } on FirebaseAuthException catch (e) {
+            if (_cancelled(e)) return null;
+            rethrow;
+          }
+        }
         final c = await _googleCredential();
         return c == null ? null : _user((await _auth.signInWithCredential(c)).user!);
       });
@@ -173,6 +184,8 @@ class FirebaseBackend implements Backend {
         // Firebase only deletes freshly signed-in users, so confirm first.
         if (password != null) {
           await _w(() => u.reauthenticateWithCredential(EmailAuthProvider.credential(email: u.email!, password: password)), reauth: true);
+        } else if (u.providerData.any((p) => p.providerId == 'google.com') && kIsWeb) {
+          await _w(() => u.reauthenticateWithPopup(GoogleAuthProvider()), reauth: true);
         } else if (u.providerData.any((p) => p.providerId == 'google.com')) {
           final c = await _googleCredential();
           if (c == null) throw const ApiException('social_failed', 'Account not deleted.');

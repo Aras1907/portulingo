@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import '../characters/characters.dart';
 import '../data/course.dart';
@@ -37,7 +38,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       });
 
   void next() => go(step == 2 && !needsPlacement ? 4 : step + 1);
-  void back() => go(step == 4 && !needsPlacement ? 2 : step - 1);
+  void back() => go(step == 4 && !needsPlacement ? 2 : (step == 6 && kIsWeb ? 4 : step - 1));
 
   Future<void> finish({required bool remind}) async {
     var on = remind;
@@ -137,7 +138,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       case 4:
         return _page('Pick a daily goal', [
           for (final g in _goals) _opt('🎯', g.$2, goal == g.$1, () => setState(() => goal = g.$1), sub: '${g.$1} XP · ${g.$3}'),
-        ], button: BigButton('CONTINUE', onTap: next));
+        ], button: BigButton('CONTINUE', onTap: kIsWeb ? () => finish(remind: false) : next)); // no scheduled reminders in a browser
       case 6:
         return _page('Last step! Save your progress?', [
           Text('Create a free account to keep your progress safe, switch phones and join the weekly leagues. You can do this later from your profile.', style: ts(16, color: C.sub, w: FontWeight.w700, h: 1.4)),

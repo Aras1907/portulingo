@@ -16,12 +16,7 @@ import 'package:flutter/foundation.dart'
 /// ```
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
-    if (kIsWeb) {
-      throw UnsupportedError(
-        'DefaultFirebaseOptions have not been configured for web - '
-        'you can reconfigure this by running the FlutterFire CLI again.',
-      );
-    }
+    if (kIsWeb) return web;
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
         return android;
@@ -51,6 +46,15 @@ class DefaultFirebaseOptions {
         );
     }
   }
+
+  static const FirebaseOptions web = FirebaseOptions(
+    apiKey: 'AIzaSyD7pO6LGT0HuPywiTeSEHn94AUtFf_hDeU',
+    appId: '1:1088901340070:web:0ae90c40b4ab29b9accd67',
+    messagingSenderId: '1088901340070',
+    projectId: 'portulingo-pt',
+    authDomain: 'portulingo-pt.firebaseapp.com',
+    storageBucket: 'portulingo-pt.firebasestorage.app',
+  );
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyAhHFc7_KXBH3tke6_I1SgmwCKTH5l06So',

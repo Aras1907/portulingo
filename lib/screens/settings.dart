@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../state/app_state.dart';
@@ -68,6 +69,7 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
               ]),
+              if (!kIsWeb) ...[
               _h('REMINDERS'),
               _sw('Daily reminder', 'A nudge from the Galo', app.reminderOn, (b) {
                 app.reminderOn = b;
@@ -83,6 +85,7 @@ class SettingsScreen extends StatelessWidget {
                   if (r != null) app.update(() => app.reminderMinutes = r.hour * 60 + r.minute);
                 },
               ),
+              ],
               _h('ABOUT'),
               _link('Privacy policy', () => openLink(privacyUrl)),
               _link('Delete account on the web', () => openLink(deleteAccountUrl)),

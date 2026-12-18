@@ -2,7 +2,7 @@
 
 A free, offline, gamified course for **European Portuguese (pt-PT)**, from absolute beginner (A1) to upper intermediate (B2). It focuses on what you need to *speak* Portuguese as it is spoken in Portugal.
 
-Built with Flutter. Android APKs are on the [Releases](../../releases) page.
+Built with Flutter. Android APKs are on the [Releases](../../releases) page, and the same app runs in the browser at https://portulingo-pt.web.app/app/ (same account and progress).
 
 > Portulingo is an independent project and is not affiliated with any other language-learning app.
 
@@ -64,6 +64,15 @@ flutter pub get
 flutter test
 flutter build apk --release
 ```
+
+Web version (served from Firebase Hosting under `/app/`):
+
+```sh
+flutter build web --release --base-href /app/ -o web_public/app
+firebase deploy --only hosting
+```
+
+On the web, daily reminders are hidden (a browser tab can't schedule them) and Google sign-in uses a Firebase popup.
 
 ## Notes
 

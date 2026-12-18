@@ -21,3 +21,5 @@ button:disabled { opacity: .5; cursor: default; }
 .msg.ok { color: var(--green); }
 nav a { margin-right: 16px; color: var(--blue); font-weight: 700; }
 [hidden] { display: none !important; }
+.cta{display:inline-block;margin:8px 0;padding:14px 24px;border-radius:14px;background:#2fb36a;color:#fff;font-weight:700;text-decoration:none;box-shadow:0 4px 0 #22894f}
+.cta:hover{filter:brightness(1.05)}
