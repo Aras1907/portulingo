@@ -33,7 +33,6 @@ class _ShopScreenState extends State<ShopScreen> {
               const SizedBox(height: 14),
               Text('Power-ups', style: ts(18)),
               const SizedBox(height: 10),
-              _item('❤️', 'Heart refill', 'Refill all $maxHearts hearts', heartRefillCost, app.hearts >= maxHearts ? 'FULL' : null, () => buy(app.buyHeartRefill())),
               _item('❄️', 'Streak freeze', 'Saves your streak for one missed day. Owned ${app.freezes}/$maxFreezes', freezeCost,
                   app.freezes >= maxFreezes ? 'MAX' : null, () => buy(app.buyFreeze())),
               _item('⚡', 'Double XP', '15 minutes of 2x XP${app.boostActive ? ' (${app.boostLeft.inMinutes + 1} min left, buying adds time)' : ''}', boostCost, null, () => buy(app.buyBoost())),

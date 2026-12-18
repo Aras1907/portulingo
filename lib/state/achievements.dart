@@ -20,7 +20,6 @@ final achievements = [
   Achievement('imparavel', 'Imparável', '⚡', 'bestCombo', [5, 10, 20], (n) => 'Get $n correct in a row'),
   Achievement('azulejista', 'Azulejista', '🧩', 'practice', [1, 10, 30], (n) => 'Finish $n practice sessions'),
   Achievement('contador', 'Contador de Histórias', '📖', 'stories', [1, 5, 15], (n) => 'Complete $n stories'),
-  Achievement('trepador', 'Trepador', '🏆', 'promotions', [1, 3, 6], (n) => 'Get promoted $n times in leagues'),
   Achievement('gelado', 'Gelado', '🧊', 'freezesUsed', [1, 3, 10], (n) => 'Save your streak with $n freezes'),
   Achievement('metodico', 'Metódico', '🎖️', 'goals', [1, 7, 30], (n) => 'Reach your daily goal $n times'),
   Achievement('feirante', 'Feirante', '🛍️', 'purchases', [1, 5, 10], (n) => 'Buy $n items in the shop'),

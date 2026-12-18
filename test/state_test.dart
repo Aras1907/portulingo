@@ -34,59 +34,13 @@ void main() {
     expect(other.toSet().length, greaterThan(1));
   });
 
-  test('league resets on Monday with promotion for top ranks', () async {
-    var t = DateTime(2026, 3, 11, 12); // Wednesday
-    final a = await make(() => t);
-    a.weekXp = 100000;
-    a.leagueTier = 2;
-    a.weekKey = '2026-03-09';
-    t = DateTime(2026, 3, 16, 9); // next Monday
-    final before = a.gems;
-    expect(a.board.length, 30);
-    expect(a.leagueTier, 3);
-    expect(a.weekXp, 0);
-    expect(a.weekKey, '2026-03-16');
-    final r = a.takeWeekResult()!;
-    expect(r.promoted, true);
-    expect(r.rank, 1);
-    expect(a.gems, greaterThan(before));
-    a.dispose();
-  });
-
-  test('inactive user is demoted', () {
-    final r = resolveWeek(tier: 4, weekStart: DateTime(2026, 3, 9), userXp: 0);
-    expect(r.newTier, 3);
-    expect(r.gems, 0);
-  });
-
   test('gems can never go negative', () async {
     final a = await make(DateTime.now);
     a.addGems(50);
     expect(a.spendGems(60), false);
     expect(a.gems, 50);
-    expect(a.buyHeartRefill(), isNotNull); // hearts full
-    a.loseHeart();
-    expect(a.buyHeartRefill(), 'Not enough gems');
+    expect(a.buyFreeze(), 'Not enough gems');
     expect(a.gems, 50);
-    a.dispose();
-  });
-
-  test('heart refill and practice heart', () async {
-    final a = await make(DateTime.now);
-    a.addGems(400);
-    a.loseHeart();
-    a.loseHeart();
-    expect(a.hearts, 3);
-    a.finish(null, 3, 3, 10);
-    expect(a.hearts, 4);
-    final g = a.gems;
-    a.loseHeart();
-    expect(a.buyHeartRefill(), isNull);
-    expect(a.hearts, maxHearts);
-    expect(a.gems, greaterThanOrEqualTo(g - heartRefillCost));
-    a.unlimitedHearts = true;
-    a.loseHeart();
-    expect(a.hearts, maxHearts);
     a.dispose();
   });
 }

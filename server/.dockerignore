@@ -1,0 +1,6 @@
+data/
+.dart_tool/
+build/
+test/
+*.db*
+.git

@@ -18,7 +18,7 @@ class StoriesScreen extends StatelessWidget {
         body: ListenableBuilder(
           listenable: Listenable.merge([app, storyProgress]),
           builder: (_, _) => ListView(padding: const EdgeInsets.all(20), children: [
-            Text('Read and listen to short stories. Tap any word for a hint. No hearts are lost.', style: ts(14, color: C.sub, w: FontWeight.w700)),
+            Text('Read and listen to short stories. Tap any word for a hint.', style: ts(14, color: C.sub, w: FontWeight.w700)),
             const SizedBox(height: 16),
             for (final s in stories) _card(context, s),
           ]),

@@ -102,9 +102,10 @@ class Talker extends StatelessWidget {
         builder: (_, talking, _) {
           final mood = verdict != null ? (verdict == Verdict.wrong ? Mood.sad : Mood.happy) : (talking ? Mood.talking : Mood.idle);
           final who = CharacterView(cast, mood: mood, size: size);
-          final bubble = Expanded(child: SpeechBubble(tailLeft: !right, child: child));
+          final bubble = Flexible(child: SpeechBubble(tailLeft: !right, child: child));
           return Row(
             crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisAlignment: right ? MainAxisAlignment.end : MainAxisAlignment.start,
             children: right ? [bubble, who] : [who, bubble],
           );
         },
@@ -332,10 +333,10 @@ class _PickState extends State<_Pick> with _AutoSpeak {
               cast: castFor(ex.key),
               size: c.charSize,
               verdict: c.verdict,
-              child: Row(children: [
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
                 SpeakerButton(ex.speak!),
                 const SizedBox(width: 10),
-                Expanded(child: HintText(ex.sentence!, style: ink, enabled: c.hints)),
+                Flexible(child: HintText(ex.sentence!, style: ink, enabled: c.hints)),
               ]),
             ),
           )
@@ -460,10 +461,10 @@ class _BankState extends State<_Bank> with _AutoSpeak {
           size: c.charSize,
           verdict: c.verdict,
           child: ex.type == ExType.tapHear
-              ? Align(alignment: Alignment.centerLeft, child: SpeakerButton(ex.speak!))
-              : Row(children: [
+              ? SpeakerButton(ex.speak!)
+              : Row(mainAxisSize: MainAxisSize.min, children: [
                   if (ex.speak != null) ...[SpeakerButton(ex.speak!), const SizedBox(width: 10)],
-                  Expanded(child: ex.speak != null ? HintText(ex.sentence!, style: ink, enabled: c.hints) : Text(ex.sentence!, style: ink)),
+                  Flexible(child: ex.speak != null ? HintText(ex.sentence!, style: ink, enabled: c.hints) : Text(ex.sentence!, style: ink)),
                 ]),
         ),
         const SizedBox(height: 10),
@@ -634,7 +635,7 @@ class _TypeInState extends State<_TypeIn> with _AutoSpeak {
             size: c.charSize,
             verdict: c.verdict,
             child: ex.type == ExType.listenType
-                ? Align(alignment: Alignment.centerLeft, child: SpeakerButton(ex.speak!))
+                ? SpeakerButton(ex.speak!)
                 : Text(ex.sentence!, style: ts(20, color: bubbleInk, w: FontWeight.w800)),
           ),
         ),
@@ -768,10 +769,10 @@ class _SpeakState extends State<_Speak> with SingleTickerProviderStateMixin {
           size: c.charSize,
           verdict: c.verdict,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
+            Row(mainAxisSize: MainAxisSize.min, children: [
               SpeakerButton(ex.speak!),
               const SizedBox(width: 10),
-              Expanded(child: HintText(ex.sentence!, style: ts(20, color: bubbleInk, w: FontWeight.w800), enabled: c.hints)),
+              Flexible(child: HintText(ex.sentence!, style: ts(20, color: bubbleInk, w: FontWeight.w800), enabled: c.hints)),
             ]),
             if (ex.gloss != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(ex.gloss!, style: ts(14, color: const Color(0xFF7A8AA6), w: FontWeight.w600))),
           ]),

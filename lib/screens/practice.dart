@@ -24,7 +24,7 @@ void _go(BuildContext context, List<String> keys, String title) {
 void _session(BuildContext context, List<Exercise> ex, String title) =>
     Navigator.push(context, slideUp(LessonScreen(exercises: ex, lessonId: null, title: title)));
 
-/// Random review session (used by the "practice to earn a heart" action).
+/// Random review session (used by the "practice" shortcut).
 void startPractice(BuildContext context) {
   if (!allLessons.any((l) => app.isDone(l.id))) return toast(context, 'Finish a lesson first');
   _go(context, const [], 'Review');
@@ -63,7 +63,7 @@ class PracticePage extends StatelessWidget {
           return ListView(padding: const EdgeInsets.all(20), children: [
             Text('Practice', style: ts(30)),
             const SizedBox(height: 4),
-            Text('No hearts are lost while practising. Finish a session to earn a heart!', style: ts(15, color: C.sub, w: FontWeight.w700)),
+            Text('Finish a session to keep your streak and earn XP!', style: ts(15, color: C.sub, w: FontWeight.w700)),
             if (n == 0 && any) Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Row(children: [

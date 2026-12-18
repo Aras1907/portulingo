@@ -1,12 +1,15 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../data/course.dart';
+import '../state/account.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/chunky.dart';
 import '../widgets/common.dart';
 import '../widgets/mascot_slot.dart';
+import 'account.dart';
 import 'achievements.dart';
+import 'auth.dart';
 import 'settings.dart';
 import 'shop.dart';
 
@@ -84,6 +87,20 @@ class ProfilePage extends StatelessWidget {
               child: Row(mainAxisSize: MainAxisSize.min, children: [Text(app.name, style: ts(24)), const SizedBox(width: 6), Icon(Icons.edit_rounded, size: 18, color: C.sub)]),
             )),
             Center(child: Text('Joined ${mn[j.month - 1]} ${j.year}', style: ts(13, color: C.sub, w: FontWeight.w700))),
+            const SizedBox(height: 12),
+            ListenableBuilder(
+              listenable: account,
+              builder: (_, _) => Chunky.outline(
+                width: double.infinity,
+                onTap: () => Navigator.push(context, slideUp(account.signedIn ? const AccountScreen() : const AuthScreen())),
+                child: Row(children: [
+                  Text(account.signedIn ? (account.user!.avatar.isEmpty ? '🙂' : account.user!.avatar) : '☁️', style: const TextStyle(fontSize: 24)),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(account.signedIn ? 'Account · ${account.user!.email}' : 'Create a free account to save your progress', overflow: TextOverflow.ellipsis, style: ts(15, color: C.blue))),
+                  Icon(Icons.chevron_right_rounded, color: C.sub),
+                ]),
+              ),
+            ),
             const SizedBox(height: 18),
             Row(children: [
               _stat('🔥', '${app.streak}', 'Streak'),

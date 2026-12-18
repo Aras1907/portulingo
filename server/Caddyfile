@@ -1,0 +1,10 @@
+{$DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 400KB
+	}
+	reverse_proxy api:8080 {
+		# Overwrite any client-supplied value so the API sees the real address.
+		header_up X-Forwarded-For {remote_host}
+	}
+}

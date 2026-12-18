@@ -2,11 +2,13 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import '../characters/characters.dart';
 import '../data/course.dart';
+import '../state/account.dart';
 import '../state/app_state.dart';
 import '../state/notifier.dart';
 import '../theme.dart';
 import '../widgets/chunky.dart';
 import '../widgets/mascot_slot.dart';
+import 'auth.dart';
 
 const _reasons = [('✈️', 'Travel'), ('👨‍👩‍👧', 'Family and friends'), ('🎭', 'Culture'), ('💼', 'Work'), ('🧠', 'Brain training'), ('✨', 'Other')];
 const _levels = [('🌱', 'New to Portuguese', 0), ('🔤', 'I know some words', 1), ('💬', 'I can have basic conversations', 3), ('🎓', 'I am intermediate', 5)];
@@ -19,12 +21,12 @@ class OnboardingFlow extends StatefulWidget {
 }
 
 class _OnboardingFlowState extends State<OnboardingFlow> {
-  // steps: 0 welcome, 1 reason, 2 level, 3 placement offer, 4 goal, 5 reminder
+  // steps: 0 welcome, 1 reason, 2 level, 3 placement offer, 4 goal, 5 reminder, 6 optional account
   int step = 0, prev = 0, skipUnits = 0, goal = 20, minutes = 19 * 60;
   String reason = '';
   int level = -1;
   bool testing = false;
-  static const total = 6;
+  static const total = 7;
 
   bool get needsPlacement => level > 0;
 
@@ -47,8 +49,18 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       app.dailyGoal = goal;
       app.reminderOn = on;
       app.reminderMinutes = minutes;
-      app.onboarded = true;
     });
+    if (account.signedIn) {
+      app.completeOnboarding();
+    } else if (mounted) {
+      go(6);
+    }
+  }
+
+  Future<void> _haveAccount() async {
+    final ok = await Navigator.push<bool>(context, slideUp(const AuthScreen(signIn: true)));
+    // Progress restored from the account: nothing left to set up.
+    if (ok == true && (app.xp > 0 || app.completed.isNotEmpty)) app.completeOnboarding();
   }
 
   Widget _opt(String e, String t, bool sel, VoidCallback tap, {String? sub}) => Padding(
@@ -101,6 +113,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
             Text('Learn European Portuguese in small, fun steps.', textAlign: TextAlign.center, style: ts(18, color: C.sub, w: FontWeight.w700)),
             const Spacer(),
             BigButton('GET STARTED', onTap: next),
+            TextButton(onPressed: _haveAccount, child: Text('I ALREADY HAVE AN ACCOUNT', style: ts(14, color: C.blue))),
           ]),
         );
       case 1:
@@ -125,6 +138,16 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
         return _page('Pick a daily goal', [
           for (final g in _goals) _opt('🎯', g.$2, goal == g.$1, () => setState(() => goal = g.$1), sub: '${g.$1} XP · ${g.$3}'),
         ], button: BigButton('CONTINUE', onTap: next));
+      case 6:
+        return _page('Last step! Save your progress?', [
+          Text('Create a free account to keep your progress safe, switch phones and join the weekly leagues. You can do this later from your profile.', style: ts(16, color: C.sub, w: FontWeight.w700, h: 1.4)),
+        ], button: Column(children: [
+          BigButton('CREATE FREE ACCOUNT', onTap: () async {
+            final ok = await Navigator.push<bool>(context, slideUp(const AuthScreen()));
+            if (ok == true) app.completeOnboarding();
+          }),
+          TextButton(onPressed: app.completeOnboarding, child: Text('SKIP FOR NOW', style: ts(15, color: C.sub))),
+        ]), mood: MascotMood.cheer);
       default:
         final t = TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60);
         return _page('When should I remind you to practise? Tudo pronto!', [

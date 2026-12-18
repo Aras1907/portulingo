@@ -37,7 +37,7 @@ class _ListenTypeScreenState extends State<ListenTypeScreen> {
         backgroundColor: C.bg,
         appBar: AppBar(backgroundColor: C.bg, scrolledUnderElevation: 0, title: Text('Ouvir e Escrever', style: ts(22))),
         body: ListView(padding: const EdgeInsets.all(20), children: [
-          Text('Train your ear and your spelling. No hearts are lost.', style: ts(15, color: C.sub, w: FontWeight.w700)),
+          Text('Train your ear and your spelling.', style: ts(15, color: C.sub, w: FontWeight.w700)),
           const SizedBox(height: 14),
           Wrap(spacing: 8, children: [
             for (final l in levels)

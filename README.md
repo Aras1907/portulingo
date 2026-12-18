@@ -24,9 +24,12 @@ Built with Flutter. Android APKs are on the [Releases](../../releases) page.
 
   An accent keyboard (á à â ã ç é ê í ó ô õ ú) appears wherever you type Portuguese.
 - **31 illustrated stories**, plus a pronunciation guide with a sound quiz.
+- **Accounts (optional):** sign up with email and password, sign in, change your name, avatar or password, sign out, or delete your account. Progress syncs between devices, and the app works fully offline without an account.
+- **Weekly leagues** with real learners only, never simulated players. Leagues need an account.
+- **No hearts:** mistakes never lock you out.
 - **Game features:**
   - XP, streaks, streak freezes and repair
-  - hearts and gems, and a shop with outfits for the mascot
+  - gems, and a shop with outfits for the mascot
   - daily and monthly quests, leagues and achievements
   - unit reviews, legendary levels, jump-ahead tests and a placement test
   - daily reminders and dark mode
@@ -40,6 +43,18 @@ Built with Flutter. Android APKs are on the [Releases](../../releases) page.
   - Bolacha, Tiago's cat
 
 Text-to-speech and speech recognition use the device's **Portuguese (Portugal)** voice. Install it under Android Settings → Text-to-speech / Speech services.
+
+## Backend
+
+The private backend lives in [`server/`](server/). It's a small Dart server with SQLite, run behind Caddy for HTTPS. Passwords are stored as PBKDF2 hashes and only hashes of session tokens are kept. See [server/README.md](server/README.md) for the security design and deployment steps.
+
+Point the app at your server when you build it:
+
+```sh
+flutter build apk --release --dart-define=API_URL=https://api.your-domain.example
+```
+
+Without `API_URL`, the app uses `http://10.0.2.2:8080`, which is the Android emulator's address for a server running on your computer.
 
 ## Build
 

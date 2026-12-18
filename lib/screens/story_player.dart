@@ -193,7 +193,7 @@ class _LineViewState extends State<_LineView> {
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 CharacterView(castFromId(l.speaker), mood: widget.talking ? Mood.talking : Mood.idle, size: 76),
                 const SizedBox(width: 6),
-                Expanded(child: Padding(padding: const EdgeInsets.only(bottom: 12), child: SpeechBubble(child: body))),
+                Flexible(child: Padding(padding: const EdgeInsets.only(bottom: 12), child: SpeechBubble(child: body))),
               ]),
               Padding(padding: const EdgeInsets.only(left: 70), child: tools),
             ]),

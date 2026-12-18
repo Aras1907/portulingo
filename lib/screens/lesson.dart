@@ -9,7 +9,6 @@ import '../sfx.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/chunky.dart';
-import '../widgets/common.dart';
 import '../widgets/exercise_views.dart';
 import 'complete.dart';
 import 'practice.dart';
@@ -22,7 +21,7 @@ const maxMistakes = 3;
 
 class LessonScreen extends StatefulWidget {
   final List<Exercise> exercises;
-  final String? lessonId; // null = practice session (no heart loss)
+  final String? lessonId; // null = practice session
   final String title;
   final LessonMode mode;
   final int unitIndex; // for checkpoint/legendary/jump
@@ -71,7 +70,6 @@ class _LessonScreenState extends State<LessonScreen> {
         failed.add(ex);
         queue.add(ex);
         app.addMistake(ex.key);
-        if (!practice) app.loseHeart();
       }
     } else {
       Sfx.correct();
@@ -115,15 +113,6 @@ class _LessonScreenState extends State<LessonScreen> {
         builder: (_) => const _Sheet(title: 'Quase!', body: 'Too many mistakes this time. Review and try again.', primary: 'OK', mood: Mood.sad),
       );
       if (mounted) Navigator.pop(context);
-      return;
-    }
-    if (verdict == Verdict.wrong && !practice && app.hearts == 0) {
-      final nav = Navigator.of(context);
-      var practise = false;
-      await showHeartsSheet(context, onPractice: () => practise = true);
-      if (!mounted) return;
-      nav.pop();
-      if (practise) startPractice(nav.context);
       return;
     }
     if (idx + 1 >= queue.length) return _finish();
@@ -187,12 +176,7 @@ class _LessonScreenState extends State<LessonScreen> {
                 IconButton(onPressed: quit, icon: Icon(Icons.close_rounded, size: 30, color: C.sub)),
                 Expanded(child: _Bar(progress: progress, color: widget.mode == LessonMode.legendary ? const Color(0xFF8E4DDB) : C.green)),
                 const SizedBox(width: 12),
-                if (strict)
-                  Text('🎯 ${max(0, maxMistakes - wrongs)}', style: ts(18, color: C.red))
-                else if (!practice)
-                  ListenableBuilder(listenable: app, builder: (_, _) => Text(app.unlimitedHearts ? '❤️ ∞' : '❤️ ${app.hearts}', style: ts(18, color: C.red)))
-                else
-                  const Text('∞', style: TextStyle(fontSize: 24, color: C.red, fontWeight: heavy)),
+                if (strict) Text('🎯 ${max(0, maxMistakes - wrongs)}', style: ts(18, color: C.red)),
               ]),
             ),
             SizedBox(

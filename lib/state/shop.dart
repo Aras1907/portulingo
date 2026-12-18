@@ -1,4 +1,4 @@
-const heartRefillCost = 350, freezeCost = 200, boostCost = 100, repairCost = 150, maxFreezes = 2;
+const freezeCost = 200, boostCost = 100, repairCost = 150, maxFreezes = 2;
 const boostDuration = Duration(minutes: 15);
 
 class Cosmetic {

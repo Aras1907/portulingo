@@ -7,7 +7,7 @@ import 'package:audioplayers/audioplayers.dart';
 class Sfx {
   static bool enabled = true;
 
-  static const _rate = 22050;
+  static const _rate = 44100;
   static final Map<String, Uint8List> _bytes = {};
   static final List<AudioPlayer> _pool = [];
   static int _next = 0;
@@ -55,42 +55,39 @@ class Sfx {
   static Map<String, Uint8List> buildAll() {
     const c5 = 523.25, e5 = 659.25, g5 = 783.99, c6 = 1046.5, e6 = 1318.5, g6 = 1568.0, a3 = 220.0, e4 = 329.63;
     return {
-      'correct': _seq([(e5, 0.0, 0.11), (g5 * 1.26, 0.09, 0.26)]),
-      'wrong': _seq([(a3, 0.0, 0.12), (a3 * 0.9, 0.14, 0.2)], wave: _soft),
-      'lesson': _seq([(c5, 0.0, 0.14), (e5, 0.12, 0.14), (g5, 0.24, 0.14), (c6, 0.36, 0.5)]),
-      'tap': _seq([(1800, 0.0, 0.025)], gain: 0.35),
-      'match': _seq([(e4 * 2, 0.0, 0.09), (e4 * 3, 0.04, 0.08)], gain: 0.5),
-      'levelUp': _seq([(c5, 0, 0.12), (e5, 0.08, 0.12), (g5, 0.16, 0.12), (c6, 0.24, 0.12), (e6, 0.32, 0.12), (g6, 0.4, 0.45)], sparkle: true),
-      'streak': _seq([(g5, 0, 0.1), (c6, 0.07, 0.1), (e6, 0.14, 0.1), (g6, 0.21, 0.4)], sparkle: true),
+      // soft two-note rising chime (G5 -> C6)
+      'correct': _seq([(g5, 0.0, 0.22), (c6, 0.11, 0.3)], gain: 0.4),
+      // gentle low descending bonk
+      'wrong': _seq([(a3 * 1.25, 0.0, 0.16), (a3, 0.13, 0.24)], gain: 0.4),
+      'lesson': _seq([(c5, 0.0, 0.2), (e5, 0.12, 0.2), (g5, 0.24, 0.2), (c6, 0.36, 0.5)], gain: 0.3),
+      'tap': _seq([(1200, 0.0, 0.03)], gain: 0.2),
+      'match': _seq([(e4 * 3, 0.0, 0.07), (e4 * 4, 0.04, 0.08)], gain: 0.25),
+      'levelUp': _seq([(c5, 0, 0.18), (e5, 0.08, 0.18), (g5, 0.16, 0.18), (c6, 0.24, 0.18), (e6, 0.32, 0.18), (g6, 0.4, 0.5)], gain: 0.25),
+      'streak': _seq([(g5, 0, 0.16), (c6, 0.07, 0.16), (e6, 0.14, 0.16), (g6, 0.21, 0.45)], gain: 0.3),
     };
   }
 
-  static double _soft(double ph) => math.sin(ph) + 0.35 * math.sin(2 * ph) * math.sin(ph * 0.5).sign;
-  static double _bell(double ph) => math.sin(ph) + 0.25 * math.sin(2 * ph) + 0.1 * math.sin(3 * ph);
+  // sine plus soft 2nd/3rd partials: bell-like, no harsh content
+  static double _bell(double ph) => math.sin(ph) + 0.2 * math.sin(2 * ph) + 0.06 * math.sin(3 * ph);
 
   /// Notes are (frequency Hz, start s, duration s).
-  static Uint8List _seq(List<(double, double, double)> notes,
-      {double Function(double)? wave, double gain = 0.55, bool sparkle = false}) {
-    final w = wave ?? _bell;
-    final end = notes.map((n) => n.$2 + n.$3).reduce(math.max) + 0.08;
+  static Uint8List _seq(List<(double, double, double)> notes, {double gain = 0.4}) {
+    final end = notes.map((n) => n.$2 + n.$3).reduce(math.max) + 0.02;
     final out = Float64List((end * _rate).ceil());
     for (final (f, start, dur) in notes) {
       final s0 = (start * _rate).round();
       final n = (dur * _rate).round();
       for (var i = 0; i < n && s0 + i < out.length; i++) {
         final t = i / _rate;
-        final attack = math.min(1.0, t / 0.004);
-        final tail = math.min(1.0, (dur - t) / 0.02); // fade to zero: no end click
-        final decay = math.exp(-t * 6 / dur);
-        var x = w(2 * math.pi * f * t);
-        if (sparkle) x += 0.3 * math.sin(2 * math.pi * f * 2 * t) * math.exp(-t * 20);
-        out[s0 + i] += x * attack * tail.clamp(0.0, 1.0) * decay;
+        final a = math.min(1.0, t / 0.005), attack = a * a; // smooth start
+        final tail = math.min(1.0, (dur - t) / 0.03); // fade to zero: no end click
+        out[s0 + i] += _bell(2 * math.pi * f * t) * attack * tail * math.exp(-t * 7 / dur);
       }
     }
     return encodeWav(out.map((x) => x * gain).toList());
   }
 
-  /// Mono 16-bit PCM WAV at 22050 Hz from samples in -1..1.
+  /// Mono 16-bit PCM WAV at 44.1 kHz from samples in -1..1.
   static Uint8List encodeWav(List<double> samples) {
     final len = samples.length * 2;
     final b = ByteData(44 + len);

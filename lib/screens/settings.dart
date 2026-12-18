@@ -32,7 +32,6 @@ class SettingsScreen extends StatelessWidget {
               _h('EXERCISES'),
               _sw('Speaking exercises', 'Use the microphone', app.speakingEnabled, (b) => app.speakingEnabled = b),
               _sw('Listening exercises', 'Audio-based questions', app.listeningEnabled, (b) => app.listeningEnabled = b),
-              _sw('Unlimited hearts', 'Mistakes never cost a heart', app.unlimitedHearts, (b) => app.unlimitedHearts = b),
               _h('APPEARANCE'),
               SegmentedButton<int>(
                 segments: const [ButtonSegment(value: 0, label: Text('System')), ButtonSegment(value: 1, label: Text('Light')), ButtonSegment(value: 2, label: Text('Dark'))],

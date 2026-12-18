@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'screens/home.dart';
 import 'screens/onboarding.dart';
 import 'sfx.dart';
+import 'state/account.dart';
 import 'state/story_progress.dart';
 import 'state/app_state.dart';
 import 'state/notifier.dart';
@@ -17,6 +18,7 @@ Future<void> main() async {
   Sfx.enabled = app.soundEnabled;
   app.addListener(() => Sfx.enabled = app.soundEnabled);
   await storyProgress.load();
+  await account.init(await SharedPreferences.getInstance());
   await Notifier.init();
   app.onScheduleNeeded = () =>
       Notifier.schedule(enabled: app.onboarded && app.reminderOn, minutes: app.reminderMinutes, skipToday: app.activeToday);
@@ -43,6 +45,11 @@ class _PortulingoAppState extends State<PortulingoApp> with WidgetsBindingObserv
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.paused) account.flush();
   }
 
   @override

@@ -25,6 +25,8 @@ void main() {
     await t.tap(find.text('CONTINUE'));
     await t.pump(); await t.pump(const Duration(milliseconds: 700));
     await t.tap(find.text('NOT NOW'));
+    await t.pump(); await t.pump(const Duration(milliseconds: 700));
+    await t.tap(find.text('SKIP FOR NOW'));
     for (var i = 0; i < 4; i++) {
       await t.pump(const Duration(milliseconds: 500));
     }

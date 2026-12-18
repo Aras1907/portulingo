@@ -1,9 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
-import '../state/app_state.dart';
 import '../theme.dart';
-import 'chunky.dart';
-import 'mascot_slot.dart';
 
 Future<T?> showSheet<T>(BuildContext context, Widget Function(BuildContext) b) =>
     showModalBottomSheet<T>(context: context, isScrollControlled: true, showDragHandle: true, builder: (c) => SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(24, 0, 24, 20), child: b(c))));
@@ -99,37 +96,3 @@ Widget gemChip(int n, {double size = 19}) => Row(mainAxisSize: MainAxisSize.min,
       const SizedBox(width: 3),
       Text('$n', style: ts(size, color: const Color(0xFF1CA3D9))),
     ]);
-
-/// Out-of-hearts / hearts sheet: wait, refill with gems, or practise for a heart.
-/// [onPractice] is called after the sheet closes when the user picks practice.
-Future<void> showHeartsSheet(BuildContext context, {VoidCallback? onPractice}) {
-  return showSheet(context, (ctx) => ListenableBuilder(
-        listenable: app,
-        builder: (_, _) {
-          final h = app.hearts, full = h >= maxHearts;
-          return Column(mainAxisSize: MainAxisSize.min, children: [
-            MascotSlot(mood: h == 0 ? MascotMood.sad : MascotMood.happy, size: 90),
-            Text(h == 0 ? 'Sem corações' : '❤️ $h / $maxHearts', style: ts(26, color: C.red)),
-            const SizedBox(height: 6),
-            Text(
-              app.unlimitedHearts ? 'Unlimited hearts is on (Settings).'
-                  : full ? 'Hearts are full!' : 'You get 1 heart every 30 minutes. Next in ${app.nextHeartIn.inMinutes + 1} min.',
-              textAlign: TextAlign.center, style: ts(16, color: C.sub, w: FontWeight.w700),
-            ),
-            const SizedBox(height: 18),
-            if (!full && !app.unlimitedHearts) ...[
-              BigButton('REFILL  💎 $heartRefillCost', color: C.blue, edge: C.blueD, onTap: app.gems < heartRefillCost ? null : () {
-                final e = app.buyHeartRefill();
-                if (e != null) toast(ctx, e);
-              }),
-              const SizedBox(height: 10),
-              BigButton('PRACTICE TO EARN A HEART', color: C.green, edge: C.greenD, onTap: () {
-                Navigator.pop(ctx);
-                onPractice?.call();
-              }),
-            ],
-            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(h == 0 ? 'WAIT FOR A HEART' : 'CLOSE', style: ts(15, color: C.sub))),
-          ]);
-        },
-      ));
-}

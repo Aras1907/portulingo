@@ -16,8 +16,6 @@ export 'quests.dart';
 export 'shop.dart';
 
 late AppState app;
-const maxHearts = 5;
-const regen = Duration(minutes: 30);
 const streakMilestones = [3, 7, 14, 30, 50, 100, 365];
 
 String dayKey(DateTime d) =>
@@ -34,14 +32,14 @@ class QuestChange {
 }
 
 class LessonResult {
-  final int xp, baseXp, perfectBonus, comboBonus, accuracy, seconds, streak, gems, rankBefore, rankAfter;
-  final bool streakIncreased, boosted, heartEarned, goalReached, monthlyBadge;
+  final int xp, baseXp, perfectBonus, comboBonus, accuracy, seconds, streak, gems;
+  final bool streakIncreased, boosted, goalReached, monthlyBadge;
   final int? milestone;
   final List<QuestChange> quests;
   const LessonResult({
     required this.xp, this.baseXp = 0, this.perfectBonus = 0, this.comboBonus = 0, required this.accuracy, required this.seconds,
-    required this.streak, required this.streakIncreased, this.gems = 0, this.boosted = false, this.heartEarned = false,
-    this.goalReached = false, this.monthlyBadge = false, this.milestone, this.quests = const [], this.rankBefore = 0, this.rankAfter = 0,
+    required this.streak, required this.streakIncreased, this.gems = 0, this.boosted = false,
+    this.goalReached = false, this.monthlyBadge = false, this.milestone, this.quests = const [],
   });
 }
 
@@ -53,9 +51,8 @@ class AppState extends ChangeNotifier {
   VoidCallback? onScheduleNeeded;
 
   // progress
-  int xp = 0, _streak = 0, _hearts = maxHearts, dailyGoal = 20, gems = 0, freezes = 0;
+  int xp = 0, _streak = 0, dailyGoal = 20, gems = 0, freezes = 0;
   String lastActive = '';
-  int _heartsTs = 0;
   Set<String> completed = {};
   List<String> mistakes = [];
   Map<String, int> daily = {};
@@ -73,7 +70,7 @@ class AppState extends ChangeNotifier {
   int avatarColor = 0xFF1F6FDB;
   bool useMascotAvatar = true;
   // settings
-  bool soundEnabled = true, hapticsEnabled = true, speakingEnabled = true, listeningEnabled = true, unlimitedHearts = false;
+  bool soundEnabled = true, hapticsEnabled = true, speakingEnabled = true, listeningEnabled = true;
   bool reminderOn = true;
   int reminderMinutes = 19 * 60;
   int themeMode = 0; // 0 system, 1 light, 2 dark
@@ -89,9 +86,7 @@ class AppState extends ChangeNotifier {
   int qMonthCount = 0;
   List<String> monthBadges = [];
   // league
-  int leagueTier = 0, weekXp = 0;
-  String weekKey = '';
-  WeekResult? pendingWeek;
+  int leagueTier = 0;
   final List<(Achievement, int)> pendingAch = [];
 
   DateTime get now => clock();
@@ -99,9 +94,7 @@ class AppState extends ChangeNotifier {
   AppState(this._p, {DateTime Function()? clock}) : clock = clock ?? DateTime.now {
     _load();
     _timer = Timer.periodic(const Duration(seconds: 15), (_) {
-      final h = _hearts;
-      _regen();
-      if (h != _hearts || _hearts < maxHearts || boostActive) notifyListeners();
+      if (boostActive) notifyListeners();
     });
   }
 
@@ -111,14 +104,18 @@ class AppState extends ChangeNotifier {
     super.dispose();
   }
 
+  /// Re-read everything from SharedPreferences (after an account restore wrote new values).
+  void reload() {
+    _load();
+    notifyListeners();
+  }
+
   void _load() {
     final p = _p;
     Map<String, int> ints(String k) => Map<String, int>.from(jsonDecode(p.getString(k) ?? '{}'));
     xp = p.getInt('xp') ?? 0;
     _streak = p.getInt('streak') ?? 0;
     lastActive = p.getString('last') ?? '';
-    _hearts = p.getInt('hearts') ?? maxHearts;
-    _heartsTs = p.getInt('heartsTs') ?? now.millisecondsSinceEpoch;
     dailyGoal = p.getInt('goal') ?? 20;
     gems = p.getInt('gems') ?? 0;
     freezes = p.getInt('freezes') ?? 0;
@@ -145,7 +142,6 @@ class AppState extends ChangeNotifier {
     hapticsEnabled = p.getBool('hapticsEnabled') ?? true;
     speakingEnabled = p.getBool('speakingEnabled') ?? true;
     listeningEnabled = p.getBool('listeningEnabled') ?? true;
-    unlimitedHearts = p.getBool('unlimitedHearts') ?? false;
     reminderOn = p.getBool('reminderOn') ?? true;
     reminderMinutes = p.getInt('reminderMinutes') ?? 19 * 60;
     themeMode = p.getInt('themeMode') ?? 0;
@@ -160,14 +156,6 @@ class AppState extends ChangeNotifier {
     qMonthCount = p.getInt('qMonthCount') ?? 0;
     monthBadges = p.getStringList('monthBadges') ?? [];
     leagueTier = p.getInt('leagueTier') ?? 0;
-    weekXp = p.getInt('weekXp') ?? 0;
-    weekKey = p.getString('weekKey') ?? '';
-    final pw = p.getString('pendingWeek');
-    pendingWeek = pw == null ? null : () {
-      final l = List<int>.from(jsonDecode(pw));
-      return WeekResult(l[0], l[1], l[2], l[3], l[4]);
-    }();
-    _regen();
     _sync();
   }
 
@@ -176,8 +164,6 @@ class AppState extends ChangeNotifier {
     p.setInt('xp', xp);
     p.setInt('streak', _streak);
     p.setString('last', lastActive);
-    p.setInt('hearts', _hearts);
-    p.setInt('heartsTs', _heartsTs);
     p.setInt('goal', dailyGoal);
     p.setInt('gems', gems);
     p.setInt('freezes', freezes);
@@ -204,7 +190,6 @@ class AppState extends ChangeNotifier {
     p.setBool('hapticsEnabled', hapticsEnabled);
     p.setBool('speakingEnabled', speakingEnabled);
     p.setBool('listeningEnabled', listeningEnabled);
-    p.setBool('unlimitedHearts', unlimitedHearts);
     p.setBool('reminderOn', reminderOn);
     p.setInt('reminderMinutes', reminderMinutes);
     p.setInt('themeMode', themeMode);
@@ -219,14 +204,6 @@ class AppState extends ChangeNotifier {
     p.setInt('qMonthCount', qMonthCount);
     p.setStringList('monthBadges', monthBadges);
     p.setInt('leagueTier', leagueTier);
-    p.setInt('weekXp', weekXp);
-    p.setString('weekKey', weekKey);
-    final w = pendingWeek;
-    if (w == null) {
-      p.remove('pendingWeek');
-    } else {
-      p.setString('pendingWeek', jsonEncode([w.rank, w.oldTier, w.newTier, w.gems, w.xp]));
-    }
   }
 
   /// Mutates settings/profile fields, then saves and notifies: `app.update(() => app.soundEnabled = false)`.
@@ -240,47 +217,6 @@ class AppState extends ChangeNotifier {
   void haptic({bool heavy = false}) {
     if (!hapticsEnabled) return;
     heavy ? HapticFeedback.heavyImpact() : HapticFeedback.lightImpact();
-  }
-
-  // ---------- hearts ----------
-  void _regen() {
-    final t = now.millisecondsSinceEpoch;
-    if (_hearts >= maxHearts) {
-      _hearts = maxHearts;
-      _heartsTs = t;
-      return;
-    }
-    final gained = (t - _heartsTs) ~/ regen.inMilliseconds;
-    if (gained > 0) {
-      _hearts = (_hearts + gained).clamp(0, maxHearts);
-      _heartsTs = _hearts >= maxHearts ? t : _heartsTs + gained * regen.inMilliseconds;
-    }
-  }
-
-  int get hearts {
-    if (unlimitedHearts) return maxHearts;
-    _regen();
-    return _hearts;
-  }
-
-  Duration get nextHeartIn {
-    final left = regen.inMilliseconds - (now.millisecondsSinceEpoch - _heartsTs);
-    return Duration(milliseconds: left.clamp(0, regen.inMilliseconds));
-  }
-
-  void loseHeart() {
-    if (unlimitedHearts) return;
-    _regen();
-    if (_hearts == maxHearts) _heartsTs = now.millisecondsSinceEpoch;
-    if (_hearts > 0) _hearts--;
-    _save();
-    notifyListeners();
-  }
-
-  void _giveHeart() {
-    _regen();
-    if (_hearts < maxHearts) _hearts++;
-    if (_hearts >= maxHearts) _heartsTs = now.millisecondsSinceEpoch;
   }
 
   // ---------- gems / shop ----------
@@ -309,12 +245,6 @@ class AppState extends ChangeNotifier {
   }
 
   /// Shop actions return an error message, or null on success.
-  String? buyHeartRefill() => _buy(heartRefillCost, () {
-        if (hearts >= maxHearts) return 'Hearts are already full';
-        _hearts = maxHearts;
-        _heartsTs = now.millisecondsSinceEpoch;
-        return null;
-      });
   String? buyFreeze() => _buy(freezeCost, () {
         if (freezes >= maxFreezes) return 'You already have $maxFreezes freezes';
         freezes++;
@@ -356,7 +286,6 @@ class AppState extends ChangeNotifier {
   void _sync() {
     _checkStreak();
     _rollDay();
-    _rollLeague();
   }
 
   /// Consumes freezes for missed days, or records the streak as lost (repairable for a short while).
@@ -433,7 +362,7 @@ class AppState extends ChangeNotifier {
 
   bool unitDone(int u) => units[u].lessons.every((l) => completed.contains(l.id));
   bool isLegendary(int u) => legendaryUnits.contains(u);
-  bool canLegendary(int u) => unitDone(u) && (unlimitedHearts || hearts >= maxHearts);
+  bool canLegendary(int u) => unitDone(u);
 
   void markCheckpoint(int u) {
     checkpointsDone.add(u);
@@ -561,41 +490,8 @@ class AppState extends ChangeNotifier {
   bool get monthlyBadgeEarned => monthBadges.contains(qMonth);
 
   // ---------- league ----------
-  int get leagueRank => board.indexWhere((r) => r.me) + 1;
-  LeagueDef get league => leagueDefs[leagueTier];
-
-  List<LeagueRow> get board {
-    _rollLeague();
-    return leaderboard(tier: leagueTier, weekStart: _day(weekKey), at: now, userName: name, userXp: weekXp);
-  }
-
-  DateTime get nextWeekStart => _day(weekKey).add(const Duration(days: 7));
-
-  void _rollLeague() {
-    final cur = dayKey(weekStartOf(now));
-    if (weekKey.isEmpty) {
-      weekKey = cur;
-      return;
-    }
-    if (weekKey == cur) return;
-    final res = resolveWeek(tier: leagueTier, weekStart: _day(weekKey), userXp: weekXp);
-    leagueTier = res.newTier;
-    addGems(res.gems);
-    if (res.promoted) cnt['promotions'] = (cnt['promotions'] ?? 0) + 1;
-    if (res.xp > 0 || res.demoted) pendingWeek = res;
-    weekKey = cur;
-    weekXp = 0;
-    _checkAch();
-    _save();
-  }
-
-  WeekResult? takeWeekResult() {
-    _rollLeague();
-    final r = pendingWeek;
-    pendingWeek = null;
-    _save();
-    return r;
-  }
+  /// Tier last reported by the server (GET /v1/league); 0 until the user has signed in and opened Leagues.
+  LeagueDef get league => leagueDefs[leagueTier.clamp(0, leagueDefs.length - 1)];
 
   // ---------- achievements ----------
   Map<String, int> get stats => {
@@ -636,14 +532,12 @@ class AppState extends ChangeNotifier {
     final t = dayKey(now);
     xp += n;
     daily[t] = (daily[t] ?? 0) + n;
-    weekXp += n;
   }
 
   /// Applies a finished lesson. [lessonId] null means a practice session.
   LessonResult finish(String? lessonId, int correctFirst, int total, int seconds, {int maxCombo = 0, bool mistakesSession = false}) {
     _sync();
     final practice = lessonId == null;
-    final rankBefore = leagueRank;
     final acc = total == 0 ? 100 : (correctFirst * 100 / total).round();
     final perfect = acc == 100;
     final base = practice ? 5 : 10, pb = perfect ? 5 : 0, cb = maxCombo >= 10 ? 4 : maxCombo >= 5 ? 2 : 0;
@@ -666,10 +560,7 @@ class AppState extends ChangeNotifier {
       cnt['goals'] = (cnt['goals'] ?? 0) + 1;
     }
     addGems(gemsGot);
-    var heart = false;
     if (practice) {
-      heart = hearts < maxHearts && !unlimitedHearts;
-      if (heart) _giveHeart();
       cnt['practice'] = (cnt['practice'] ?? 0) + 1;
     } else {
       lessonLevel[lessonId] = min(5, levelOf(lessonId) + 1);
@@ -697,8 +588,7 @@ class AppState extends ChangeNotifier {
     return LessonResult(
       xp: gain, baseXp: base * (boosted ? 2 : 1), perfectBonus: pb * (boosted ? 2 : 1), comboBonus: cb * (boosted ? 2 : 1),
       accuracy: acc, seconds: seconds, streak: _streak, streakIncreased: increased, gems: gemsGot, boosted: boosted,
-      heartEarned: heart, goalReached: goalNow, monthlyBadge: _monthlyJustDone, milestone: ms, quests: qc,
-      rankBefore: rankBefore, rankAfter: leagueRank,
+      goalReached: goalNow, monthlyBadge: _monthlyJustDone, milestone: ms, quests: qc,
     );
   }
 

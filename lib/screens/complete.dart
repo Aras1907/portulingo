@@ -33,7 +33,6 @@ class _CompleteScreenState extends State<CompleteScreen> {
     if (r.streakIncreased) r.milestone != null ? () => StreakCelebration(days: r.milestone!) : _streak,
     if (r.goalReached) _goal,
     if (r.quests.any((c) => c.after != c.before && c.before < c.quest.target)) _quests,
-    if (r.rankAfter != r.rankBefore) _league,
   ];
 
   Future<void> _next() async {
@@ -99,7 +98,6 @@ class _CompleteScreenState extends State<CompleteScreen> {
         if (r.perfectBonus > 0) _chip('🎯 Perfect +${r.perfectBonus}'),
         if (r.comboBonus > 0) _chip('🔥 Combo +${r.comboBonus}'),
         if (r.boosted) _chip('⚡ Double XP'),
-        if (r.heartEarned) _chip('❤️ +1 heart'),
         _chip('💎 +${r.gems}'),
       ]),
     ]);
@@ -180,18 +178,6 @@ class _CompleteScreenState extends State<CompleteScreen> {
         const SizedBox(height: 4),
         Text('Claim rewards in the Quests tab.', style: ts(14, color: C.sub, w: FontWeight.w700)),
       ]);
-
-  Widget _league() {
-    final up = r.rankAfter < r.rankBefore;
-    return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-      Text(app.league.emoji, style: const TextStyle(fontSize: 80)),
-      Text('Liga ${app.league.name}', style: ts(22, color: app.league.color)),
-      const SizedBox(height: 14),
-      _pop(Text(up ? '⬆️ #${r.rankAfter}' : '#${r.rankAfter}', style: ts(52, color: up ? C.green : C.text))),
-      const SizedBox(height: 6),
-      Text(up ? 'You moved up from #${r.rankBefore}!' : 'You are now #${r.rankAfter}.', style: ts(16, color: C.sub, w: FontWeight.w700)),
-    ]);
-  }
 
   @override
   Widget build(BuildContext context) => Scaffold(

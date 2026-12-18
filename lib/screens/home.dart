@@ -19,10 +19,6 @@ import 'shop.dart';
 import 'streak.dart';
 
 void startLesson(BuildContext context, Lesson l) {
-  if (app.hearts == 0) {
-    showHeartsSheet(context, onPractice: () => startPractice(context));
-    return;
-  }
   Navigator.push(context, slideUp(LessonScreen(exercises: generateLesson(l), lessonId: l.id, title: l.name)));
 }
 
@@ -64,8 +60,6 @@ class _HomeShellState extends State<HomeShell> {
     if (_busy || !mounted || ModalRoute.of(context)?.isCurrent != true) return;
     _busy = true;
     try {
-      final w = app.takeWeekResult();
-      if (w != null && mounted) await showWeekResult(context, w);
       if (mounted && !_repairAsked && app.canRepair && app.streak == 0) {
         _repairAsked = true;
         await showRepairSheet(context);
@@ -117,28 +111,6 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 }
-
-Future<void> showWeekResult(BuildContext context, WeekResult w) => showDialog(
-      context: context,
-      builder: (ctx) => Dialog(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            MascotSlot(mood: w.demoted ? MascotMood.sad : MascotMood.happy, size: 90),
-            Text(w.promoted ? 'Promovido!' : w.demoted ? 'Descida de liga' : 'Semana terminada', style: ts(24, color: w.promoted ? C.green : w.demoted ? C.red : C.blue)),
-            const SizedBox(height: 6),
-            Text('You finished #${w.rank} in ${leagueDefs[w.oldTier].name} with ${w.xp} XP.', textAlign: TextAlign.center, style: ts(16, color: C.sub, w: FontWeight.w700)),
-            if (w.oldTier != w.newTier) ...[
-              const SizedBox(height: 10),
-              Text('${leagueDefs[w.newTier].emoji} Now in ${leagueDefs[w.newTier].name}', style: ts(20, color: leagueDefs[w.newTier].color)),
-            ],
-            if (w.gems > 0) ...[const SizedBox(height: 10), gemChip(w.gems, size: 22)],
-            const SizedBox(height: 18),
-            BigButton('CONTINUE', onTap: () => Navigator.pop(ctx)),
-          ]),
-        ),
-      ),
-    );
 
 Future<void> showRepairSheet(BuildContext context) => showSheet(context, (ctx) => ListenableBuilder(
       listenable: app,
@@ -202,7 +174,6 @@ class TopBar extends StatelessWidget {
             _chip('🔥', '${app.streak}', const Color(0xFFE0762B), () => Navigator.push(context, slideUp(const StreakScreen()))),
             _chip('💎', '${app.gems}', const Color(0xFF1CA3D9), () => Navigator.push(context, slideUp(const ShopScreen()))),
             if (app.boostActive) _chip('⚡', '${app.boostLeft.inMinutes + 1}m', C.yellowD, () => Navigator.push(context, slideUp(const ShopScreen()))),
-            _chip('❤️', app.unlimitedHearts ? '∞' : '${app.hearts}', C.red, () => showHeartsSheet(context, onPractice: () => startPractice(context))),
           ]),
         ),
       );
@@ -570,11 +541,10 @@ class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMix
                   Text(legendary ? 'Legendary challenge' : 'Unit review', style: ts(20, color: done ? Colors.white : C.sub)),
                   Text(
                     legendary
-                        ? 'Harder questions, no hints, $maxMistakes mistakes at most. Costs nothing but needs full hearts.'
+                        ? 'Harder questions, no hints, $maxMistakes mistakes at most. Costs nothing.'
                         : done ? '15 exercises from this whole unit.' : 'Finish every lesson in this unit first.',
                     style: ts(14, color: done ? Colors.white70 : C.sub, w: FontWeight.w700),
                   ),
-                  if (legendary && !open) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Refill your hearts to try.', style: ts(14, color: C.yellow))),
                   if (open) ...[
                     const SizedBox(height: 12),
                     Chunky(
