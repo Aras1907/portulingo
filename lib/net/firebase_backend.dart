@@ -69,7 +69,7 @@ class FirebaseBackend implements Backend {
     }
     final ids = [for (final p in u.providerData) p.providerId];
     final name = u.displayName?.trim() ?? '';
-    return ApiUser(u.uid, u.email ?? '', name.isEmpty ? 'Aprendiz' : name, a ?? '', hasPassword: ids.contains('password'), providers: [
+    return ApiUser(u.uid, u.email ?? '', name.isEmpty ? 'Aprendiz' : name, a ?? '', hasPassword: ids.contains('password'), verified: u.emailVerified, providers: [
       if (ids.contains('password')) 'password',
       if (ids.contains('google.com')) 'google',
       if (ids.contains('apple.com')) 'apple',
@@ -78,7 +78,9 @@ class FirebaseBackend implements Backend {
 
   @override
   Future<ApiUser?> restore() async {
-    final u = _auth.currentUser;
+    var u = _auth.currentUser;
+    // In a browser the saved session loads a moment after start-up, so wait for it.
+    if (u == null && kIsWeb) u = await _auth.authStateChanges().first.timeout(const Duration(seconds: 5), onTimeout: () => null);
     return u == null ? null : _user(u);
   }
 
@@ -88,6 +90,9 @@ class FirebaseBackend implements Backend {
         await c.user!.updateDisplayName(displayName);
         await c.user!.reload();
         await _userDoc(c.user!.uid).set({'avatar': ''}, SetOptions(merge: true));
+        try {
+          await c.user!.sendEmailVerification();
+        } catch (_) {} // the account works without it; the Account page can send it again
         return _user(_auth.currentUser!, avatar: '');
       });
 
@@ -97,6 +102,15 @@ class FirebaseBackend implements Backend {
 
   @override
   Future<void> resetPassword(String email) => _w(() => _auth.sendPasswordResetEmail(email: email));
+
+  @override
+  Future<void> sendVerification() => _w(() => _me.sendEmailVerification());
+
+  @override
+  Future<bool> checkVerified() => _w(() async {
+        await _me.reload();
+        return _me.emailVerified;
+      });
 
   /// Null when the user cancels the Google account picker.
   Future<AuthCredential?> _googleCredential() async {
@@ -164,7 +178,7 @@ class FirebaseBackend implements Backend {
         } on FirebaseException catch (e) {
           if (e.code != 'not-found') rethrow; // no league row yet
         }
-        return ApiUser(me.id, me.email, displayName ?? me.displayName, avatar ?? me.avatar, hasPassword: me.hasPassword, providers: me.providers);
+        return ApiUser(me.id, me.email, displayName ?? me.displayName, avatar ?? me.avatar, hasPassword: me.hasPassword, verified: me.verified, providers: me.providers);
       });
 
   @override

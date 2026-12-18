@@ -1,5 +1,7 @@
 import 'dart:math';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../characters/characters.dart';
 import '../data/course.dart';
 import '../logic/generator.dart';
@@ -7,14 +9,19 @@ import '../models.dart';
 import '../state/app_state.dart';
 import '../sfx.dart';
 import '../theme.dart';
+import '../update_check.dart';
 import '../widgets/mascot_slot.dart';
 import '../widgets/chunky.dart';
 import '../widgets/common.dart';
+import '../state/account.dart';
+import '../widgets/wide.dart';
+import 'auth.dart';
 import 'leagues.dart';
 import 'lesson.dart';
 import 'practice.dart';
 import 'profile.dart';
 import 'quests.dart';
+import 'settings.dart' show openLink, privacyUrl;
 import 'shop.dart';
 import 'streak.dart';
 
@@ -30,29 +37,76 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int tab = 0;
-  bool _busy = false, _repairAsked = false;
+  bool _busy = false, _repairAsked = false, _syncing = false;
 
   @override
   void initState() {
     super.initState();
     app.addListener(_popups);
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      if (account.signedIn && !account.ready) _resync(); // saved session: catch up with the server first
       if (widget.startFirst) {
         final id = app.currentId;
         if (id != null) startLesson(context, allLessons.firstWhere((l) => l.id == id));
       } else {
         _popups();
       }
+      if (!kIsWeb) _updateNotice(); // the website is always the newest version
     });
+  }
+
+  /// Tells the user about a newer release, at most once a week.
+  Future<void> _updateNotice() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      if (!updateNoticeDue(p, DateTime.now())) return;
+      final r = await newerRelease();
+      // Wait for a quiet moment: not over a lesson or another popup.
+      if (r == null || !mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      markUpdateNoticeShown(p, DateTime.now());
+      await showSheet(context, (ctx) => Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('A new version is here!', style: ts(22)),
+            const SizedBox(height: 8),
+            Text('Portulingo ${r.version} is out. You have $appVersion.', textAlign: TextAlign.center, style: ts(15, color: C.sub, w: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text('Installed with Obtainium? Update it there.', textAlign: TextAlign.center, style: ts(13, color: C.sub, w: FontWeight.w600)),
+            const SizedBox(height: 16),
+            BigButton('UPDATE', onTap: () {
+              Navigator.pop(ctx);
+              openLink(r.url);
+            }),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text('LATER', style: ts(14, color: C.blue))),
+          ]));
+    } catch (_) {} // an update notice must never break the app
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     app.removeListener(_popups);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    // Back from the background: another device may have synced meanwhile. Not in the middle of a lesson.
+    if (s == AppLifecycleState.resumed && account.signedIn && ModalRoute.of(context)?.isCurrent == true) _resync();
+  }
+
+  Future<void> _resync() async {
+    if (_syncing) return;
+    _syncing = true;
+    try {
+      await finishSignIn(context, resync: true);
+    } catch (_) {
+      // never let a sync problem break the app; uploads stay paused until the next try
+    } finally {
+      _syncing = false;
+    }
   }
 
   /// League result, streak repair offer and achievement unlocks; only while Home is the visible route.
@@ -73,43 +127,189 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
+  static const _tabs = [('🏠', 'Learn'), ('💪', 'Practice'), ('🎯', 'Quests'), ('🏆', 'Leagues'), ('👤', 'Profile')];
+
+  int get _claimable => app.quests.where((q) => app.questDone(q) && !app.questClaimed(q)).length + (app.chestReady ? 1 : 0);
+
+  Widget _emoji(int i, double size) {
+    final e = Text(_tabs[i].$1, style: TextStyle(fontSize: size));
+    if (i != 2) return e;
+    final n = _claimable;
+    return Badge(isLabelVisible: n > 0, label: Text('$n'), child: e);
+  }
+
   @override
   Widget build(BuildContext context) {
     final pages = [const LearnPage(), const PracticePage(), const QuestsPage(), const LeaguesPage(), const ProfilePage()];
+    final w = MediaQuery.sizeOf(context).width;
+    final page = AnimatedSwitcher(duration: const Duration(milliseconds: 250), child: KeyedSubtree(key: ValueKey(tab), child: pages[tab]));
+    if (w >= railWidth) return _website(page, w);
     return Scaffold(
       body: SafeArea(
         child: Column(children: [
           if (tab == 0) const TopBar(),
-          Expanded(child: AnimatedSwitcher(duration: const Duration(milliseconds: 250), child: KeyedSubtree(key: ValueKey(tab), child: pages[tab]))),
+          Expanded(child: page),
         ]),
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(border: Border(top: BorderSide(color: C.line, width: 2))),
         child: ListenableBuilder(
           listenable: app,
-          builder: (_, _) {
-            final claim = app.quests.where((q) => app.questDone(q) && !app.questClaimed(q)).length + (app.chestReady ? 1 : 0);
-            return NavigationBar(
-              height: 68,
-              backgroundColor: C.bg,
-              indicatorColor: C.blueL,
-              selectedIndex: tab,
-              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-              onDestinationSelected: (i) => setState(() => tab = i),
-              destinations: [
-                const NavigationDestination(icon: Text('🏠', style: TextStyle(fontSize: 26)), label: 'Learn'),
-                const NavigationDestination(icon: Text('💪', style: TextStyle(fontSize: 26)), label: 'Practice'),
-                NavigationDestination(
-                    icon: Badge(isLabelVisible: claim > 0, label: Text('$claim'), child: const Text('🎯', style: TextStyle(fontSize: 26))), label: 'Quests'),
-                const NavigationDestination(icon: Text('🏆', style: TextStyle(fontSize: 26)), label: 'Leagues'),
-                const NavigationDestination(icon: Text('👤', style: TextStyle(fontSize: 26)), label: 'Profile'),
-              ],
-            );
-          },
+          builder: (_, _) => NavigationBar(
+            height: 68,
+            backgroundColor: C.bg,
+            indicatorColor: C.blueL,
+            selectedIndex: tab,
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            onDestinationSelected: (i) => setState(() => tab = i),
+            destinations: [for (var i = 0; i < _tabs.length; i++) NavigationDestination(icon: _emoji(i, 26), label: _tabs[i].$2)],
+          ),
         ),
       ),
     );
   }
+
+  /// Big screens: sidebar menu, the page in a centred column and (when there is room) a side panel.
+  Widget _website(Widget page, double w) {
+    final labels = w >= sidebarWidth, panel = w >= panelWidth;
+    final side = BorderSide(color: C.line, width: 2);
+    return Scaffold(
+      body: SafeArea(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Container(
+            width: labels ? 240 : 88,
+            padding: const EdgeInsets.fromLTRB(14, 22, 14, 14),
+            decoration: BoxDecoration(border: Border(right: side)),
+            child: ListenableBuilder(
+              listenable: app,
+              builder: (_, _) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 0, 10, 24),
+                  child: Row(mainAxisAlignment: labels ? MainAxisAlignment.start : MainAxisAlignment.center, children: [
+                    const CharacterView(Cast.galo, size: 44),
+                    if (labels) ...[const SizedBox(width: 6), Text('portulingo', style: ts(26, color: C.green))],
+                  ]),
+                ),
+                for (var i = 0; i < _tabs.length; i++) _navItem(i, labels),
+                _navItem(-1, labels),
+              ]),
+            ),
+          ),
+          // Page column and side panel stay together in the middle on very wide windows.
+          Expanded(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: panel ? 1100 : 640),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 640),
+                        child: Column(children: [
+                          if (tab == 0 && !panel) const TopBar(),
+                          Expanded(child: page),
+                        ]),
+                      ),
+                    ),
+                  ),
+                  if (panel) ...[const SizedBox(width: 48), SizedBox(width: 380, child: _SidePanel(onTab: (i) => setState(() => tab = i)))],
+                ]),
+              ),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  /// [i] == -1 is the shop, which opens as its own page.
+  Widget _navItem(int i, bool label) {
+    final on = i == tab;
+    final emoji = i < 0 ? const Text('🛍️', style: TextStyle(fontSize: 28)) : _emoji(i, 28);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Tooltip(
+        message: label ? '' : (i < 0 ? 'Shop' : _tabs[i].$2),
+        child: Material(
+          color: on ? C.blueL : Colors.transparent,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: on ? C.blue.withValues(alpha: .5) : Colors.transparent, width: 2)),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () => i < 0 ? Navigator.push(context, slideUp(const ShopScreen())) : setState(() => tab = i),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: label ? 16 : 0, vertical: 10),
+              child: Row(mainAxisAlignment: label ? MainAxisAlignment.start : MainAxisAlignment.center, children: [
+                emoji,
+                if (label) ...[
+                  const SizedBox(width: 18),
+                  Text((i < 0 ? 'Shop' : _tabs[i].$2).toUpperCase(), style: ts(15, color: on ? C.blue : C.sub)),
+                ],
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Right-hand column of the website layout: stats, sign-up prompt, league and daily quests.
+class _SidePanel extends StatelessWidget {
+  final void Function(int tab) onTab;
+  const _SidePanel({required this.onTab});
+
+  Widget _card(String title, String? action, VoidCallback? onAction, List<Widget> body) => Container(
+        margin: const EdgeInsets.only(bottom: 20),
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(border: Border.all(color: C.line, width: 2), borderRadius: BorderRadius.circular(16)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text(title, style: ts(19))),
+            if (action != null) TextButton(onPressed: onAction, child: Text(action, style: ts(14, color: C.blue))),
+          ]),
+          const SizedBox(height: 10),
+          ...body,
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Listenable.merge([app, account]),
+        builder: (_, _) {
+          final l = app.league;
+          return ListView(padding: const EdgeInsets.fromLTRB(8, 14, 28, 24), children: [
+            const TopBar(),
+            const SizedBox(height: 18),
+            if (!account.signedIn)
+              _card('Create a profile to save your progress!', null, null, [
+                BigButton('CREATE A PROFILE', onTap: () => Navigator.push(context, slideUp(const AuthScreen()))),
+                const SizedBox(height: 10),
+                BigButton('SIGN IN', color: C.blue, edge: C.blueD, onTap: () => Navigator.push(context, slideUp(const AuthScreen(signIn: true)))),
+              ]),
+            _card('Liga ${l.name}', 'VIEW LEAGUE', () => onTab(3), [
+              Row(children: [
+                Text(l.emoji, style: const TextStyle(fontSize: 40)),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    account.signedIn
+                        ? '${weekXpOf(app.daily, weekStartOf(DateTime.now()))} XP this week. The top $promoteCount move up on Sunday.'
+                        : 'Sign in to compete with other learners every week.',
+                    style: ts(15, color: C.sub, w: FontWeight.w700),
+                  ),
+                ),
+              ]),
+            ]),
+            _card('Daily quests', 'VIEW ALL', () => onTab(2), [for (final q in app.quests) QuestCard(q)]),
+            Wrap(alignment: WrapAlignment.center, spacing: 6, children: [
+              TextButton(onPressed: () => openLink(privacyUrl), child: Text('PRIVACY', style: ts(12, color: C.sub))),
+              TextButton(onPressed: () => openLink('https://github.com/Aras1907/portulingo'), child: Text('SOURCE CODE', style: ts(12, color: C.sub))),
+            ]),
+          ]);
+        },
+      );
 }
 
 Future<void> showRepairSheet(BuildContext context) => showSheet(context, (ctx) => ListenableBuilder(

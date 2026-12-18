@@ -289,6 +289,7 @@ class _PickState extends State<_Pick> with _AutoSpeak {
     final line = done ? (good ? C.green : C.red) : (on ? C.blue : C.line);
     final edge = done ? (good ? C.greenD : C.redD) : (on ? C.blueD : C.line);
     final emoji = c.ex.emojiOptions;
+    final wide = MediaQuery.sizeOf(context).width > 600; // the bigger one-row picture cards
     final li = c.ex.options.indexOf(o);
     final label = emoji && li >= 0 && li < c.ex.labels.length ? c.ex.labels[li] : null;
     return Chunky.outline(
@@ -308,8 +309,8 @@ class _PickState extends State<_Pick> with _AutoSpeak {
       child: Center(
         child: emoji
             ? Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(o, style: const TextStyle(fontSize: 40)),
-                if (label != null) Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: ts(13, color: on ? C.blueD : C.sub, w: FontWeight.w700)),
+                Text(o, style: TextStyle(fontSize: wide ? 72 : 40)),
+                if (label != null) Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: ts(wide ? 17 : 13, color: on ? C.blueD : C.sub, w: FontWeight.w700)),
               ])
             : Text(o, textAlign: TextAlign.center, style: ts(19, color: on ? (done ? (good ? C.greenD : C.redD) : C.blueD) : C.text)),
       ),
@@ -361,11 +362,12 @@ class _PickState extends State<_Pick> with _AutoSpeak {
           Padding(padding: const EdgeInsets.only(bottom: 12), child: SpeakerButton(ex.speak!)),
         if (ex.emojiOptions)
           GridView.count(
-            crossAxisCount: 2,
+            // Wide screens: all picture cards in one row, like a website.
+            crossAxisCount: MediaQuery.sizeOf(context).width > 600 ? ex.options.length.clamp(2, 4) : 2,
             shrinkWrap: true,
             mainAxisSpacing: 8,
             crossAxisSpacing: 12,
-            childAspectRatio: 1.2,
+            childAspectRatio: MediaQuery.sizeOf(context).width > 600 ? 0.9 : 1.2,
             physics: const NeverScrollableScrollPhysics(),
             children: [for (final o in ex.options) tile(o)],
           )

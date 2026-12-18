@@ -7,6 +7,7 @@ import 'cast.dart';
 const _tau = math.pi * 2;
 const _ink = Color(0xFF2A2230);
 const _mouthRed = Color(0xFF8E2F3C);
+const _ptRed = Color(0xFFDA291C), _ptGreen = Color(0xFF046A38), _azulejo = Color(0xFF1F5FBF);
 
 Paint _f(Color c) => Paint()..color = c;
 Paint _s(Color c, double w) => Paint()
@@ -414,7 +415,7 @@ class _Scene {
         ..cubicTo(21, 92, 29, 82, 30, 68)
         ..close();
       c.drawPath(p, _f(const Color(0xFF3A3A48)));
-      final cols = [const Color(0xFFE5484D), const Color(0xFFFFC93C), const Color(0xFF3DBE5A)];
+      final cols = [_ptRed, Colors.white, _ptGreen];
       for (var i = 0; i < 3; i++) {
         c.drawArc(Rect.fromCenter(center: Offset(21.5 + i * 0.5, 78), width: 14 - i * 3.5, height: 22 - i * 5), 0.55, 1.5, false, _s(cols[i], 2.2));
       }
@@ -432,10 +433,9 @@ class _Scene {
       Mood.thinking => 0.05,
       Mood.idle => 0.05 + 0.04 * s1,
     };
-    // tail feathers fanned behind
-    final fcols = [const Color(0xFF1F6FD9), const Color(0xFF3DBE5A), const Color(0xFFFFC93C), const Color(0xFFE5484D)];
+    // tail feathers fanned behind: black, hand-painted like the Barcelos ceramic rooster
     final fang = [-66.0, -40.0, 40.0, 66.0];
-    final fcol = [fcols[3], fcols[2], fcols[1], fcols[0]];
+    final paint = [_ptRed, _ptGreen, _ptGreen, _ptRed];
     for (var i = 0; i < 4; i++) {
       final a = fang[i] * math.pi / 180 + s1 * 0.03 * (i.isEven ? 1 : -1) + (m == Mood.sad ? fang[i].sign * -0.1 : 0);
       _rot(const Offset(50, 64), a, () {
@@ -443,8 +443,12 @@ class _Scene {
           ..moveTo(50, 64)
           ..cubicTo(40, 50, 40, 26, 50, 14)
           ..cubicTo(60, 26, 60, 50, 50, 64);
-        c.drawPath(f, _f(fcol[i]));
-        c.drawPath(Path()..moveTo(50, 56)..lineTo(50, 24), _s(Colors.white.withValues(alpha: 0.35), 1.6));
+        c.drawPath(f, _f(const Color(0xFF2E2E3A)));
+        c.drawPath(f, _s(paint[i], 2.2));
+        c.drawPath(Path()..moveTo(50, 56)..lineTo(50, 26), _s(Colors.white, 1.4));
+        for (var j = 0; j < 3; j++) {
+          c.drawCircle(Offset(50 + (j.isEven ? -3.6 : 3.6), 30 + j * 8.0), 1.3, _f(j == 1 ? _azulejo : paint[i]));
+        }
       });
     }
     // feet
@@ -467,28 +471,28 @@ class _Scene {
     c.save();
     c.clipPath(Path()..addOval(const Rect.fromLTRB(19, 40, 81, 93)));
     // scalloped coloured feather row
-    final rowCols = [const Color(0xFFE5484D), const Color(0xFFFFC93C), const Color(0xFF3DBE5A), const Color(0xFF1F6FD9)];
+    final rowCols = [_ptRed, Colors.white, _azulejo, _ptGreen];
     for (var i = 0; i < 9; i++) {
       c.drawArc(Rect.fromCenter(center: Offset(26 + i * 6, 88.5), width: 8, height: 8), math.pi, math.pi, false, _s(rowCols[i % 4], 1.8));
     }
     c.restore();
     // heart
-    c.drawPath(_heart(const Offset(50, 67), 9.5), _f(const Color(0xFFE5484D)));
-    c.drawPath(_heart(const Offset(50, 67), 9.5), _s(const Color(0xFFFFC93C), 1.4));
+    c.drawPath(_heart(const Offset(50, 67), 9.5), _f(_ptRed));
+    c.drawPath(_heart(const Offset(50, 67), 9.5), _s(Colors.white, 1.4));
     c.drawCircle(const Offset(50, 66), 1.9, _f(Colors.white));
     // flowers + leaves
     for (final s in [-1.0, 1.0]) {
       final x = 50 + s * 22;
-      c.drawLine(Offset(x, 82), Offset(x - s * 4, 74), _s(const Color(0xFF3DBE5A), 1.6));
-      c.drawOval(Rect.fromCenter(center: Offset(x - s * 4.5, 80), width: 7, height: 3.2), _f(const Color(0xFF3DBE5A)));
-      _flower(Offset(x, 69), 7.5, s < 0 ? const Color(0xFFFFC93C) : Colors.white, s < 0 ? const Color(0xFFE5484D) : const Color(0xFF1F6FD9));
+      c.drawLine(Offset(x, 82), Offset(x - s * 4, 74), _s(_ptGreen, 1.6));
+      c.drawOval(Rect.fromCenter(center: Offset(x - s * 4.5, 80), width: 7, height: 3.2), _f(_ptGreen));
+      _flower(Offset(x, 69), 7.5, s < 0 ? Colors.white : _azulejo, s < 0 ? _ptRed : Colors.white);
     }
     for (var i = 0; i < 4; i++) {
-      c.drawCircle(Offset(41 + i * 6, 79 + (i == 1 || i == 2 ? 2 : 0)), 1.1, _f(i.isEven ? const Color(0xFFFFC93C) : Colors.white));
+      c.drawCircle(Offset(41 + i * 6, 79 + (i == 1 || i == 2 ? 2 : 0)), 1.1, _f(i.isEven ? _ptRed : Colors.white));
     }
     _headGroup(() {
       // comb
-      const red = Color(0xFFE5484D);
+      const red = _ptRed;
       c.drawOval(Rect.fromCenter(center: const Offset(50, 21), width: 19, height: 6), _f(red));
       c.drawCircle(const Offset(42.5, 18.5), 5, _f(red));
       c.drawCircle(const Offset(50, 14.5), 6, _f(red));
@@ -517,7 +521,7 @@ class _Scene {
           ..quadraticBezierTo(50, uy - 3.5, 57, uy)
           ..quadraticBezierTo(55, uy + 5.5, 50, uy + 7)
           ..quadraticBezierTo(45, uy + 5.5, 43, uy),
-        _f(const Color(0xFFFFC93C)),
+        _f(const Color(0xFFF7A833)),
       );
       _eyes(50, 34.5, 9.2, 4.4, ink: Colors.white, brow: const Color(0xFFF2F2F8), white: true, browW: 1.9);
       _tears(50, 34.5, 9.2, 4.4);
@@ -572,7 +576,7 @@ class _Scene {
   // ---------------------------------------------------------------- TIAGO
 
   void _tiago() {
-    const skin = Color(0xFFE3AB7C), hair = Color(0xFF3B2A20), hood = Color(0xFF3DBE5A), dark = Color(0xFF2FA04A);
+    const skin = Color(0xFFE3AB7C), hair = Color(0xFF3B2A20), hood = Color(0xFFC8352B), dark = Color(0xFFA82A22);
     c.drawOval(Rect.fromCenter(center: const Offset(50, 59), width: 46, height: 16), _f(dark));
     _torso(hood);
     c.drawRRect(RRect.fromLTRBR(37, 79, 63, 93, const Radius.circular(5)), _f(dark));
@@ -580,7 +584,7 @@ class _Scene {
       c.drawLine(Offset(x, 61), Offset(x + (x < 50 ? 0.5 : -0.5), 73), _s(Colors.white, 1.5));
       c.drawCircle(Offset(x, 73.5), 1.5, _f(Colors.white));
     }
-    c.drawCircle(const Offset(50, 86), 2.4, _f(const Color(0xFFFFC93C)));
+    c.drawCircle(const Offset(50, 86), 2.4, _f(_ptGreen));
     _headGroup(() {
       _neck(skin);
       _humanHead(skin);
@@ -597,8 +601,8 @@ class _Scene {
       // headphones
       c.drawArc(Rect.fromCenter(center: const Offset(50, 40), width: 51, height: 50), math.pi, math.pi, false, _s(const Color(0xFF2B2F3A), 3.2));
       for (final x in [27.0, 73.0]) {
-        c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(x, 41), width: 8, height: 15), const Radius.circular(4)), _f(const Color(0xFFE5484D)));
-        c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(x, 41), width: 3.5, height: 9), const Radius.circular(2)), _f(const Color(0xFFB8303A)));
+        c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(x, 41), width: 8, height: 15), const Radius.circular(4)), _f(const Color(0xFF2B2F3A)));
+        c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(x, 41), width: 3.5, height: 9), const Radius.circular(2)), _f(const Color(0xFF4A5060)));
       }
     });
     _humanArms(hood, skin);

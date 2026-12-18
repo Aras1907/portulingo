@@ -9,7 +9,7 @@ import 'app_state.dart';
 /// Keys that stay on this device and are never uploaded or overwritten by a restore.
 const deviceOnlyKeys = {
   'themeMode', 'soundEnabled', 'hapticsEnabled', 'speakingEnabled', 'listeningEnabled',
-  'reminderOn', 'reminderMinutes', 'onboarded',
+  'reminderOn', 'reminderMinutes', 'onboarded', 'updateShownAt',
 };
 
 /// All synced SharedPreferences entries as JSON-safe values (string lists stay lists).
@@ -56,7 +56,7 @@ class Account extends ChangeNotifier {
     } catch (_) {
       user = null;
     }
-    _ready = signedIn;
+    _ready = false; // a saved session first checks the server: see [resync]
     app.addListener(_onAppChanged);
     notifyListeners();
   }
@@ -100,6 +100,16 @@ class Account extends ChangeNotifier {
 
   Future<void> resetPassword(String email) => backend.resetPassword(email.trim());
 
+  Future<void> sendVerification() => _auth(backend.sendVerification);
+
+  /// True once the user has opened the confirmation link.
+  Future<bool> refreshVerified() async {
+    if (!await _auth(backend.checkVerified)) return false;
+    final u = user;
+    if (u != null) await _setUser(ApiUser(u.id, u.email, u.displayName, u.avatar, hasPassword: u.hasPassword, providers: u.providers));
+    return true;
+  }
+
   /// Returns false if the user cancelled. Throws [ApiException] on failure.
   Future<bool> signInWithGoogle() => _social(backend.google);
   Future<bool> signInWithApple() => _social(backend.apple);
@@ -133,7 +143,7 @@ class Account extends ChangeNotifier {
     await _auth(() => backend.changePassword(current, next));
     final u = user!;
     if (!u.hasPassword) {
-      await _setUser(ApiUser(u.id, u.email, u.displayName, u.avatar, hasPassword: true, providers: {...u.providers, 'password'}.toList()));
+      await _setUser(ApiUser(u.id, u.email, u.displayName, u.avatar, hasPassword: true, verified: u.verified, providers: {...u.providers, 'password'}.toList()));
     }
   }
 
@@ -161,11 +171,30 @@ class Account extends ChangeNotifier {
       return null;
     }
     final c = SyncConflict(data, (data['xp'] as num?)?.toInt() ?? 0, (data['done'] as List?)?.length ?? 0, app.xp, app.completed.length);
-    if (c.serverXp == c.localXp && c.serverLessons == c.localLessons) {
+    // One side is ahead on both counts (the usual case with two devices): take it without asking.
+    if (c.serverXp >= c.localXp && c.serverLessons >= c.localLessons && (c.serverXp, c.serverLessons) != (c.localXp, c.localLessons)) {
+      await restore(data);
+      return null;
+    }
+    if (c.serverXp <= c.localXp && c.serverLessons <= c.localLessons) {
       _ready = true;
+      await flush();
       return null;
     }
     return c;
+  }
+
+  bool get ready => _ready;
+
+  /// For a session that was already signed in (app start, back from the background): pauses uploads
+  /// and checks the server first, so this device never overwrites newer progress from another one.
+  /// If it fails (offline), uploads stay paused until the next resync.
+  Future<SyncConflict?> resync() async {
+    if (!signedIn) return null;
+    _timer?.cancel();
+    _timer = null;
+    _ready = false;
+    return reconcile();
   }
 
   Future<void> resolve(SyncConflict c, {required bool useServer}) async {

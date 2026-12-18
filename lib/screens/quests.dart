@@ -20,7 +20,7 @@ class QuestsPage extends StatelessWidget {
             const SizedBox(height: 4),
             Text('New quests every day. Finish all three to open the chest.', style: ts(15, color: C.sub, w: FontWeight.w700)),
             const SizedBox(height: 18),
-            for (final q in qs) _QuestCard(q),
+            for (final q in qs) QuestCard(q),
             const _Chest(),
             const SizedBox(height: 18),
             _monthly(),
@@ -63,9 +63,9 @@ Widget _bar(double v, Color c) => ClipRRect(
       ),
     );
 
-class _QuestCard extends StatelessWidget {
+class QuestCard extends StatelessWidget {
   final Quest q;
-  const _QuestCard(this.q);
+  const QuestCard(this.q, {super.key});
   @override
   Widget build(BuildContext context) {
     final done = app.questDone(q), claimed = app.questClaimed(q);

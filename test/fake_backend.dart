@@ -30,6 +30,11 @@ class FakeBackend implements Backend {
   Future<ApiUser> login(String e, String p) => _do('login', () => session = ana);
   @override
   Future<void> resetPassword(String e) => _do('reset:$e', () {});
+  bool verifiedOnServer = false;
+  @override
+  Future<void> sendVerification() => _do('sendVerification', () {});
+  @override
+  Future<bool> checkVerified() => _do('checkVerified', () => verifiedOnServer);
   @override
   Future<ApiUser?> google() => _do('google', () => cancel ? null : session = gil);
   @override

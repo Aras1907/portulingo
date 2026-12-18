@@ -60,17 +60,50 @@ void main() {
       expect(b.puts, isEmpty);
     });
 
-    test('both sides have progress: conflict, then keeping the device uploads it', () async {
-      final a = await make({'xp': 50, 'done': ['u1l1']});
+    test('both sides ahead in different ways: conflict, then keeping the device uploads it', () async {
+      final a = await make({'xp': 50, 'done': ['u1l1', 'u1l3', 'u1l4']});
       b.server = {'xp': 300, 'done': ['u1l1', 'u1l2']};
       await a.login('a@b.pt', 'secret123');
       final c = (await a.reconcile())!;
-      expect((c.serverXp, c.serverLessons, c.localXp, c.localLessons), (300, 2, 50, 1));
+      expect((c.serverXp, c.serverLessons, c.localXp, c.localLessons), (300, 2, 50, 3));
       expect(b.puts, isEmpty);
       await a.resolve(c, useServer: false);
       expect(b.puts.single.$2, 50);
       expect(b.puts.single.$1.containsKey('themeMode'), false);
       expect(b.calls, contains('syncLeague'));
+    });
+
+    test('server ahead: taken without asking; device ahead: uploaded without asking', () async {
+      final a = await make({'xp': 50, 'done': ['u1l1']});
+      b.server = {'xp': 300, 'done': ['u1l1', 'u1l2']};
+      await a.login('a@b.pt', 'secret123');
+      expect(await a.reconcile(), isNull);
+      expect(app.xp, 300);
+      expect(b.puts, isEmpty);
+      app.update(() => app.xp = 400);
+      b.server = {'xp': 300, 'done': ['u1l1', 'u1l2']};
+      expect(await a.resync(), isNull);
+      expect(b.puts.last.$2, 400);
+    });
+
+    test('a saved session waits for the server before uploading, then catches up', () async {
+      SharedPreferences.setMockInitialValues({'xp': 50, 'done': ['u1l1']});
+      final p = await SharedPreferences.getInstance();
+      app = AppState(p);
+      b = FakeBackend()..session = ana..server = {'xp': 900, 'done': ['u1l1', 'u1l2', 'u1l3']};
+      final a = Account(backend: b, debounce: const Duration(milliseconds: 20));
+      await a.init(p);
+      expect(a.ready, isFalse);
+      app.update(() => app.name = 'Old phone');
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(b.puts, isEmpty); // never overwrites the newer account data
+      b.fail = const ApiException('network', '');
+      await expectLater(a.resync(), throwsA(isA<ApiException>()));
+      expect(a.ready, isFalse);
+      b.fail = null;
+      expect(await a.resync(), isNull);
+      expect(app.xp, 900);
+      expect(a.ready, isTrue);
     });
 
     test('nothing synced yet: local progress is uploaded; sign-out keeps it', () async {
@@ -117,6 +150,20 @@ void main() {
       expect(app.name, 'Zé');
       await a.resetPassword(' z@b.pt ');
       expect(b.calls, contains('reset:z@b.pt'));
+    });
+
+    test('email confirmation: stays unconfirmed until the link is opened', () async {
+      final a = await make({});
+      await a.login('z@b.pt', 'secret123');
+      a.user = const ApiUser('u1', 'z@b.pt', 'Zé', '', verified: false); // the fake's login returns a confirmed user
+      await a.sendVerification();
+      expect(b.calls, contains('sendVerification'));
+      expect(await a.refreshVerified(), isFalse);
+      expect(a.user!.verified, isFalse);
+      b.verifiedOnServer = true;
+      expect(await a.refreshVerified(), isTrue);
+      expect(a.user!.verified, isTrue);
+      expect(a.user!.email, 'z@b.pt');
     });
   });
 }

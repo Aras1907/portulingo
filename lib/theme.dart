@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'widgets/wide.dart';
 
 class C {
   /// Set by the app root before building; getters below switch palette.
@@ -45,7 +46,7 @@ TextStyle ts(double size, {Color? color, FontWeight w = heavy, double? h}) =>
 Route<T> slideUp<T>(Widget page) => PageRouteBuilder<T>(
       transitionDuration: const Duration(milliseconds: 350),
       reverseTransitionDuration: const Duration(milliseconds: 250),
-      pageBuilder: (_, _, _) => page,
+      pageBuilder: (_, _, _) => Narrow(child: page),
       transitionsBuilder: (_, a, _, child) => SlideTransition(
         position: Tween(begin: const Offset(0, 1), end: Offset.zero)
             .animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),

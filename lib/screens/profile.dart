@@ -96,7 +96,7 @@ class ProfilePage extends StatelessWidget {
                 child: Row(children: [
                   Text(account.signedIn ? (account.user!.avatar.isEmpty ? '🙂' : account.user!.avatar) : '☁️', style: const TextStyle(fontSize: 24)),
                   const SizedBox(width: 12),
-                  Expanded(child: Text(account.signedIn ? 'Account · ${account.user!.email}' : 'Create a free account to save your progress', overflow: TextOverflow.ellipsis, style: ts(15, color: C.blue))),
+                  Expanded(child: Text(account.signedIn ? (account.user!.verified ? 'Account · ${account.user!.email}' : 'Confirm your email · ${account.user!.email}') : 'Create a free account to save your progress', overflow: TextOverflow.ellipsis, style: ts(15, color: C.blue))),
                   Icon(Icons.chevron_right_rounded, color: C.sub),
                 ]),
               ),

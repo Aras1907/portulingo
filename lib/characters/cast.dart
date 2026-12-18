@@ -20,7 +20,7 @@ extension CastInfo on Cast {
   Color get color => switch (this) {
         Cast.galo => const Color(0xFFE5484D),
         Cast.lurdes => const Color(0xFFC2566B),
-        Cast.tiago => const Color(0xFF3DBE5A),
+        Cast.tiago => const Color(0xFFC8352B),
         Cast.ines => const Color(0xFFF28AA0),
         Cast.manuel => const Color(0xFF1F6FD9),
         Cast.rita => const Color(0xFF7A2E4D),

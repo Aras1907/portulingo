@@ -19,12 +19,13 @@ String? validateName(String v) {
 }
 
 /// After a successful sign-in: restore, upload or ask which progress to keep.
-Future<void> finishSignIn(BuildContext context) async {
+/// [resync]: an already signed-in session catching up with the server; quiet when offline.
+Future<void> finishSignIn(BuildContext context, {bool resync = false}) async {
   SyncConflict? c;
   try {
-    c = await account.reconcile();
+    c = resync ? await account.resync() : await account.reconcile();
   } on ApiException catch (e) {
-    if (context.mounted) toast(context, e.friendly);
+    if (context.mounted && !resync) toast(context, e.friendly);
     return;
   }
   if (c == null || !context.mounted) return;
@@ -151,6 +152,7 @@ class _AuthScreenState extends State<AuthScreen> {
         await account.login(email.text, pass.text);
       } else {
         await account.register(email.text, pass.text, name.text);
+        if (mounted) toast(context, 'Account created. We emailed you a link to confirm your address.');
       }
       if (!mounted) return;
       await finishSignIn(context);

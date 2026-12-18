@@ -2,9 +2,9 @@ import '../state/league.dart';
 
 class ApiUser {
   final String id, email, displayName, avatar;
-  final bool hasPassword;
+  final bool hasPassword, verified; // verified: the email address was confirmed
   final List<String> providers; // 'password' | 'google' | 'apple'
-  const ApiUser(this.id, this.email, this.displayName, this.avatar, {this.hasPassword = true, this.providers = const ['password']});
+  const ApiUser(this.id, this.email, this.displayName, this.avatar, {this.hasPassword = true, this.verified = true, this.providers = const ['password']});
 }
 
 /// Which social sign-in buttons to show.
@@ -45,6 +45,8 @@ abstract class Backend {
   Future<ApiUser> register(String email, String password, String displayName);
   Future<ApiUser> login(String email, String password);
   Future<void> resetPassword(String email);
+  Future<void> sendVerification(); // emails a link that confirms the signed-in user's address
+  Future<bool> checkVerified(); // re-reads whether that link was opened
   Future<ApiUser?> google();
   Future<ApiUser?> apple();
   Future<void> signOut();

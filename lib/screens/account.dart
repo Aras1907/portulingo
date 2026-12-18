@@ -79,6 +79,7 @@ class AccountScreen extends StatelessWidget {
               const SizedBox(height: 6),
               Center(child: Text('Your progress syncs automatically while you are signed in.', textAlign: TextAlign.center, style: ts(13, color: C.sub, w: FontWeight.w600))),
               const SizedBox(height: 20),
+              if (!u.verified) const _ConfirmEmail(),
               tile(Icons.badge_rounded, 'Change display name', () {
                 final c = TextEditingController(text: u.displayName);
                 _form(context, 'Display name', 'Shown to others in the leagues.', [('Display name', false, c)], 'SAVE',
@@ -128,5 +129,56 @@ class AccountScreen extends StatelessWidget {
             ]),
           );
         },
+      );
+}
+
+/// Shown until the user opens the link we emailed them.
+class _ConfirmEmail extends StatefulWidget {
+  const _ConfirmEmail();
+  @override
+  State<_ConfirmEmail> createState() => _ConfirmEmailState();
+}
+
+class _ConfirmEmailState extends State<_ConfirmEmail> {
+  bool busy = false;
+
+  Future<void> _run(Future<void> Function() f) async {
+    setState(() => busy = true);
+    try {
+      await f();
+    } on ApiException catch (e) {
+      if (mounted) toast(context, e.friendly);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: C.blueL, borderRadius: BorderRadius.circular(16), border: Border.all(color: C.blue, width: 2)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('Confirm your email', style: ts(18)),
+          const SizedBox(height: 4),
+          Text('We sent a link to ${account.user?.email ?? 'your email'}. Open it, then tap I HAVE CONFIRMED. Check your spam folder too.',
+              style: ts(14, color: C.sub, w: FontWeight.w700)),
+          const SizedBox(height: 12),
+          BigButton(busy ? 'PLEASE WAIT...' : 'I HAVE CONFIRMED', onTap: busy
+              ? null
+              : () => _run(() async {
+                    final ok = await account.refreshVerified();
+                    if (context.mounted) toast(context, ok ? 'Email confirmed. Thank you!' : 'Not confirmed yet. Open the link in the email first.');
+                  })),
+          TextButton(
+            onPressed: busy
+                ? null
+                : () => _run(() async {
+                      await account.sendVerification();
+                      if (context.mounted) toast(context, 'A new link is on its way.');
+                    }),
+            child: Text('SEND THE LINK AGAIN', style: ts(14, color: C.blue)),
+          ),
+        ]),
       );
 }

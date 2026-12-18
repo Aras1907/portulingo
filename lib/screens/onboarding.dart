@@ -61,7 +61,12 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   Future<void> _haveAccount() async {
     final ok = await Navigator.push<bool>(context, slideUp(const AuthScreen(signIn: true)));
     // Progress restored from the account: nothing left to set up.
-    if (ok == true && (app.xp > 0 || app.completed.isNotEmpty)) app.completeOnboarding();
+    if (ok != true || !mounted) return;
+    if (app.xp > 0 || app.completed.isNotEmpty) {
+      app.completeOnboarding();
+    } else {
+      next(); // new account: carry on with the setup, away from the sign-in welcome page
+    }
   }
 
   Widget _opt(String e, String t, bool sel, VoidCallback tap, {String? sub}) => Padding(
@@ -114,7 +119,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
             Text('Learn European Portuguese in small, fun steps.', textAlign: TextAlign.center, style: ts(18, color: C.sub, w: FontWeight.w700)),
             const Spacer(),
             BigButton('GET STARTED', onTap: next),
-            TextButton(onPressed: _haveAccount, child: Text('I ALREADY HAVE AN ACCOUNT', style: ts(14, color: C.blue))),
+            if (!account.signedIn) TextButton(onPressed: _haveAccount, child: Text('I ALREADY HAVE AN ACCOUNT', style: ts(14, color: C.blue))),
           ]),
         );
       case 1:

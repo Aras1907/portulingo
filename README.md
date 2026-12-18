@@ -4,6 +4,16 @@ A free, offline, gamified course for **European Portuguese (pt-PT)**, from absol
 
 Built with Flutter. Android APKs are on the [Releases](../../releases) page, and the same app runs in the browser at https://portulingo-pt.web.app/app/ (same account and progress).
 
+### Automatic updates with Obtainium
+
+[Obtainium](https://github.com/ImranR98/Obtainium) installs Portulingo straight from this repository's releases and updates it whenever a new one is published. Install Obtainium, then on your phone open **[Add Portulingo to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Aras1907/portulingo)**, or add this URL in Obtainium by hand:
+
+```
+https://github.com/Aras1907/portulingo
+```
+
+Every release has one signed APK, so Obtainium needs no extra settings. The app also tells you, at most once a week, when a newer release is out.
+
 > Portulingo is an independent project and is not affiliated with any other language-learning app.
 
 ## What's inside
