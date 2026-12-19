@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'screens/home.dart';
 import 'screens/onboarding.dart';
 import 'demo.dart';
@@ -16,28 +17,42 @@ import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  if (demoMode) await seedDemo(await SharedPreferences.getInstance());
-  app = AppState(await SharedPreferences.getInstance());
-  await Sfx.init();
+  final prefs = await SharedPreferences.getInstance();
+  if (demoMode) await seedDemo(prefs);
+  app = AppState(prefs);
   Sfx.enabled = app.soundEnabled;
   app.addListener(() => Sfx.enabled = app.soundEnabled);
-  await storyProgress.load();
-  try {
-    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  } catch (_) {
-    // no network config: the app still works fully offline, signed out
-  }
-  await account.init(await SharedPreferences.getInstance());
-  await Notifier.init();
-  app.onScheduleNeeded = () =>
-      Notifier.schedule(enabled: app.onboarded && app.reminderOn, minutes: app.reminderMinutes, skipToday: app.activeToday);
+  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]).ignore();
+  // Everything slow runs behind the first frame; _Gate shows a plain splash until it is done.
+  runApp(PortulingoApp(boot: _boot(prefs)));
+}
+
+/// Order matters only for account.init (needs Firebase); the rest is independent and runs in parallel.
+Future<void> _boot(SharedPreferences prefs) async {
+  await Future.wait([
+    storyProgress.load().catchError((_) {}),
+    () async {
+      try {
+        await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+      } catch (_) {
+        // no network config: the app still works fully offline, signed out
+      }
+      await account.init(prefs);
+    }(),
+  ]);
+  // not needed for the first screen: sound synthesis and notifications start after it is up
+  Sfx.init().catchError((_) {});
+  app.onScheduleNeeded = () => Notifier.schedule(
+    enabled: app.onboarded && app.reminderOn,
+    minutes: app.reminderMinutes,
+    skipToday: app.activeToday,
+  );
   app.onScheduleNeeded!();
-  runApp(const PortulingoApp());
 }
 
 class PortulingoApp extends StatefulWidget {
-  const PortulingoApp({super.key});
+  const PortulingoApp({this.boot, super.key});
+  final Future<void>? boot;
   @override
   State<PortulingoApp> createState() => _PortulingoAppState();
 }
@@ -77,40 +92,54 @@ class _PortulingoAppState extends State<PortulingoApp> with WidgetsBindingObserv
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: app,
-        builder: (_, _) {
-          final dark = app.themeMode == 2 ||
-              (app.themeMode == 0 && WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark);
-          if (_dark != null && _dark != dark) WidgetsBinding.instance.addPostFrameCallback((_) => _rebuildAll());
-          _dark = dark;
-          return MaterialApp(
-            title: 'Portulingo',
-            debugShowCheckedModeBanner: false,
-            theme: buildTheme(dark),
-            themeAnimationDuration: Duration.zero,
-            home: const _Gate(),
-          );
-        },
+    listenable: app,
+    builder: (_, _) {
+      final dark =
+          app.themeMode == 2 ||
+          (app.themeMode == 0 && WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark);
+      if (_dark != null && _dark != dark) WidgetsBinding.instance.addPostFrameCallback((_) => _rebuildAll());
+      _dark = dark;
+      return MaterialApp(
+        title: 'Portulingo',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(dark),
+        themeAnimationDuration: Duration.zero,
+        home: _Gate(widget.boot),
       );
+    },
+  );
 }
 
 class _Gate extends StatefulWidget {
-  const _Gate();
+  const _Gate(this.boot);
+  final Future<void>? boot;
   @override
   State<_Gate> createState() => _GateState();
 }
 
 class _GateState extends State<_Gate> {
   bool fresh = !app.onboarded;
+  late bool booted = widget.boot == null; // no boot future (tests): straight to the app
+
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-        listenable: app,
-        builder: (_, _) {
-          if (!app.onboarded) {
-            fresh = true;
-            return const Narrow(child: OnboardingFlow());
-          }
-          return HomeShell(startFirst: fresh);
-        },
-      );
+  void initState() {
+    super.initState();
+    widget.boot?.whenComplete(() {
+      if (mounted) setState(() => booted = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => !booted
+      ? const ColoredBox(color: Color(0xFF1F6FD9), child: SizedBox.expand())
+      : ListenableBuilder(
+          listenable: app,
+          builder: (_, _) {
+            if (!app.onboarded) {
+              fresh = true;
+              return const Narrow(child: OnboardingFlow());
+            }
+            return HomeShell(startFirst: fresh);
+          },
+        );
 }
