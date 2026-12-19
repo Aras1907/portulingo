@@ -54,8 +54,9 @@ android {
 
     buildTypes {
         release {
-            // Falls back to debug signing so CI and `flutter run --release` still build without a keystore.
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            // No debug fallback: a debug-signed release (like v2.0.0) breaks updates in Obtainium.
+            signingConfig = signingConfigs.findByName("release")
+                ?: throw GradleException("android/key.properties missing: release builds must use ~/.portulingo/release.jks")
         }
     }
 }
