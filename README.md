@@ -14,6 +14,8 @@ https://github.com/Aras1907/portulingo
 
 Every release has one signed APK, so Obtainium needs no extra settings. The app also tells you, at most once a week, when a newer release is out.
 
+**"Signature mismatch" / signing key error:** releases from 2.1.0 on all share one signing key, but v2.0.0 and builds installed from Android Studio or `flutter run` used a different one, and Android never updates an app across keys. Reinstall once: sign in to your account in the old app so your progress is saved, uninstall it, install from Obtainium, and sign in again. Every later update then installs in place.
+
 > Portulingo is an independent project and is not affiliated with any other language-learning app.
 
 ## What's inside
