@@ -17,6 +17,7 @@ import '../state/account.dart';
 import '../widgets/wide.dart';
 import 'auth.dart';
 import 'leagues.dart';
+import 'known_words.dart';
 import 'lesson.dart';
 import 'practice.dart';
 import 'profile.dart';
@@ -607,10 +608,19 @@ class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMix
               Text(leg ? 'UNIT ${u + 1}  ·  LEGENDARY' : '${cefrOf(u)} · UNIT ${u + 1}', style: ts(13, color: leg ? C.yellow : Colors.white70)),
               Text(unit.title, style: ts(22, color: Colors.white)),
               Text(unit.desc, style: ts(14, color: Colors.white, w: FontWeight.w600)),
-              if (_locked(u))
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Chunky(
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Wrap(spacing: 8, runSpacing: 8, children: [
+                  Chunky(
+                    color: Colors.white,
+                    edge: Colors.black26,
+                    depth: 3,
+                    radius: 12,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    onTap: () => _known(u),
+                    child: Text('JÁ SEI', style: ts(13, color: unit.color)),
+                  ),
+                  if (_locked(u)) Chunky(
                     color: Colors.white,
                     edge: Colors.black26,
                     depth: 3,
@@ -619,7 +629,8 @@ class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMix
                     onTap: () => _jump(u),
                     child: Text('JUMP HERE?', style: ts(13, color: unit.color)),
                   ),
-                ),
+                ]),
+              ),
             ]),
           ),
           const SizedBox(width: 8),
@@ -635,6 +646,12 @@ class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMix
         ]),
       ),
     );
+  }
+
+  Future<void> _known(int u) async {
+    final all = await Navigator.push<bool>(context, slideUp(KnownWordsScreen(unit: units[u], unitIndex: u)));
+    if (all != true || !mounted || u + 1 >= units.length || app.unitDone(u)) return;
+    _jump(u + 1); // every word known: offer the placement test instead of marking lessons done untested
   }
 
   void _jump(int u) => showModalBottomSheet<void>(
