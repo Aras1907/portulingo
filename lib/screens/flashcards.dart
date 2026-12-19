@@ -1,6 +1,8 @@
 import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../data/course.dart';
 import '../logic/checker.dart';
 import '../models.dart';
@@ -17,12 +19,14 @@ enum CardMode { swipe, type }
 
 /// Every word from completed lessons, once each, keyed by `pt`.
 Map<String, Vocab> flashcardDeck() => {
-      for (final l in allLessons)
-        if (app.isDone(l.id)) for (final v in l.vocab) v.pt: v,
-    };
+  for (final l in allLessons)
+    if (app.isDone(l.id))
+      for (final v in l.vocab) v.pt: v,
+};
 
 /// Words due for review right now (for the Practice card).
-Future<int> flashcardsDue() async => srsDueCount(flashcardDeck().keys, await srsLoad(), DateTime.now());
+/// Cards ready now: due ones plus today's new ones (what the next session would show).
+Future<int> flashcardsDue() async => srsPick(flashcardDeck().keys.toList(), await srsLoad(), DateTime.now()).length;
 
 class FlashcardsScreen extends StatefulWidget {
   const FlashcardsScreen({super.key});
@@ -47,25 +51,33 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
   }
 
   Widget _mode(String emoji, String title, String sub, Color c, Color d, VoidCallback? onTap) => Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: Chunky(
-          color: onTap == null ? C.locked : c,
-          edge: onTap == null ? C.lineD : d,
-          width: double.infinity,
-          padding: const EdgeInsets.all(18),
-          onTap: onTap,
-          child: Row(children: [
-            Text(emoji, style: const TextStyle(fontSize: 36)),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    padding: const EdgeInsets.only(bottom: 14),
+    child: Chunky(
+      color: onTap == null ? C.locked : c,
+      edge: onTap == null ? C.lineD : d,
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      onTap: onTap,
+      child: Row(
+        children: [
+          Text(emoji, style: const TextStyle(fontSize: 36)),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(title, style: ts(20, color: Colors.white)),
-                Text(sub, style: ts(14, color: Colors.white70, w: FontWeight.w700)),
-              ]),
+                Text(
+                  sub,
+                  style: ts(14, color: Colors.white70, w: FontWeight.w700),
+                ),
+              ],
             ),
-          ]),
-        ),
-      );
+          ),
+        ],
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -76,26 +88,46 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
     final ok = picked.isNotEmpty;
     return Scaffold(
       backgroundColor: C.bg,
-      appBar: AppBar(backgroundColor: C.bg, scrolledUnderElevation: 0, title: Text('Cartões', style: ts(22))),
+      appBar: AppBar(
+        backgroundColor: C.bg,
+        scrolledUnderElevation: 0,
+        title: Text('Cartões', style: ts(22)),
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
-          child: ListView(padding: const EdgeInsets.all(20), children: [
-            Text(!ready ? 'Finish a lesson to unlock cards.' : ok ? '$due due, ${picked.length - due} new today' : 'All caught up! Come back later.',
-                style: ts(16, color: C.sub, w: FontWeight.w800)),
-            const SizedBox(height: 14),
-            _mode('👆', 'Deslizar', 'Flip the card, swipe right if you knew it', C.green, C.greenD, ok && s != null ? () => _start(CardMode.swipe, deck, s) : null),
-            _mode('⌨️', 'Escrever', 'Advanced: type the answer from memory', C.blue, C.blueD, ok && s != null ? () => _start(CardMode.type, deck, s) : null),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: C.yellowL, borderRadius: BorderRadius.circular(16)),
-              child: Text(
-                'Tip: spaced repetition shows each word just before you forget it. Recall it actively, in both directions, '
-                'and missed cards come back in the same session.',
-                style: ts(14, color: C.text, w: FontWeight.w700),
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              Text(
+                !ready
+                    ? 'Finish a lesson to unlock cards.'
+                    : ok
+                    ? '$due due, ${picked.length - due} new today'
+                    : 'All caught up! Come back later.',
+                style: ts(16, color: C.sub, w: FontWeight.w800),
               ),
-            ),
-          ]),
+              const SizedBox(height: 14),
+              _mode(
+                '👆',
+                'Deslizar',
+                'Flip the card, swipe right if you knew it',
+                C.green,
+                C.greenD,
+                ok && s != null ? () => _start(CardMode.swipe, deck, s) : null,
+              ),
+              _mode('⌨️', 'Escrever', 'Advanced: type the answer from memory', C.blue, C.blueD, ok && s != null ? () => _start(CardMode.type, deck, s) : null),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(color: C.yellowL, borderRadius: BorderRadius.circular(16)),
+                child: Text(
+                  'Tip: spaced repetition shows each word just before you forget it. Recall it actively, in both directions, '
+                  'and missed cards come back in the same session.',
+                  style: ts(14, color: C.text, w: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -199,12 +231,19 @@ class _SessionState extends State<_Session> with SingleTickerProviderStateMixin 
   void _insert(String ch) {
     final sel = input.selection, t = input.text;
     final a = sel.isValid ? sel.start : t.length, z = sel.isValid ? sel.end : t.length;
-    input.value = TextEditingValue(text: t.replaceRange(a, z, ch), selection: TextSelection.collapsed(offset: a + ch.length));
+    input.value = TextEditingValue(
+      text: t.replaceRange(a, z, ch),
+      selection: TextSelection.collapsed(offset: a + ch.length),
+    );
     focus.requestFocus();
   }
 
   Widget _face(Vocab v, bool back, {double tint = 0}) {
-    final border = tint > 0 ? C.green : tint < 0 ? C.red : C.line;
+    final border = tint > 0
+        ? C.green
+        : tint < 0
+        ? C.red
+        : C.line;
     return Container(
       alignment: Alignment.center,
       padding: const EdgeInsets.all(20),
@@ -214,145 +253,248 @@ class _SessionState extends State<_Session> with SingleTickerProviderStateMixin 
         borderRadius: BorderRadius.circular(24),
       ),
       child: back
-          ? Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(v.emoji ?? '💬', style: const TextStyle(fontSize: 64)),
-              const SizedBox(height: 10),
-              Text(v.en.first, textAlign: TextAlign.center, style: ts(30)),
-              const SizedBox(height: 6),
-              Text(v.pt, style: ts(18, color: C.sub, w: FontWeight.w800)),
-            ])
-          : Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(v.pt, textAlign: TextAlign.center, style: ts(36)),
-              const SizedBox(height: 16),
-              SpeakerButton(v.pt),
-              const SizedBox(height: 16),
-              Text('Tap to flip', style: ts(13, color: C.sub, w: FontWeight.w800)),
-            ]),
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(v.emoji ?? '💬', style: const TextStyle(fontSize: 64)),
+                const SizedBox(height: 10),
+                Text(v.en.first, textAlign: TextAlign.center, style: ts(30)),
+                const SizedBox(height: 6),
+                Text(
+                  v.pt,
+                  style: ts(18, color: C.sub, w: FontWeight.w800),
+                ),
+              ],
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(v.pt, textAlign: TextAlign.center, style: ts(36)),
+                const SizedBox(height: 16),
+                SpeakerButton(v.pt),
+                const SizedBox(height: 16),
+                Text(
+                  'Tap to flip',
+                  style: ts(13, color: C.sub, w: FontWeight.w800),
+                ),
+              ],
+            ),
     );
   }
 
-  Widget _swipe(Vocab v) => LayoutBuilder(builder: (_, box) {
-        final w = box.maxWidth, p = (dx / (w * .35)).clamp(-1.0, 1.0);
-        final next = q.left > 1 ? widget.deck[q.second] : null;
-        return Column(children: [
+  Widget _swipe(Vocab v) => LayoutBuilder(
+    builder: (_, box) {
+      final w = box.maxWidth, p = (dx / (w * .35)).clamp(-1.0, 1.0);
+      final next = q.left > 1 ? widget.deck[q.second] : null;
+      return Column(
+        children: [
           Expanded(
-            child: Stack(alignment: Alignment.center, children: [
-              if (next != null)
-                Positioned.fill(
-                  child: Transform.scale(scale: .92 + .08 * p.abs(), child: Opacity(opacity: .7, child: _face(next, false))),
-                ),
-              Positioned.fill(
-                child: GestureDetector(
-                  onTap: busy ? null : () => setState(() { flipped = !flipped; Sfx.tap(); }),
-                  onPanUpdate: busy ? null : (d) { ctl.stop(); setState(() => dx += d.delta.dx); },
-                  onPanEnd: (d) {
-                    if (busy) return;
-                    final vx = d.velocity.pixelsPerSecond.dx;
-                    if (dx.abs() > w * .3 || vx.abs() > 900) {
-                      _fling(vx.abs() > 900 ? vx > 0 : dx > 0, w);
-                    } else {
-                      _snapBack();
-                    }
-                  },
-                  child: Transform.translate(
-                    offset: Offset(dx, 0),
-                    child: Transform.rotate(
-                      angle: p * .25,
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 160),
-                        child: KeyedSubtree(key: ValueKey('$cardNo$flipped'), child: _face(v, flipped, tint: p)),
+            child: Center(
+              // A card-shaped card (not the whole screen), with the next one peeking out below it.
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 440),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    if (next != null)
+                      Positioned.fill(
+                        child: Transform.translate(
+                          offset: Offset(0, 18 * (1 - p.abs())),
+                          child: Transform.scale(
+                            scale: .92 + .08 * p.abs(),
+                            child: Opacity(opacity: .7, child: _face(next, false)),
+                          ),
+                        ),
+                      ),
+                    Positioned.fill(
+                      child: GestureDetector(
+                        onTap: busy
+                            ? null
+                            : () => setState(() {
+                                flipped = !flipped;
+                                Sfx.tap();
+                              }),
+                        onPanUpdate: busy
+                            ? null
+                            : (d) {
+                                ctl.stop();
+                                setState(() => dx += d.delta.dx);
+                              },
+                        onPanEnd: (d) {
+                          if (busy) return;
+                          final vx = d.velocity.pixelsPerSecond.dx;
+                          if (dx.abs() > w * .3 || vx.abs() > 900) {
+                            _fling(vx.abs() > 900 ? vx > 0 : dx > 0, w);
+                          } else {
+                            _snapBack();
+                          }
+                        },
+                        child: Transform.translate(
+                          offset: Offset(dx, 0),
+                          child: Transform.rotate(
+                            angle: p * .25,
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 160),
+                              child: KeyedSubtree(
+                                key: ValueKey('$cardNo$flipped'),
+                                child: _face(v, flipped, tint: p),
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: Chunky(
+                  color: C.red,
+                  edge: C.redD,
+                  onTap: busy ? null : () => _fling(false, w),
+                  child: Center(
+                    child: Text('✗  Ainda não', style: ts(17, color: Colors.white)),
                   ),
                 ),
               ),
-            ]),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Chunky(
+                  color: C.green,
+                  edge: C.greenD,
+                  onTap: busy ? null : () => _fling(true, w),
+                  child: Center(
+                    child: Text('Sei  ✓', style: ts(17, color: Colors.white)),
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
-          Row(children: [
-            Expanded(child: Chunky(color: C.red, edge: C.redD, onTap: busy ? null : () => _fling(false, w), child: Center(child: Text('✗  Ainda não', style: ts(17, color: Colors.white))))),
-            const SizedBox(width: 12),
-            Expanded(child: Chunky(color: C.green, edge: C.greenD, onTap: busy ? null : () => _fling(true, w), child: Center(child: Text('Sei  ✓', style: ts(17, color: Colors.white))))),
-          ]),
-        ]);
-      });
+        ],
+      );
+    },
+  );
 
   Widget _type(Vocab v) {
     final r = verdict, shown = r != null, right = r != null && r != Verdict.wrong;
-    OutlineInputBorder b(Color col) => OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: col, width: 2));
-    final msg = r == null ? '' : r == Verdict.correct ? 'Certo!' : r == Verdict.wrong ? 'Not quite' : r == Verdict.accentsOff ? 'Check the accents' : 'Almost, small typo';
+    OutlineInputBorder b(Color col) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: BorderSide(color: col, width: 2),
+    );
+    final msg = r == null
+        ? ''
+        : r == Verdict.correct
+        ? 'Certo!'
+        : r == Verdict.wrong
+        ? 'Not quite'
+        : r == Verdict.accentsOff
+        ? 'Check the accents'
+        : 'Almost, small typo';
     return SingleChildScrollView(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(color: C.card, border: Border.all(color: C.line, width: 3), borderRadius: BorderRadius.circular(24)),
-          child: Column(children: [
-            Text(enToPt ? 'Type in Portuguese' : 'Type in English', style: ts(13, color: C.sub, w: FontWeight.w800)),
-            const SizedBox(height: 10),
-            if (enToPt) ...[
-              Text(v.emoji ?? '💬', style: const TextStyle(fontSize: 56)),
-              Text(v.en.first, textAlign: TextAlign.center, style: ts(28)),
-            ] else ...[
-              Text(v.pt, textAlign: TextAlign.center, style: ts(32)),
-              const SizedBox(height: 10),
-              SpeakerButton(v.pt),
-            ],
-          ]),
-        ),
-        const SizedBox(height: 14),
-        TextField(
-          controller: input,
-          focusNode: focus,
-          enabled: !shown,
-          autofocus: true,
-          autocorrect: false,
-          enableSuggestions: false,
-          textInputAction: TextInputAction.done,
-          style: ts(20, w: FontWeight.w700),
-          decoration: InputDecoration(
-            hintText: enToPt ? 'Escreve em português' : 'Write in English',
-            hintStyle: ts(18, color: C.lineD, w: FontWeight.w600),
-            filled: true,
-            fillColor: C.card,
-            border: b(C.line),
-            enabledBorder: b(C.line),
-            focusedBorder: b(C.blue),
-            disabledBorder: b(right ? C.green : C.red),
-          ),
-          onChanged: (_) => setState(() {}),
-          onSubmitted: (_) => shown ? _advance(right) : _check(),
-        ),
-        if (enToPt && !shown)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final ch in accentKeys)
-                Material(
-                  color: C.blueL,
-                  borderRadius: BorderRadius.circular(10),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: () => _insert(ch),
-                    child: SizedBox(width: 38, height: 40, child: Center(child: Text(ch, style: ts(20, color: C.blue)))),
-                  ),
-                ),
-            ]),
-          ),
-        const SizedBox(height: 14),
-        if (shown)
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
           Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: right ? C.greenL : C.redL, borderRadius: BorderRadius.circular(16)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(msg, style: ts(18, color: right ? C.greenD : C.redD)),
-              if (r != Verdict.correct) Text(enToPt ? v.pt : v.en.first, style: ts(20, color: C.text)),
-            ]),
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: C.card,
+              border: Border.all(color: C.line, width: 3),
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  enToPt ? 'Type in Portuguese' : 'Type in English',
+                  style: ts(13, color: C.sub, w: FontWeight.w800),
+                ),
+                const SizedBox(height: 10),
+                if (enToPt) ...[
+                  Text(v.emoji ?? '💬', style: const TextStyle(fontSize: 56)),
+                  Text(v.en.first, textAlign: TextAlign.center, style: ts(28)),
+                ] else ...[
+                  Text(v.pt, textAlign: TextAlign.center, style: ts(32)),
+                  const SizedBox(height: 10),
+                  SpeakerButton(v.pt),
+                ],
+              ],
+            ),
           ),
-        const SizedBox(height: 14),
-        BigButton(shown ? 'Continuar' : 'Verificar',
-            color: shown && !right ? C.red : C.green, edge: shown && !right ? C.redD : C.greenD,
-            onTap: shown ? () => _advance(right) : (input.text.trim().isEmpty ? null : _check)),
-      ]),
+          const SizedBox(height: 14),
+          TextField(
+            controller: input,
+            focusNode: focus,
+            enabled: !shown,
+            autofocus: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            textInputAction: TextInputAction.done,
+            style: ts(20, w: FontWeight.w700),
+            decoration: InputDecoration(
+              hintText: enToPt ? 'Escreve em português' : 'Write in English',
+              hintStyle: ts(18, color: C.lineD, w: FontWeight.w600),
+              filled: true,
+              fillColor: C.card,
+              border: b(C.line),
+              enabledBorder: b(C.line),
+              focusedBorder: b(C.blue),
+              disabledBorder: b(right ? C.green : C.red),
+            ),
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => shown ? _advance(right) : _check(),
+          ),
+          if (enToPt && !shown)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final ch in accentKeys)
+                    Material(
+                      color: C.blueL,
+                      borderRadius: BorderRadius.circular(10),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () => _insert(ch),
+                        child: SizedBox(
+                          width: 38,
+                          height: 40,
+                          child: Center(
+                            child: Text(ch, style: ts(20, color: C.blue)),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 14),
+          if (shown)
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: right ? C.greenL : C.redL, borderRadius: BorderRadius.circular(16)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(msg, style: ts(18, color: right ? C.greenD : C.redD)),
+                  if (r != Verdict.correct) Text(enToPt ? v.pt : v.en.first, style: ts(20, color: C.text)),
+                ],
+              ),
+            ),
+          const SizedBox(height: 14),
+          BigButton(
+            shown ? 'Continuar' : 'Verificar',
+            color: shown && !right ? C.red : C.green,
+            edge: shown && !right ? C.redD : C.greenD,
+            onTap: shown ? () => _advance(right) : (input.text.trim().isEmpty ? null : _check),
+          ),
+        ],
+      ),
     );
   }
 
@@ -372,7 +514,9 @@ class _SessionState extends State<_Session> with SingleTickerProviderStateMixin 
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
-            child: Center(child: Text(combo >= 2 ? '🔥 x$combo' : '', style: ts(18, color: C.yellowD))),
+            child: Center(
+              child: Text(combo >= 2 ? '🔥 x$combo' : '', style: ts(18, color: C.yellowD)),
+            ),
           ),
         ],
       ),

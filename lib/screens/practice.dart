@@ -78,7 +78,7 @@ class PracticePage extends StatelessWidget {
             FutureBuilder<int>(
               future: any ? flashcardsDue() : null,
               builder: (_, snap) => _card('🃏', 'Cartões',
-                  any ? '${snap.data ?? 0} due · swipe or type' : 'Finish a lesson first', C.yellowD, const Color(0xFFA9760A),
+                  !any ? 'Finish a lesson first' : snap.data == 0 ? 'All caught up · come back tomorrow' : '${snap.data ?? '…'} cards ready · swipe or type', C.yellowD, const Color(0xFFA9760A),
                   any ? () => Navigator.push(context, slideUp(const FlashcardsScreen())).then((_) => app.update(() {})) : null),
             ),
             _card('🎯', 'Review mistakes', n == 0 ? 'No mistakes to review. Nice!' : '$n items to strengthen', C.red, C.redD,
