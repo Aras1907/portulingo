@@ -72,15 +72,14 @@ class _LessonScreenState extends State<LessonScreen> {
         app.addMistake(ex.key);
       }
     } else {
-      Sfx.correct();
       app.haptic();
       solved++;
       combo++;
+      combo >= 2 ? Sfx.combo(combo) : Sfx.correct(); // the chime climbs with each answer in a row
       if (combo > maxCombo) maxCombo = combo;
       if (!failed.contains(ex)) correctFirst++;
       app.clearMistake(ex.key);
       comboMsg = combo >= 8 ? '$combo seguidas! Imparável!' : combo >= 5 ? '$combo seguidas! Está a arder!' : combo >= 3 ? '$combo seguidas!' : null;
-      if (comboMsg != null && combo == 5) Sfx.streak();
     }
     setState(() => verdict = v);
   }
