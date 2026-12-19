@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../widgets/chunky.dart';
 import '../widgets/common.dart';
 import 'lesson.dart';
+import 'flashcards.dart';
 import 'listen_type.dart';
 
 const mistakesTitle = 'Mistakes';
@@ -74,6 +75,12 @@ class PracticePage extends StatelessWidget {
             const SizedBox(height: 20),
             _card('🎧', 'Ouvir e Escrever', 'Listening and typing: dictation, spelling, comprehension', C.green, C.greenD,
                 () => Navigator.push(context, slideUp(const ListenTypeScreen()))),
+            FutureBuilder<int>(
+              future: any ? flashcardsDue() : null,
+              builder: (_, snap) => _card('🃏', 'Cartões',
+                  any ? '${snap.data ?? 0} due · swipe or type' : 'Finish a lesson first', C.yellowD, const Color(0xFFA9760A),
+                  any ? () => Navigator.push(context, slideUp(const FlashcardsScreen())).then((_) => app.update(() {})) : null),
+            ),
             _card('🎯', 'Review mistakes', n == 0 ? 'No mistakes to review. Nice!' : '$n items to strengthen', C.red, C.redD,
                 n == 0 || !any ? null : () => _go(context, app.mistakes.take(9).toList(), mistakesTitle)),
             _card('📚', 'Words learned', any ? '${app.wordsLearned} words, tap to hear them' : 'Finish a lesson first', C.green, C.greenD,
