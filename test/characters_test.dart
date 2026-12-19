@@ -28,7 +28,7 @@ Future<void> _save(
 void main() {
   test('sfx WAV headers and lengths', () {
     final all = Sfx.buildAll();
-    expect(all.keys.length, 7);
+    expect(all.keys.length, 16);
     for (final e in all.entries) {
       final b = e.value.buffer.asByteData();
       expect(String.fromCharCodes(e.value.sublist(0, 4)), 'RIFF');
@@ -42,7 +42,7 @@ void main() {
       expect(b.getUint16(34, Endian.little), 16);
       expect(
         e.value.length - 44,
-        inInclusiveRange(2000, 22050 * 2 * 2),
+        inInclusiveRange(2000, 44100 * 2 * 3),
         reason: e.key,
       );
       expect(

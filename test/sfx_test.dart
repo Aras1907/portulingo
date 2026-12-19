@@ -6,7 +6,7 @@ import 'package:portulingo/sfx.dart';
 void main() {
   test('sound effects are valid, soft and click-free', () {
     final all = Sfx.buildAll();
-    expect(all.keys, containsAll(['correct', 'wrong', 'lesson', 'tap', 'match', 'levelUp', 'streak']));
+    expect(all.keys, containsAll(['correct', 'wrong', 'lesson', 'tap', 'match', 'levelUp', 'streak', 'achievement', 'combo0', 'combo7']));
     all.forEach((name, bytes) {
       final b = ByteData.sublistView(bytes);
       expect(String.fromCharCodes(bytes.sublist(0, 4)), 'RIFF', reason: name);
@@ -29,7 +29,8 @@ void main() {
         expect(s(n - 1 - i).abs(), lessThan(0.05), reason: '$name end');
       }
       final secs = n / 44100;
-      expect(secs, inInclusiveRange(0.03, 1.0), reason: name);
+      expect(secs, inInclusiveRange(0.03, 1.5), reason: name);
+      if (name == 'achievement') expect(secs, greaterThan(0.8));
       if (name == 'correct') expect(secs, inInclusiveRange(0.3, 0.5));
     });
   });
