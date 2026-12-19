@@ -80,7 +80,7 @@ class FirebaseBackend implements Backend {
   Future<ApiUser?> restore() async {
     var u = _auth.currentUser;
     // In a browser the saved session loads a moment after start-up, so wait for it.
-    if (u == null && kIsWeb) u = await _auth.authStateChanges().first.timeout(const Duration(seconds: 5), onTimeout: () => null);
+    if (u == null && kIsWeb) u = await _auth.authStateChanges().first.timeout(const Duration(seconds: 2), onTimeout: () => null);
     return u == null ? null : _user(u);
   }
 
