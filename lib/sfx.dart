@@ -49,6 +49,8 @@ class Sfx {
   static void match() => _play('match');
   static void levelUp() => _play('levelUp');
   static void streak() => _play('streak');
+  /// Big reward moment (session done, milestone, achievement unlocked).
+  static void achievement() => _play('levelUp');
 
   // ------------------------------------------------------------ synthesis
 

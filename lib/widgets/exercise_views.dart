@@ -707,6 +707,7 @@ class _SpeakState extends State<_Speak> with SingleTickerProviderStateMixin {
   late final pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
   bool listening = false, ready = false;
   String heard = '';
+  String? miss; // why the last try heard nothing
   _Ctx get c => widget.c;
 
   @override
@@ -732,7 +733,7 @@ class _SpeakState extends State<_Speak> with SingleTickerProviderStateMixin {
   Future<void> mic() async {
     if (!ready || c.locked) return;
     if (listening) {
-      await SpeechInput.stop();
+      await SpeechInput.stop(); // _stopped() runs via onEnd
       return;
     }
     Sfx.tap();
@@ -740,22 +741,31 @@ class _SpeakState extends State<_Speak> with SingleTickerProviderStateMixin {
     setState(() {
       listening = true;
       heard = '';
+      miss = null;
     });
     pulse.repeat(reverse: true);
     await SpeechInput.listen((words, done) {
       if (!mounted) return;
-      setState(() {
-        heard = words;
-        if (done) listening = false;
-      });
-      if (done) pulse.stop();
+      setState(() => heard = words);
       if (words.trim().isNotEmpty) c.onAnswer(words);
-    });
-    // listen() returns right away; also stop the pulse if the recognizer ends silently
-    Timer(const Duration(seconds: 22), () {
-      if (mounted && listening) {
-        setState(() => listening = false);
-        pulse.stop();
+    }, onEnd: _stopped);
+  }
+
+  /// The recognizer finished, gave up or failed: back to "tap to try again", saying why if nothing was heard.
+  void _stopped(String? error) {
+    if (!mounted) return;
+    pulse.stop();
+    setState(() {
+      listening = false;
+      if (heard.trim().isEmpty) {
+        miss = switch (error) {
+          'error_no_match' || 'error_speech_timeout' || null => "I didn't catch that. Tap the mic and speak a little louder.",
+          'error_network' || 'error_network_timeout' || 'error_server' => 'Speech recognition needs the internet. Check your connection.',
+          'error_permission' || 'error_insufficient_permissions' => 'Allow the microphone for Portulingo in your phone settings.',
+          'error_language_not_supported' || 'error_language_unavailable' => 'Install Portuguese for speech recognition in your phone settings.',
+          'error_retry' => 'Tap the mic once more.',
+          _ => 'The microphone is busy. Tap to try again.',
+        };
       }
     });
   }
@@ -799,6 +809,8 @@ class _SpeakState extends State<_Speak> with SingleTickerProviderStateMixin {
           !ready ? 'Checking the microphone…' : listening ? 'Listening… tap to stop' : heard.isEmpty ? 'Tap the mic and say it' : 'Tap the mic to try again',
           style: ts(14, color: C.sub, w: FontWeight.w700),
         ),
+        if (miss != null && !listening)
+          Padding(padding: const EdgeInsets.only(top: 8), child: Text(miss!, textAlign: TextAlign.center, style: ts(14, color: C.red, w: FontWeight.w700))),
         if (heard.isNotEmpty)
           Container(
             width: double.infinity,
