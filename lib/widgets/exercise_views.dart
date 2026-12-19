@@ -34,7 +34,7 @@ class ExerciseView extends StatelessWidget {
   final bool locked, hints;
   final Verdict? verdict;
   final OnAnswer onAnswer;
-  final VoidCallback? onSubmit, onCantSpeak, onSpeakUnavailable;
+  final VoidCallback? onSubmit, onCantSpeak, onSpeakUnavailable, onKnow;
   const ExerciseView({
     super.key,
     required this.ex,
@@ -45,6 +45,7 @@ class ExerciseView extends StatelessWidget {
     this.onSubmit,
     this.onCantSpeak,
     this.onSpeakUnavailable,
+    this.onKnow,
   });
 
   @override
@@ -54,7 +55,7 @@ class ExerciseView extends StatelessWidget {
           padding: EdgeInsets.only(bottom: small ? 8 : 16),
           child: Text(ex.prompt, style: ts(small ? 20 : 24)),
         );
-        final v = _Ctx(ex: ex, locked: locked, verdict: verdict, onAnswer: onAnswer, head: head, hints: hints, charSize: small ? 58 : 84);
+        final v = _Ctx(ex: ex, locked: locked, verdict: verdict, onAnswer: onAnswer, head: head, hints: hints, charSize: small ? 58 : 84, onKnow: onKnow);
         switch (ex.type) {
           case ExType.pick:
           case ExType.listenPick:
@@ -82,7 +83,8 @@ class _Ctx {
   final OnAnswer onAnswer;
   final Widget head;
   final double charSize;
-  const _Ctx({required this.ex, required this.locked, required this.verdict, required this.onAnswer, required this.head, required this.hints, required this.charSize});
+  final VoidCallback? onKnow;
+  const _Ctx({required this.ex, required this.locked, required this.verdict, required this.onAnswer, required this.head, required this.hints, required this.charSize, this.onKnow});
 }
 
 // ---------- characters + hints ----------
@@ -323,7 +325,7 @@ class _PickState extends State<_Pick> with _AutoSpeak {
     final ink = ts(20, color: bubbleInk, w: FontWeight.w800);
     return SingleChildScrollView(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (ex.intro) const _NewWord(),
+        if (ex.intro) _NewWord(onKnow: c.locked ? null : c.onKnow),
         c.head,
         if (ex.type == ExType.listenPick)
           Center(child: Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: SpeakerButton(ex.speak!, big: true)))
@@ -379,15 +381,20 @@ class _PickState extends State<_Pick> with _AutoSpeak {
 }
 
 class _NewWord extends StatelessWidget {
-  const _NewWord();
+  final VoidCallback? onKnow;
+  const _NewWord({this.onKnow});
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(color: const Color(0xFF7B5CE0), borderRadius: BorderRadius.circular(20)),
-          child: Text('NEW WORD', style: ts(12, color: Colors.white).copyWith(letterSpacing: 1)),
-        ),
+        child: Row(children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(color: const Color(0xFF7B5CE0), borderRadius: BorderRadius.circular(20)),
+            child: Text('NEW WORD', style: ts(12, color: Colors.white).copyWith(letterSpacing: 1)),
+          ),
+          const Spacer(),
+          if (onKnow != null) TextButton(onPressed: onKnow, child: Text('I KNOW THIS', style: ts(13, color: C.blue))),
+        ]),
       );
 }
 

@@ -105,6 +105,25 @@ class _LessonScreenState extends State<LessonScreen> {
     });
   }
 
+  /// "I KNOW THIS" on a new-word intro: remember the word and drop its remaining exercises.
+  void knowWord() {
+    final key = ex.key;
+    app.markKnown([key]);
+    Sfx.tap();
+    final tail = [for (final e in queue.sublist(idx)) if (e.key != key || e.type == ExType.match) e];
+    totalEx = max(1, totalEx - (queue.length - idx - tail.length));
+    queue.replaceRange(idx, queue.length, tail);
+    if (idx >= queue.length) {
+      idx = queue.length;
+      _finish();
+      return;
+    }
+    setState(() {
+      answer = null;
+      verdict = null;
+    });
+  }
+
   Future<void> next() async {
     if (verdict == Verdict.wrong && strict && wrongs > maxMistakes) {
       await showModalBottomSheet<void>(
@@ -207,6 +226,7 @@ class _LessonScreenState extends State<LessonScreen> {
                       verdict: verdict,
                       hints: widget.mode != LessonMode.legendary,
                       onSubmit: submit,
+                      onKnow: ex.intro && widget.mode == LessonMode.normal && !checked ? knowWord : null,
                       onCantSpeak: () => dropSpeaking(rest: true),
                       onSpeakUnavailable: () => dropSpeaking(rest: false),
                       onAnswer: (a) => setState(() => answer = a),

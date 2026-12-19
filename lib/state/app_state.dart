@@ -54,6 +54,7 @@ class AppState extends ChangeNotifier {
   int xp = 0, _streak = 0, dailyGoal = 20, gems = 0, freezes = 0;
   String lastActive = '';
   Set<String> completed = {};
+  Set<String> known = {}; // vocab pt keys the user marked "Já sei"
   List<String> mistakes = [];
   Map<String, int> daily = {};
   Set<String> frozen = {}; // days saved by a streak freeze
@@ -120,6 +121,7 @@ class AppState extends ChangeNotifier {
     gems = p.getInt('gems') ?? 0;
     freezes = p.getInt('freezes') ?? 0;
     completed = (p.getStringList('done') ?? []).toSet();
+    known = (p.getStringList('known') ?? []).toSet();
     mistakes = p.getStringList('mistakes') ?? [];
     daily = ints('daily');
     frozen = (p.getStringList('frozen') ?? []).toSet();
@@ -168,6 +170,7 @@ class AppState extends ChangeNotifier {
     p.setInt('gems', gems);
     p.setInt('freezes', freezes);
     p.setStringList('done', completed.toList());
+    p.setStringList('known', known.toList());
     p.setStringList('mistakes', mistakes);
     p.setString('daily', jsonEncode(daily));
     p.setStringList('frozen', frozen.toList());
@@ -382,6 +385,10 @@ class AppState extends ChangeNotifier {
 
   /// "Can't speak now": skip all speaking exercises for 15 minutes.
   void skipSpeaking() => update(() => speakSkipUntil = now.add(const Duration(minutes: 15)).millisecondsSinceEpoch);
+
+  bool isKnown(String pt) => known.contains(pt);
+  void markKnown(Iterable<String> pts) => update(() => known.addAll(pts));
+  void unmarkKnown(Iterable<String> pts) => update(() => known.removeAll(pts));
 
   /// Placement: marks every lesson of the first [n] units complete.
   void placeAhead(int n) {

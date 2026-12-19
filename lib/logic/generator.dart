@@ -15,11 +15,24 @@ List<String> tokens(String s) =>
   return ([for (final l in ls) ...l.vocab], [for (final l in ls) ...l.sentences]);
 }
 
+Set<String> _known() {
+  try {
+    return app.known;
+  } catch (_) {
+    return const {}; // app not initialised (unit tests)
+  }
+}
+
+/// Words the user marked known get no intro and no repeats; a lesson of only known words is a 5-exercise review.
 List<Exercise> generateLesson(Lesson lesson, [Random? rng]) {
   final (pv, ps) = poolUpTo(lesson);
-  final before = pv.where((x) => !lesson.vocab.contains(x)).toList();
-  return generate(
-      newVocab: lesson.vocab, sentences: lesson.sentences, review: before, allVocab: pv, allSentences: ps, rng: rng, badge: true);
+  final k = _known();
+  final fresh = [for (final v in lesson.vocab) if (!k.contains(v.pt)) v];
+  final before = [...pv.where((x) => !lesson.vocab.contains(x)), ...lesson.vocab.where((v) => k.contains(v.pt))];
+  final out = generate(
+      newVocab: fresh, sentences: lesson.sentences, review: before, allVocab: pv, allSentences: ps, rng: rng, badge: true);
+  // prefix of a valid list stays valid
+  return fresh.isEmpty && out.length > 5 ? out.sublist(0, 5) : out;
 }
 
 /// New words are introduced by picks (NEW WORD badge) before any hard format (hear/type/speak), and
