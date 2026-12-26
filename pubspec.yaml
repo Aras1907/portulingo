@@ -39,7 +39,6 @@ dependencies:
   audioplayers: ^6.8.1
   flutter_local_notifications: ^23.2.0
   timezone: ^0.11.2
-  speech_to_text: ^7.5.0
   google_sign_in: ^7.2.0
   firebase_core: ^5.3.0
   firebase_auth: ^7.2.0
@@ -49,8 +48,7 @@ dependencies:
   sherpa_onnx: ^2.0.4
   record: ^7.2.0
   path_provider: ^2.1.7
-  crypto: ^3.0.8
-
+  web: ^1.1.2
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -72,6 +70,11 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # The speech model (tool/fetch-model.sh). Android only: the web app fetches its own copy.
+  assets:
+    - path: assets/whisper/
+      platforms: [android]
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -14,7 +14,7 @@ https://github.com/Aras1907/portulingo
 
 Every release has one signed APK, so Obtainium needs no extra settings. The app also tells you, at most once a week, when a newer release is out.
 
-**"Signature mismatch" / signing key error:** releases from 2.1.0 on all share one signing key, but v2.0.0 and builds installed from Android Studio or `flutter run` used a different one, and Android never updates an app across keys. Reinstall once: sign in to your account in the old app so your progress is saved, uninstall it, install from Obtainium, and sign in again. Every later update then installs in place.
+**Updating from 2.4.0 or older: reinstall once.** 2.5.0 is signed with a new key, and Android never updates an app across keys ("signature mismatch"). In the old app, sign in to an account so your progress is saved (without one it is lost on uninstall). Then uninstall it, install the new release, and sign in again. Every later update installs in place.
 
 > Portulingo is an independent project and is not affiliated with any other language-learning app.
 
@@ -58,9 +58,10 @@ Text-to-speech uses the device's **Portuguese (Portugal)** voice. Install it und
 
 ### Speaking exercises
 
-- **Android:** speech is recognised on the device by [Whisper](https://github.com/openai/whisper) base (int8, MIT) through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). The first tap on the mic downloads the model (about 160 MB) once; after that it works offline and no audio leaves the device.
-- **Web:** uses the browser's speech recognition (Chrome, Edge, Safari). Brave blocks it.
-- After each try you see which words were heard, can tap a missed word to hear it slowly, and on Android can play back your own recording.
+- Speech is recognised on the device by [Whisper](https://github.com/openai/whisper) base (int8, MIT) through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). No audio leaves the device.
+- **Android:** the model is inside the APK, so it works offline from the start.
+- **Web:** the app downloads the model (about 160 MB) from Hugging Face once and keeps it in the browser.
+- After each try you see which words were heard, can tap a missed word to hear it slowly, and can play back your own recording.
 - The score says whether your words were **understood**. It does not grade accent or individual sounds, and Whisper does not tell European from Brazilian Portuguese.
 
 On an Android emulator, start it with `tool/run-emulator.sh`: the microphone is off if the emulator runs with `-no-audio` or without host audio.
@@ -82,6 +83,7 @@ To use your own Firebase project, run `flutterfire configure`, then `firebase de
 
 ```sh
 flutter pub get
+tool/fetch-model.sh   # the speech model, once
 flutter test
 flutter build apk --release
 ```

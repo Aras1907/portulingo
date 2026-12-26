@@ -783,14 +783,11 @@ class _SpeakState extends State<_Speak> with SingleTickerProviderStateMixin {
       } else {
         miss = switch (error) {
           'error_no_match' || 'error_speech_timeout' || null => "I didn't catch that. Tap the mic and speak a little louder.",
-          'error_network' || 'error_network_timeout' || 'error_server' => "This browser couldn't reach its speech service. Brave blocks it: try Chrome or Edge, or check your connection.",
-          'error_download' => "The speech model didn't download. Check your connection and tap again.",
+          'error_download' => "The speech model isn't ready. Check your connection and free space, then tap again.",
           'error_retry_ready' => 'Speech model ready. Tap the mic and say it.',
           'error_silent_mic' => "Your microphone sends only silence. Check that it isn't muted (on an emulator, turn on host audio input).",
           'error_engine' => "Couldn't check that. Tap the mic to try again.",
-          'error_permission' || 'error_insufficient_permissions' => 'Allow the microphone for Portulingo in your settings.',
-          'error_language_not_supported' || 'error_language_unavailable' => 'Install Portuguese for speech recognition in your phone settings.',
-          'error_retry' => 'Tap the mic once more.',
+          'error_permission' => 'Allow the microphone for Portulingo in your settings.',
           _ => 'The microphone is busy. Tap to try again.',
         };
       }

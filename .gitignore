@@ -50,3 +50,6 @@ app.*.map.json
 
 # Flutter web build, deployed to Firebase Hosting (see README)
 /web_public/app/
+
+# downloaded by tool/fetch-model.sh
+/assets/whisper/

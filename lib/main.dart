@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'screens/home.dart';
 import 'screens/onboarding.dart';
 import 'demo.dart';
+import 'logic/speech_input.dart';
 import 'firebase_options.dart';
 import 'sfx.dart';
 import 'state/account.dart';
@@ -42,6 +43,7 @@ Future<void> _boot(SharedPreferences prefs) async {
   ]);
   // not needed for the first screen: sound synthesis and notifications start after it is up
   Sfx.init().catchError((_) {});
+  if (app.speakingEnabled) SpeechInput.prefetch();
   app.onScheduleNeeded = () => Notifier.schedule(
     enabled: app.onboarded && app.reminderOn,
     minutes: app.reminderMinutes,
