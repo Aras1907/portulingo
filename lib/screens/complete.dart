@@ -1,4 +1,3 @@
-import 'dart:async';
 
 import 'package:flutter/material.dart';
 
@@ -36,18 +35,9 @@ class _CompleteScreenState extends State<CompleteScreen> {
   void initState() {
     super.initState();
     Sfx.lessonComplete();
-    // the achievement chime lands on the peak, as the stats finish popping in
-    _peak = Timer(const Duration(milliseconds: 650), Sfx.achievement);
   }
 
-  Timer? _peak;
   bool get _still => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-
-  @override
-  void dispose() {
-    _peak?.cancel();
-    super.dispose();
-  }
 
   LessonResult get r => widget.result;
   late final steps = <Widget Function()>[

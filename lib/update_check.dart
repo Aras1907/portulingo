@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Keep in step with `version:` in pubspec.yaml (test/update_check_test.dart checks it).
-const appVersion = '2.6.0';
+const appVersion = '2.6.1';
 const _latestUrl = 'https://api.github.com/repos/Aras1907/portulingo/releases/latest';
 const _shownKey = 'updateShownAt';
 const nagEvery = Duration(days: 7);

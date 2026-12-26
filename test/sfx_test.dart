@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -5,13 +6,14 @@ import 'package:portulingo/sfx.dart';
 
 void main() {
   test('sound effects are valid, soft and click-free', () {
-    final all = Sfx.buildAll();
-    expect(all.keys, containsAll(['correct', 'wrong', 'lesson', 'tap', 'match', 'levelUp', 'streak', 'achievement', 'combo0', 'combo7']));
-    all.forEach((name, bytes) {
-      final b = ByteData.sublistView(bytes);
+    final files = {for (final f in Directory('assets/sfx').listSync().whereType<File>()) f.uri.pathSegments.last.replaceAll('.wav', ''): f};
+    expect(files.keys.toSet(), Sfx.names.toSet()); // nothing missing, nothing shipped unused
+    final loudest = <String, double>{};
+    files.forEach((name, file) {
+      final bytes = file.readAsBytesSync(), b = ByteData.sublistView(bytes);
       expect(String.fromCharCodes(bytes.sublist(0, 4)), 'RIFF', reason: name);
       expect(String.fromCharCodes(bytes.sublist(8, 12)), 'WAVE', reason: name);
-      expect(b.getUint16(20, Endian.little), 1, reason: name);
+      expect(b.getUint16(22, Endian.little), 1, reason: name);
       expect(b.getUint32(24, Endian.little), 44100, reason: name);
       expect(b.getUint16(34, Endian.little), 16, reason: name);
       final n = b.getUint32(40, Endian.little) ~/ 2;
@@ -21,17 +23,16 @@ void main() {
       for (var i = 0; i < n; i++) {
         if (s(i).abs() > peak) peak = s(i).abs();
       }
-      expect(peak, lessThanOrEqualTo(0.6), reason: name);
-      expect(peak, greaterThan(0.05), reason: name);
-      final k = (0.002 * 44100).round();
-      for (var i = 0; i < k; i++) {
-        expect(s(i).abs(), lessThan(0.05), reason: '$name start');
-        expect(s(n - 1 - i).abs(), lessThan(0.05), reason: '$name end');
+      loudest[name] = peak;
+      expect(peak, inInclusiveRange(0.05, 0.5), reason: name);
+      for (var i = 0; i < 40; i++) {
+        expect(s(i).abs(), lessThan(0.02), reason: '$name start');
+        expect(s(n - 1 - i).abs(), lessThan(0.02), reason: '$name end');
       }
-      final secs = n / 44100;
-      expect(secs, inInclusiveRange(0.03, 1.5), reason: name);
-      if (name == 'achievement') expect(secs, greaterThan(0.8));
-      if (name == 'correct') expect(secs, inInclusiveRange(0.3, 0.5));
+      expect(n / 44100, inInclusiveRange(0.05, 2.5), reason: name);
     });
+    // Taps are the quietest, and a mistake never sounds louder than a right answer.
+    expect(loudest['tap'], lessThan(loudest['wrong']!));
+    expect(loudest['wrong'], lessThan(loudest['correct']!));
   });
 }

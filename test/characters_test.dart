@@ -1,12 +1,10 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portulingo/characters/characters.dart';
-import 'package:portulingo/sfx.dart';
 
 import 'icon_art.dart';
 
@@ -28,33 +26,6 @@ Future<void> _save(
 }
 
 void main() {
-  test('sfx WAV headers and lengths', () {
-    final all = Sfx.buildAll();
-    expect(all.keys.length, 16);
-    for (final e in all.entries) {
-      final b = e.value.buffer.asByteData();
-      expect(String.fromCharCodes(e.value.sublist(0, 4)), 'RIFF');
-      expect(String.fromCharCodes(e.value.sublist(8, 12)), 'WAVE');
-      expect(b.getUint32(4, Endian.little), e.value.length - 8, reason: e.key);
-      expect(
-        b.getUint32(40, Endian.little),
-        e.value.length - 44,
-        reason: e.key,
-      );
-      expect(b.getUint16(34, Endian.little), 16);
-      expect(
-        e.value.length - 44,
-        inInclusiveRange(2000, 44100 * 2 * 3),
-        reason: e.key,
-      );
-      expect(
-        b.getInt16(44, Endian.little).abs(),
-        lessThan(3000),
-        reason: 'no click at start',
-      );
-    }
-  });
-
   test('castFromId', () {
     expect(castFromId('lurdes'), Cast.lurdes);
     expect(castFromId('nope'), Cast.galo);

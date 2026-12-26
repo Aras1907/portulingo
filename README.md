@@ -112,6 +112,10 @@ firebase deploy --only hosting
 
 On the web, daily reminders are hidden (a browser tab can't schedule them) and Google sign-in uses a Firebase popup.
 
+## Sounds
+
+The sound effects are real marimba and hand chimes from the [Versilian Community Sample Library](https://github.com/sgossner/VCSL) (CC0, public domain), arranged by `tool/sounds.py`.
+
 ## Icons
 
 The in-app icons are drawn in code (`lib/widgets/icons.dart`). The launcher, web and store icons come from `test/icon_art.dart`; after a change, run `ICONS=1 flutter test test/characters_test.dart`.

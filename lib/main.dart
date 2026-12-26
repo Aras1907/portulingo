@@ -48,7 +48,7 @@ Future<void> _boot(SharedPreferences prefs) async {
       await account.init(prefs);
     }(),
   ]);
-  // not needed for the first screen: sound synthesis and notifications start after it is up
+  // not needed for the first screen: sounds and notifications start after it is up
   Sfx.init().catchError((_) {});
   if (app.speakingEnabled) SpeechInput.prefetch();
   app.onScheduleNeeded = () => Notifier.schedule(
