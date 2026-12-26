@@ -6,6 +6,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/chunky.dart';
 import '../widgets/common.dart';
+import '../widgets/icons.dart';
 import '../widgets/mascot_slot.dart';
 import 'account.dart';
 import 'achievements.dart';
@@ -16,12 +17,13 @@ import 'shop.dart';
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
 
-  Widget _stat(String e, String v, String l) => Expanded(
+  Widget _stat(Widget e, String v, String l) => Expanded(
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(color: C.card, border: Border.all(color: C.line, width: 2), borderRadius: BorderRadius.circular(16)),
           child: Column(children: [
-            Text(e, style: const TextStyle(fontSize: 24)),
+            e,
+            const SizedBox(height: 4),
             Text(v, style: ts(19)),
             Text(l, style: ts(11, color: C.sub)),
           ]),
@@ -94,7 +96,7 @@ class ProfilePage extends StatelessWidget {
                 width: double.infinity,
                 onTap: () => Navigator.push(context, slideUp(account.signedIn ? const AccountScreen() : const AuthScreen())),
                 child: Row(children: [
-                  Text(account.signedIn ? (account.user!.avatar.isEmpty ? '🙂' : account.user!.avatar) : '☁️', style: const TextStyle(fontSize: 24)),
+                  account.signedIn ? Text(account.user!.avatar.isEmpty ? '🙂' : account.user!.avatar, style: const TextStyle(fontSize: 24)) : const AppIcon(Ic.cloud, size: 28),
                   const SizedBox(width: 12),
                   Expanded(child: Text(account.signedIn ? (account.user!.verified ? 'Account · ${account.user!.email}' : 'Confirm your email · ${account.user!.email}') : 'Create a free account to save your progress', overflow: TextOverflow.ellipsis, style: ts(15, color: C.blue))),
                   Icon(Icons.chevron_right_rounded, color: C.sub),
@@ -103,19 +105,19 @@ class ProfilePage extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             Row(children: [
-              _stat('🔥', '${app.streak}', 'Streak'),
+              _stat(const AppIcon(Ic.flame, size: 28), '${app.streak}', 'Streak'),
               const SizedBox(width: 8),
-              _stat('⚡', '${app.xp}', 'Total XP'),
+              _stat(const AppIcon(Ic.bolt, size: 28), '${app.xp}', 'Total XP'),
               const SizedBox(width: 8),
-              _stat(app.league.emoji, app.league.name, 'League'),
+              app.leaguesOn ? _stat(LeagueBadge(app.leagueTier, app.league.color, size: 28), app.league.name, 'League') : _stat(const AppIcon(Ic.brain, size: 28), '${app.strongWords}', 'Strong words'),
             ]),
             const SizedBox(height: 8),
             Row(children: [
-              _stat('👑', '$unitsDone/${units.length}', 'Units done'),
+              _stat(const AppIcon(Ic.crown, size: 28), '$unitsDone/${units.length}', 'Units done'),
               const SizedBox(width: 8),
-              _stat('📘', '${app.completed.length}/${allLessons.length}', 'Lessons'),
+              _stat(const AppIcon(Ic.book, size: 28), '${app.completed.length}/${allLessons.length}', 'Lessons'),
               const SizedBox(width: 8),
-              _stat('🔤', '${app.wordsLearned}', 'Words'),
+              _stat(const AppIcon(Ic.books, size: 28), '${app.wordsLearned}', 'Words'),
             ]),
             const SizedBox(height: 22),
             Text('XP this week', style: ts(18)),
@@ -155,19 +157,19 @@ class ProfilePage extends StatelessWidget {
                   Container(
                     width: 64, margin: const EdgeInsets.only(right: 10), alignment: Alignment.center,
                     decoration: BoxDecoration(color: C.card, border: Border.all(color: tierFor(a, s[a.metric] ?? 0) > 0 ? C.yellow : C.line, width: 2), borderRadius: BorderRadius.circular(16)),
-                    child: Opacity(opacity: tierFor(a, s[a.metric] ?? 0) > 0 ? 1 : .3, child: Text(a.emoji, style: const TextStyle(fontSize: 32))),
+                    child: Opacity(opacity: tierFor(a, s[a.metric] ?? 0) > 0 ? 1 : .3, child: AppIcon(a.icon, size: 40)),
                   ),
               ]),
             ),
             if (app.monthBadges.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text('🏅 Monthly badges: ${app.monthBadges.join(', ')}', style: ts(13, color: C.sub, w: FontWeight.w700)),
+              Text('Monthly badges: ${app.monthBadges.join(', ')}', style: ts(13, color: C.sub, w: FontWeight.w700)),
             ],
             const SizedBox(height: 18),
             Chunky(
               color: C.blue, edge: C.blueD, width: double.infinity,
               onTap: () => Navigator.push(context, slideUp(const ShopScreen())),
-              child: Text('🛍️  LOJA  ·  💎 ${app.gems}', style: ts(16, color: Colors.white)),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [const IconTile(Ic.bag, size: 30), const SizedBox(width: 10), Text('LOJA · ${app.gems} gems', style: ts(16, color: Colors.white))]),
             ),
           ]);
         },

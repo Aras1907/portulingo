@@ -37,7 +37,7 @@ class StoriesScreen extends StatelessWidget {
         edge: done ? C.greenD : C.line,
         onTap: open ? () => Navigator.push(context, slideUp(StoryPlayer(story: s))) : () => toast(context, 'Finish "$unit" to unlock this story'),
         child: Row(children: [
-          Opacity(opacity: open ? 1 : .4, child: Text(open ? s.emoji : '🔒', style: const TextStyle(fontSize: 38))),
+          Opacity(opacity: open ? 1 : .4, child: open ? Text(s.emoji, style: const TextStyle(fontSize: 38)) : const Icon(Icons.lock_rounded, size: 38)),
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -52,7 +52,7 @@ class StoriesScreen extends StatelessWidget {
                 Text('Finish unit ${s.unlockAfterUnit + 1} to unlock', style: ts(12, color: C.sub)),
             ]),
           ),
-          if (done) Column(children: [const Text('✅', style: TextStyle(fontSize: 22)), Text('+$storyXp XP', style: ts(11, color: C.green))])
+          if (done) Column(children: [const Icon(Icons.check_circle_rounded, color: C.green, size: 26), Text('+$storyXp XP', style: ts(11, color: C.green))])
           else if (open) Text('+$storyXp XP', style: ts(12, color: C.blue)),
         ]),
       ),

@@ -41,6 +41,7 @@ class Exercise {
   final List<(String, String)> pairs; // match: (pt, en)
   final String? gloss; // English translation of [sentence] (speak/chat)
   final List<String> labels; // emoji pick: English caption per option (parallel to [options])
+  final String? word; // the one word this tests, when [key] is a whole sentence
   final bool intro; // first exposure of a new word (shows the NEW WORD badge)
   const Exercise({
     required this.type,
@@ -56,5 +57,9 @@ class Exercise {
     this.gloss,
     this.labels = const [],
     this.intro = false,
+    this.word,
   });
 }
+
+/// Prompt of the exercises typed in English; all other typed answers are Portuguese.
+const typeEnPrompt = 'Write this in English';

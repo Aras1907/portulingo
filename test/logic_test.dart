@@ -21,6 +21,24 @@ void main() {
       expect(checkAnswer("It's late", ['it is late']), Verdict.correct);
       expect(checkAnswer("I can't", ['I cannot']), Verdict.correct);
     });
+    test('a different ending or short word is a grammar mistake, not a typo', () {
+      for (final (said, want) in [
+        ('a casaco é preto', 'o casaco é preto'),
+        ('o gata bebe', 'o gato bebe'),
+        ('eu fala português', 'eu falo português'),
+        ('os gato bebem', 'os gatos bebem'),
+        ('eles fala muito', 'eles falam muito'),
+        ('as gatos', 'as gatas'),
+        ('um mesa', 'uma mesa'),
+        ('quero este livro', 'quero esse livro'),
+      ]) {
+        expect(checkAnswer(said, [want]), Verdict.wrong, reason: '$said / $want');
+      }
+      expect(checkAnswer('o cassaco é preto', ['o casaco é preto']), Verdict.typo);
+      expect(checkAnswer('ogato bebe', ['o gato bebe']), Verdict.typo);
+      expect(checkAnswer('the red cars', ['the red car'], portuguese: false), Verdict.wrong); // car/cars changes the meaning
+      expect(checkAnswer('he eat bread', ['he eats bread'], portuguese: false), Verdict.typo);
+    });
     test('one typo is tolerated for answers longer than 4 chars', () {
       expect(checkAnswer('o gato bebe agua', ['o gato bebe água']), Verdict.accentsOff);
       expect(checkAnswer('o gato bebe aguaa', ['o gato bebe água']), Verdict.typo);

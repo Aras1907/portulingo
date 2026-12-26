@@ -1,15 +1,19 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../characters/characters.dart';
+import '../data/course.dart';
 import '../logic/checker.dart';
+import '../logic/feedback.dart';
 import '../logic/generator.dart';
 import '../logic/speech_input.dart';
 import '../models.dart';
 import '../sfx.dart';
 import '../state/app_state.dart';
+import '../state/srs.dart' show Grade;
 import '../theme.dart';
 import '../widgets/chunky.dart';
 import '../widgets/exercise_views.dart';
+import '../widgets/icons.dart';
 import 'complete.dart';
 import 'practice.dart';
 
@@ -25,7 +29,8 @@ class LessonScreen extends StatefulWidget {
   final String title;
   final LessonMode mode;
   final int unitIndex; // for checkpoint/legendary/jump
-  const LessonScreen({super.key, required this.exercises, required this.lessonId, required this.title, this.mode = LessonMode.normal, this.unitIndex = 0});
+  final bool review; // the daily review of older words
+  const LessonScreen({super.key, required this.exercises, required this.lessonId, required this.title, this.mode = LessonMode.normal, this.unitIndex = 0, this.review = false});
   @override
   State<LessonScreen> createState() => _LessonScreenState();
 }
@@ -34,6 +39,16 @@ class _LessonScreenState extends State<LessonScreen> {
   late final List<Exercise> queue = _filtered();
   late int totalEx = queue.length;
   int maxCombo = 0, wrongs = 0;
+
+  // One chance to fix your own answer before it is shown (self-correction beats being told).
+  final tried = <Exercise>{};
+  String? hint, hintFor;
+  // A missed item returns after a few others, and once it is right, one last time at the end.
+  final missedItems = <Exercise>{}, rechecked = <Exercise>{};
+  int extra = 0;
+  // Every answer feeds the review schedule: the first try per word counts, and so does a later slip.
+  final graded = <String>{}, lapsed = <String>{};
+  int recalled = 0, spoken = 0;
 
   bool get strict => widget.mode == LessonMode.legendary || widget.mode == LessonMode.jump;
 
@@ -58,12 +73,73 @@ class _LessonScreenState extends State<LessonScreen> {
   bool get practice => widget.lessonId == null;
   Exercise get ex => queue[idx];
 
+  /// The course words this exercise tests.
+  Set<String> _targets() {
+    if (ex.intro || const {ExType.match, ExType.speak, ExType.chat}.contains(ex.type)) return const {};
+    if (ex.word != null) return {ex.word!};
+    final here = lessonWords;
+    if (app.srs.containsKey(ex.key) || app.deck.containsKey(ex.key) || here.contains(ex.key)) return {ex.key};
+    final sentence = ' ${normalize(ex.key)} ';
+    return {for (final w in {...app.srs.keys, ...here}) if (sentence.contains(_core(w))) w};
+  }
+
+  late final Set<String> lessonWords = {
+    if (lessonIndex[widget.lessonId] case final i?)
+      for (final v in allLessons[i].vocab) v.pt,
+  };
+  static final _cores = <String, String>{};
+  static String _core(String pt) => _cores[pt] ??= ' ${normalize(coreWord(pt))} ';
+
+  bool get _portuguese => ex.prompt != typeEnPrompt && !(ex.type == ExType.bank && ex.speak != null);
+
+  void _grade(Verdict v, String answer) {
+    var words = _targets();
+    if (v == Verdict.wrong) {
+      if (ex.word == null && !words.contains(ex.key)) {
+        // A whole sentence: only the words that are missing from the answer were forgotten.
+        if (!_portuguese) return;
+        final said = ' ${normalize(answer)} ';
+        words = {for (final w in words) if (!said.contains(_core(w))) w};
+      }
+      for (final w in words) {
+        if (lapsed.add(w)) app.gradeWord(w, Grade.again);
+        graded.add(w);
+      }
+      return;
+    }
+    final clean = v == Verdict.correct && !failed.contains(ex);
+    for (final w in words) {
+      if (!graded.add(w)) continue;
+      app.gradeWord(w, clean ? Grade.good : Grade.hard);
+      recalled++;
+    }
+  }
+
+  static const _fixable = {ExType.type, ExType.listenType, ExType.bank, ExType.tapHear};
+
+  /// Shows the answer after a first wrong try.
+  void giveUp() {
+    answer ??= hintFor;
+    check(reveal: true);
+  }
+
   static const praise = ['Excelente!', 'Muito bem!', 'Ótimo!', 'Perfeito!', 'Fixe!'];
 
-  void check() {
-    if (answer == null || checked) return;
-    FocusManager.instance.primaryFocus?.unfocus();
+  void check({bool reveal = false}) {
+    if (answer == null || checked || (!reveal && answer == hintFor)) return;
     final v = judge(ex, answer!);
+    if (v == Verdict.wrong && !strict && !reveal && _fixable.contains(ex.type) && tried.add(ex)) {
+      Sfx.wrong();
+      app.haptic();
+      failed.add(ex);
+      combo = 0;
+      return setState(() {
+        hintFor = answer;
+        hint = errorHint(answer!, ex.answers, portuguese: _portuguese) ?? 'Not quite. Take another look and try once more.';
+      });
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    _grade(v, answer!);
     final speaking = ex.type == ExType.speak;
     if (v == Verdict.wrong) {
       Sfx.wrong();
@@ -74,7 +150,9 @@ class _LessonScreenState extends State<LessonScreen> {
       if (!speaking) {
         // a missed speaking exercise is never punished
         failed.add(ex);
-        queue.add(ex);
+        missedItems.add(ex);
+        rechecked.remove(ex);
+        queue.insert(min(idx + 4, queue.length), ex);
         app.addMistake(ex.key);
       }
     } else {
@@ -84,10 +162,18 @@ class _LessonScreenState extends State<LessonScreen> {
       combo >= 2 ? Sfx.combo(combo) : Sfx.correct(); // the chime climbs with each answer in a row
       if (combo > maxCombo) maxCombo = combo;
       if (!failed.contains(ex)) correctFirst++;
+      if (speaking) spoken++;
+      if (!strict && missedItems.contains(ex) && queue.length - idx > 3 && rechecked.add(ex)) {
+        queue.add(ex);
+        extra++;
+      }
       app.clearMistake(ex.key);
       comboMsg = combo >= 8 ? '$combo seguidas! Imparável!' : combo >= 5 ? '$combo seguidas! Está a arder!' : combo >= 3 ? '$combo seguidas!' : null;
     }
-    setState(() => verdict = v);
+    setState(() {
+      verdict = v;
+      hint = null;
+    });
   }
 
   /// Check, or continue once checked (Enter key).
@@ -105,7 +191,7 @@ class _LessonScreenState extends State<LessonScreen> {
       return;
     }
     setState(() {
-      answer = null;
+      answer = hint = hintFor = null;
       verdict = null;
     });
   }
@@ -124,7 +210,7 @@ class _LessonScreenState extends State<LessonScreen> {
       return;
     }
     setState(() {
-      answer = null;
+      answer = hint = hintFor = null;
       verdict = null;
     });
   }
@@ -142,14 +228,15 @@ class _LessonScreenState extends State<LessonScreen> {
     if (idx + 1 >= queue.length) return _finish();
     setState(() {
       idx++;
-      answer = null;
+      answer = hint = hintFor = null;
       verdict = null;
     });
   }
 
   void _finish() {
     final secs = DateTime.now().difference(start).inSeconds;
-    final res = app.finish(widget.lessonId, correctFirst, totalEx, secs, maxCombo: maxCombo, mistakesSession: widget.title == mistakesTitle);
+    final res = app.finish(widget.lessonId, correctFirst, totalEx, secs, 
+        maxCombo: maxCombo, mistakesSession: widget.title == mistakesTitle, review: widget.review, recalled: recalled, spoken: spoken, missed: lapsed);
     final u = widget.unitIndex;
     String? headline;
     switch (widget.mode) {
@@ -163,6 +250,7 @@ class _LessonScreenState extends State<LessonScreen> {
         app.placeAhead(u);
         headline = 'Salto conseguido!';
       case LessonMode.normal:
+        if (widget.review) headline = 'Revisão completa!';
     }
     Navigator.pushReplacement(context, slideUp(CompleteScreen(result: res, headline: headline, legendary: widget.mode == LessonMode.legendary)));
   }
@@ -184,7 +272,7 @@ class _LessonScreenState extends State<LessonScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final progress = (solved / totalEx).clamp(0.0, 1.0);
+    final progress = (solved / (totalEx + extra)).clamp(0.0, 1.0);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -200,7 +288,7 @@ class _LessonScreenState extends State<LessonScreen> {
                 IconButton(onPressed: quit, icon: Icon(Icons.close_rounded, size: 30, color: C.sub)),
                 Expanded(child: _Bar(progress: progress, color: widget.mode == LessonMode.legendary ? const Color(0xFF8E4DDB) : C.green)),
                 const SizedBox(width: 12),
-                if (strict) Text('🎯 ${max(0, maxMistakes - wrongs)}', style: ts(18, color: C.red)),
+                if (strict) ...[const AppIcon(Ic.target, size: 22), const SizedBox(width: 4), Text('${max(0, maxMistakes - wrongs)}', style: ts(18, color: C.red))],
               ]),
             ),
             SizedBox(
@@ -209,7 +297,7 @@ class _LessonScreenState extends State<LessonScreen> {
                 duration: const Duration(milliseconds: 250),
                 transitionBuilder: (c, a) => ScaleTransition(scale: a, child: FadeTransition(opacity: a, child: c)),
                 child: combo >= 2
-                    ? Text('🔥 $combo in a row', key: ValueKey(combo), style: ts(15, color: C.yellowD))
+                    ? Row(key: ValueKey(combo), mainAxisSize: MainAxisSize.min, children: [const AppIcon(Ic.flame, size: 18), const SizedBox(width: 4), Text('$combo in a row', style: ts(15, color: C.yellowD))])
                     : const SizedBox.shrink(key: ValueKey(0)),
               ),
             ),
@@ -245,7 +333,10 @@ class _LessonScreenState extends State<LessonScreen> {
               ex: ex,
               comboMsg: comboMsg,
               praise: praise[(solved + idx) % praise.length],
-              canCheck: answer != null,
+              canCheck: answer != null && answer != hintFor,
+              hint: hint,
+              why: verdict == Verdict.wrong && answer != null ? errorHint(answer!, ex.answers, portuguese: _portuguese) : null,
+              onGiveUp: giveUp,
               onCheck: check,
               onNext: next,
               input: answer,
@@ -267,7 +358,14 @@ class _Bar extends StatefulWidget {
 }
 
 class _BarState extends State<_Bar> with SingleTickerProviderStateMixin {
-  late final AnimationController shine = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800))..repeat();
+  late final AnimationController shine = AnimationController(vsync: this, duration: const Duration(milliseconds: 900), value: 1);
+
+  // The shine runs once when the bar grows; a loop would redraw the screen all lesson long.
+  @override
+  void didUpdateWidget(_Bar old) {
+    super.didUpdateWidget(old);
+    if (widget.progress > old.progress) shine.forward(from: 0);
+  }
 
   @override
   void dispose() {
@@ -296,7 +394,7 @@ class _BarState extends State<_Bar> with SingleTickerProviderStateMixin {
                   AnimatedBuilder(
                     animation: shine,
                     builder: (_, _) => Align(
-                      alignment: Alignment(-1.6 + 3.2 * shine.value, 0),
+                      alignment: Alignment(-2.1 + 4.2 * shine.value, 0),
                       child: FractionallySizedBox(
                         widthFactor: .35,
                         child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x00FFFFFF), Color(0x55FFFFFF), Color(0x00FFFFFF)]))),
@@ -314,18 +412,18 @@ class _BarState extends State<_Bar> with SingleTickerProviderStateMixin {
 class _Bottom extends StatelessWidget {
   final Verdict? verdict;
   final Exercise ex;
-  final String? comboMsg, input;
+  final String? comboMsg, input, hint, why;
   final String praise;
   final bool canCheck;
-  final VoidCallback onCheck, onNext;
-  const _Bottom({required this.verdict, required this.ex, required this.comboMsg, required this.praise, required this.canCheck, required this.onCheck, required this.onNext, required this.input});
+  final VoidCallback onCheck, onNext, onGiveUp;
+  const _Bottom({required this.verdict, required this.ex, required this.comboMsg, required this.praise, required this.canCheck, required this.onCheck, required this.onNext, required this.onGiveUp, required this.input, this.hint, this.why});
 
   @override
   Widget build(BuildContext context) {
     final v = verdict;
     final bad = v == Verdict.wrong;
     if (v == null && ex.type == ExType.match) return const SizedBox(height: 16); // matches complete themselves
-    final bg = v == null ? C.bg : (bad ? C.redL : C.greenL);
+    final bg = v == null ? (hint == null ? C.bg : C.yellowL) : (bad ? C.redL : C.greenL);
     final fg = bad ? C.red : C.greenD;
     final pad = MediaQuery.of(context).padding.bottom;
     return AnimatedContainer(
@@ -338,7 +436,23 @@ class _Bottom extends StatelessWidget {
         curve: Curves.easeOutCubic,
         alignment: Alignment.bottomCenter,
         child: v == null
-            ? BigButton('CHECK', onTap: canCheck ? onCheck : null)
+            ? Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                if (hint != null) ...[
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const AppIcon(Ic.bulb, size: 34),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('Quase! Try once more', style: ts(20)),
+                        Text(hint!, style: ts(15, w: FontWeight.w700)),
+                      ]),
+                    ),
+                  ]),
+                  const SizedBox(height: 12),
+                ],
+                BigButton('CHECK', onTap: canCheck ? onCheck : null),
+                if (hint != null) Center(child: TextButton(onPressed: onGiveUp, child: Text('SHOW ANSWER', style: ts(14, color: C.sub)))),
+              ])
             : TweenAnimationBuilder<double>(
                 key: ValueKey(v),
                 tween: Tween(begin: 30, end: 0),
@@ -353,6 +467,8 @@ class _Bottom extends StatelessWidget {
                     CharacterView(Cast.galo, mood: bad ? Mood.sad : Mood.happy, size: 56),
                   ]),
                   if (bad) Padding(padding: const EdgeInsets.only(top: 6, left: 44), child: Text(ex.display, style: ts(17, color: C.red, w: FontWeight.w800))),
+                  if (bad && why != null && ex.type != ExType.speak)
+                    Padding(padding: const EdgeInsets.only(top: 4, left: 44), child: Text(why!, style: ts(14, w: FontWeight.w700))),
                   if (v == Verdict.accentsOff)
                     Padding(
                       padding: const EdgeInsets.only(top: 6, left: 44),
@@ -364,7 +480,7 @@ class _Bottom extends StatelessWidget {
                       child: Text('You have a typo: ${ex.display}', style: ts(15, color: C.greenD, w: FontWeight.w700)),
                     ),
                   if (!bad && comboMsg != null)
-                    Padding(padding: const EdgeInsets.only(top: 6, left: 44), child: Text('🔥 $comboMsg', style: ts(15, color: C.yellowD))),
+                    Padding(padding: const EdgeInsets.only(top: 6, left: 44), child: Text(comboMsg!, style: ts(15, color: C.yellowD))),
                   const SizedBox(height: 14),
                   BigButton('CONTINUE', onTap: onNext, color: bad ? C.red : C.green, edge: bad ? C.redD : C.greenD),
                 ]),

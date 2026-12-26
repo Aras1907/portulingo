@@ -318,3 +318,6 @@ final List<(String, int, int)> cefrSections = [
 String cefrOf(int unitIndex) => cefrSections.firstWhere((s) => unitIndex >= s.$2 && unitIndex < s.$3, orElse: () => cefrSections.last).$1;
 
 final List<Lesson> allLessons = [for (final u in units) ...u.lessons];
+
+/// Position of each lesson in [allLessons], by id.
+final Map<String, int> lessonIndex = {for (var i = 0; i < allLessons.length; i++) allLessons[i].id: i};

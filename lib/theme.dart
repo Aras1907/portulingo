@@ -22,8 +22,15 @@ class C {
   static Color get yellowL => dark ? const Color(0xFF45391A) : const Color(0xFFFFEFC2);
 }
 
+final _themes = <bool, ThemeData>{};
+
+/// Cached: working out the colour scheme is slow, and the app root asks for it after every change.
 ThemeData buildTheme(bool dark) {
   C.dark = dark;
+  return _themes[dark] ??= _theme(dark);
+}
+
+ThemeData _theme(bool dark) {
   final base = ThemeData(
     useMaterial3: true,
     brightness: dark ? Brightness.dark : Brightness.light,

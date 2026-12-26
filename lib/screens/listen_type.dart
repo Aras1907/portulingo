@@ -4,14 +4,15 @@ import '../logic/generator.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/chunky.dart';
+import '../widgets/icons.dart';
 import 'lesson.dart';
 
 const _modes = [
-  (LTMode.dictation, '✍️', 'Ditado', 'Hear a full sentence and type it in Portuguese.', '~5 min', C.blue, C.blueD),
-  (LTMode.spelling, '🔡', 'Palavras ditadas', 'Hear a word and spell it. Accents matter!', '~4 min', C.green, C.greenD),
-  (LTMode.comprehension, '👂', 'Compreensão', 'Hear a sentence and tap or build its meaning.', '~4 min', C.yellowD, Color(0xFFA9760A)),
-  (LTMode.writing, '⌨️', 'Tradução escrita', 'Type translations, English to Portuguese and back.', '~5 min', C.red, C.redD),
-  (LTMode.mixed, '🔀', 'Mistura', 'A bit of everything: hearing and typing.', '~6 min', C.blueD, Color(0xFF0F3C7A)),
+  (LTMode.dictation, Ic.headphones, 'Ditado', 'Hear a full sentence and type it in Portuguese.', '~5 min', C.blue, C.blueD),
+  (LTMode.spelling, Ic.sound, 'Palavras ditadas', 'Hear a word and spell it. Accents matter!', '~4 min', C.green, C.greenD),
+  (LTMode.comprehension, Ic.bulb, 'Compreensão', 'Hear a sentence and tap or build its meaning.', '~4 min', C.yellowD, Color(0xFFA9760A)),
+  (LTMode.writing, Ic.book, 'Tradução escrita', 'Type translations, English to Portuguese and back.', '~5 min', C.red, C.redD),
+  (LTMode.mixed, Ic.shuffle, 'Mistura', 'A bit of everything: hearing and typing.', '~6 min', C.blueD, Color(0xFF0F3C7A)),
 ];
 
 /// CEFR level of the first unit the learner has not fully completed.
@@ -59,7 +60,7 @@ class _ListenTypeScreenState extends State<ListenTypeScreen> {
                     : () => Navigator.push(context,
                         slideUp(LessonScreen(exercises: generateListenTypeSession(m.$1, level), lessonId: null, title: m.$3))),
                 child: Row(children: [
-                  Text(m.$2, style: const TextStyle(fontSize: 36)),
+                  IconTile(m.$2, size: 50),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

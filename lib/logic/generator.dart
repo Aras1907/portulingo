@@ -30,9 +30,20 @@ List<Exercise> generateLesson(Lesson lesson, [Random? rng]) {
   final fresh = [for (final v in lesson.vocab) if (!k.contains(v.pt)) v];
   final before = [...pv.where((x) => !lesson.vocab.contains(x)), ...lesson.vocab.where((v) => k.contains(v.pt))];
   final out = generate(
-      newVocab: fresh, sentences: lesson.sentences, review: before, allVocab: pv, allSentences: ps, rng: rng, badge: true);
+      newVocab: fresh, sentences: lesson.sentences, review: _dueFirst(before, rng ?? Random()), allVocab: pv, allSentences: ps, rng: rng, badge: true, ordered: true);
   // prefix of a valid list stays valid
   return fresh.isEmpty && out.length > 5 ? out.sublist(0, 5) : out;
+}
+
+/// Shuffled, but the words closest to being forgotten lead, so a new lesson also refreshes them.
+List<Vocab> _dueFirst(List<Vocab> words, Random r) {
+  final l = [...words]..shuffle(r);
+  try {
+    final due = app.reviewWords(size: 8).toSet();
+    return [...l.where((v) => due.contains(v.pt)), ...l.where((v) => !due.contains(v.pt))];
+  } catch (_) {
+    return l; // app not initialised (unit tests)
+  }
 }
 
 /// New words are introduced by picks (NEW WORD badge) before any hard format (hear/type/speak), and
@@ -45,10 +56,12 @@ List<Exercise> generate({
   required List<Sentence> allSentences,
   Random? rng,
   bool badge = false,
+  bool ordered = false, // keep the order of [review]
 }) {
   final r = rng ?? Random();
   final nv = [...newVocab];
-  final rv = [...review]..shuffle(r);
+  final rv = [...review];
+  if (!ordered) rv.shuffle(r);
   final sn = [...sentences];
   Sentence sent(int i) => sn[i % sn.length];
 
@@ -71,6 +84,7 @@ List<Exercise> generate({
   }
   if (rv.isNotEmpty) hard.insert(0, _listenPick(rv.first, allVocab, r));
   if (rv.length > 1) med.add(_pick(rv[1], allVocab, r));
+  if (rv.length > 7) hard.add(_recallWord(rv[2], allVocab)); // one older word from memory
 
   final out = <Exercise>[];
   var m = 0;
@@ -266,9 +280,10 @@ Exercise _type(Sentence s) => Exercise(
     answers: s.pt,
     display: s.pt.first);
 
-Exercise _blank(Sentence s, List<Sentence> pool, Random r) {
+Exercise _blank(Sentence s, List<Sentence> pool, Random r, {String? word}) {
   final raw = s.pt.first.split(RegExp(r'\s+'));
-  var idx = raw.indexWhere((w) => w.replaceAll(_edge, '').length >= 3);
+  var idx = word == null ? -1 : raw.indexWhere((w) => normalize(w) == normalize(word));
+  if (idx < 0) idx = raw.indexWhere((w) => w.replaceAll(_edge, '').length >= 3);
   if (idx < 0) idx = 0;
   final w = raw[idx];
   final core = w.replaceAll(_edge, '');
@@ -285,6 +300,7 @@ Exercise _blank(Sentence s, List<Sentence> pool, Random r) {
       prompt: 'Fill in the missing word',
       key: s.pt.first,
       sentence: shown.join(' '),
+      gloss: s.en.first,
       speak: s.pt.first,
       options: ([core.toLowerCase(), ...(d.toList()..shuffle(r)).take(3)]..shuffle(r)),
       answers: [core],
@@ -462,12 +478,50 @@ List<Exercise> speakingFrom(List<Sentence> s, [Random? rng]) {
   return [for (var i = 0; i < 8 && l.isNotEmpty; i++) _speak(l[i % l.length])];
 }
 
+// ---------- daily review ----------
+
+/// English to Portuguese from memory. Other course words with the same meaning are accepted too.
+Exercise _recallWord(Vocab v, List<Vocab> pool) {
+  final en = normalize(_en(v));
+  return Exercise(
+      type: ExType.type,
+      prompt: 'Write this in Portuguese',
+      key: v.pt,
+      sentence: v.emoji == null ? _en(v) : '${v.emoji} ${_en(v)}',
+      answers: {v.pt, coreWord(v.pt), for (final x in pool) if (normalize(_en(x)) == en) x.pt}.toList(),
+      display: v.pt);
+}
+
+/// One exercise per word, mixed across topics. The stronger the memory, the harder the recall:
+/// recognise it, then hear or place it, then produce it from English.
+List<Exercise> generateReview(List<Vocab> words, List<Vocab> pool, List<Sentence> sentences,
+    {required double Function(Vocab) stability, bool listening = true, Random? rng}) {
+  final r = rng ?? Random();
+  final said = [for (final s in sentences) ' ${normalize(s.pt.first)} '];
+  final out = <Exercise>[];
+  for (final v in [...words]..shuffle(r)) {
+    final days = stability(v), core = coreWord(v.pt);
+    final find = ' ${normalize(core)} ';
+    final uses = core.contains(RegExp(r'[ -]')) ? const <Sentence>[] : [for (var i = 0; i < said.length; i++) if (said[i].contains(find)) sentences[i]];
+    Exercise inSentence() => _blank(uses[r.nextInt(uses.length)], sentences, r, word: core);
+    out.add(switch (days) {
+      < 1.5 => r.nextBool() || !listening ? _pick(v, pool, r) : _listenPick(v, pool, r),
+      < 10 => uses.isNotEmpty && r.nextBool() ? _tagged(inSentence(), v.pt) : listening && r.nextBool() ? _spell(v) : _recallWord(v, pool),
+      _ => _recallWord(v, pool),
+    });
+  }
+  return _spread(out);
+}
+
+/// The same exercise, counted for one word instead of the whole sentence.
+Exercise _tagged(Exercise e, String word) => Exercise(
+    type: e.type, prompt: e.prompt, key: e.key, sentence: e.sentence, gloss: e.gloss, speak: e.speak, options: e.options, answers: e.answers, display: e.display, word: word);
+
 // ---------- Ouvir e Escrever (listening & typing section) ----------
 
 enum LTMode { dictation, spelling, comprehension, writing, mixed }
 
 /// Prompt of typing exercises whose answer is English (no accent keys, English hint).
-const typeEnPrompt = 'Write this in English';
 
 Exercise _typeEn(Sentence s) => Exercise(
     type: ExType.type, prompt: typeEnPrompt, key: s.pt.first, sentence: s.pt.first, answers: s.en, display: s.en.first);

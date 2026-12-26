@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../data/course.dart';
 import '../logic/checker.dart';
 import '../models.dart';
 import '../sfx.dart';
@@ -12,21 +11,11 @@ import '../state/srs.dart';
 import '../theme.dart';
 import '../tts.dart';
 import '../widgets/chunky.dart';
+import '../widgets/icons.dart';
 import '../widgets/exercise_views.dart' show SpeakerButton, accentKeys;
 import 'complete.dart';
 
 enum CardMode { swipe, type }
-
-/// Every word from completed lessons, once each, keyed by `pt`.
-Map<String, Vocab> flashcardDeck() => {
-  for (final l in allLessons)
-    if (app.isDone(l.id))
-      for (final v in l.vocab) v.pt: v,
-};
-
-/// Words due for review right now (for the Practice card).
-/// Cards ready now: due ones plus today's new ones (what the next session would show).
-Future<int> flashcardsDue() async => srsPick(flashcardDeck().keys.toList(), await srsLoad(), DateTime.now()).length;
 
 class FlashcardsScreen extends StatefulWidget {
   const FlashcardsScreen({super.key});
@@ -35,22 +24,14 @@ class FlashcardsScreen extends StatefulWidget {
 }
 
 class _FlashcardsScreenState extends State<FlashcardsScreen> {
-  Map<String, SrsCard>? sched;
-
-  @override
-  void initState() {
-    super.initState();
-    srsLoad().then((s) => mounted ? setState(() => sched = s) : null);
-  }
-
-  void _start(CardMode m, Map<String, Vocab> deck, Map<String, SrsCard> s) {
+  void _start(CardMode m, Map<String, Vocab> deck) {
     Sfx.tap();
-    final keys = srsPick(deck.keys.toList(), s, DateTime.now())..shuffle();
+    final keys = app.reviewWords()..shuffle();
     if (keys.isEmpty) return;
-    Navigator.pushReplacement(context, slideUp(_Session(mode: m, deck: deck, sched: s, keys: keys)));
+    Navigator.pushReplacement(context, slideUp(_Session(mode: m, deck: deck, keys: keys)));
   }
 
-  Widget _mode(String emoji, String title, String sub, Color c, Color d, VoidCallback? onTap) => Padding(
+  Widget _mode(Ic icon, String title, String sub, Color c, Color d, VoidCallback? onTap) => Padding(
     padding: const EdgeInsets.only(bottom: 14),
     child: Chunky(
       color: onTap == null ? C.locked : c,
@@ -60,7 +41,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
       onTap: onTap,
       child: Row(
         children: [
-          Text(emoji, style: const TextStyle(fontSize: 36)),
+          IconTile(icon, size: 50, dim: onTap == null),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -81,10 +62,8 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final deck = flashcardDeck(), s = sched;
-    final ready = s != null && deck.isNotEmpty;
-    final picked = ready ? srsPick(deck.keys.toList(), s, DateTime.now()) : <String>[];
-    final due = ready ? srsDueCount(deck.keys, s, DateTime.now()) : 0;
+    final deck = app.deck, picked = app.reviewWords();
+    final ready = deck.isNotEmpty, due = picked.where(app.srs.containsKey).length;
     final ok = picked.isNotEmpty;
     return Scaffold(
       backgroundColor: C.bg,
@@ -109,14 +88,14 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
               ),
               const SizedBox(height: 14),
               _mode(
-                '👆',
+                Ic.cards,
                 'Deslizar',
                 'Flip the card, swipe right if you knew it',
                 C.green,
                 C.greenD,
-                ok && s != null ? () => _start(CardMode.swipe, deck, s) : null,
+                ok ? () => _start(CardMode.swipe, deck) : null,
               ),
-              _mode('⌨️', 'Escrever', 'Advanced: type the answer from memory', C.blue, C.blueD, ok && s != null ? () => _start(CardMode.type, deck, s) : null),
+              _mode(Ic.brain, 'Escrever', 'Advanced: type the answer from memory', C.blue, C.blueD, ok ? () => _start(CardMode.type, deck) : null),
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(color: C.yellowL, borderRadius: BorderRadius.circular(16)),
@@ -137,16 +116,14 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
 class _Session extends StatefulWidget {
   final CardMode mode;
   final Map<String, Vocab> deck;
-  final Map<String, SrsCard> sched;
   final List<String> keys;
-  const _Session({required this.mode, required this.deck, required this.sched, required this.keys});
+  const _Session({required this.mode, required this.deck, required this.keys});
   @override
   State<_Session> createState() => _SessionState();
 }
 
 class _SessionState extends State<_Session> with SingleTickerProviderStateMixin {
   late final q = SrsQueue(widget.keys);
-  late final sched = {...widget.sched};
   late final ctl = AnimationController(vsync: this, duration: const Duration(milliseconds: 240));
   final start = DateTime.now(), rng = Random();
   final input = TextEditingController(), focus = FocusNode();
@@ -172,7 +149,7 @@ class _SessionState extends State<_Session> with SingleTickerProviderStateMixin 
     super.dispose();
   }
 
-  void _pickDirection() => enToPt = (sched[q.current]?.box ?? 0) < 2 || rng.nextInt(3) != 0;
+  void _pickDirection() => enToPt = (app.srs[q.current]?.stability ?? 0) < 3 || rng.nextInt(3) != 0;
 
   void _fling(bool right, double w) {
     if (busy) return;
@@ -194,8 +171,8 @@ class _SessionState extends State<_Session> with SingleTickerProviderStateMixin 
     if (k == null) return;
     final first = q.answer(right);
     if (first) {
-      sched[k] = srsGrade(sched[k], right, DateTime.now());
-      srsSave(sched);
+      // A flipped card is your own judgement; a typed answer also shows small slips.
+      app.gradeWord(k, !right ? Grade.again : verdict == Verdict.accentsOff || verdict == Verdict.typo ? Grade.hard : Grade.good);
       if (right) firstRight++;
     }
     combo = right ? combo + 1 : 0;
@@ -215,14 +192,14 @@ class _SessionState extends State<_Session> with SingleTickerProviderStateMixin 
   }
 
   void _finish() {
-    final res = app.finish(null, firstRight, q.total, DateTime.now().difference(start).inSeconds, maxCombo: maxCombo);
+    final res = app.finish(null, firstRight, q.total, DateTime.now().difference(start).inSeconds, maxCombo: maxCombo, review: true, recalled: firstRight);
     Navigator.pushReplacement(context, slideUp(CompleteScreen(result: res, headline: 'Cartões completos!')));
   }
 
   void _check() {
     final v = card;
     if (v == null || verdict != null || input.text.trim().isEmpty) return;
-    final r = checkAnswer(input.text, enToPt ? [v.pt] : v.en);
+    final r = checkAnswer(input.text, enToPt ? [v.pt] : v.en, portuguese: enToPt);
     setState(() => verdict = r);
     r == Verdict.wrong ? Sfx.wrong() : Sfx.correct();
     Speech.speak(v.pt);
@@ -515,7 +492,7 @@ class _SessionState extends State<_Session> with SingleTickerProviderStateMixin 
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Center(
-              child: Text(combo >= 2 ? '🔥 x$combo' : '', style: ts(18, color: C.yellowD)),
+              child: Text(combo >= 2 ? 'x$combo' : '', style: ts(18, color: C.yellowD)),
             ),
           ),
         ],

@@ -1,22 +1,22 @@
 import 'package:flutter/material.dart';
 
 class LeagueDef {
-  final String name, emoji;
+  final String name;
   final Color color;
-  const LeagueDef(this.name, this.emoji, this.color);
+  const LeagueDef(this.name, this.color);
 }
 
 const leagueDefs = [
-  LeagueDef('Azulejo', '🔷', Color(0xFF3B82C4)),
-  LeagueDef('Cortiça', '🟤', Color(0xFFB07A4B)),
-  LeagueDef('Sardinha', '🐟', Color(0xFF5E8FA8)),
-  LeagueDef('Andorinha', '🕊️', Color(0xFF4FA3A5)),
-  LeagueDef('Cerâmica', '🏺', Color(0xFFD9703A)),
-  LeagueDef('Filigrana', '🪢', Color(0xFFB8943B)),
-  LeagueDef('Prata', '🥈', Color(0xFF8E9AAF)),
-  LeagueDef('Ouro', '🥇', Color(0xFFE0A800)),
-  LeagueDef('Diamante', '💎', Color(0xFF2DB7E8)),
-  LeagueDef('Lenda', '👑', Color(0xFF8E4FD6)),
+  LeagueDef('Azulejo', Color(0xFF3B82C4)),
+  LeagueDef('Cortiça', Color(0xFFB07A4B)),
+  LeagueDef('Sardinha', Color(0xFF5E8FA8)),
+  LeagueDef('Andorinha', Color(0xFF4FA3A5)),
+  LeagueDef('Cerâmica', Color(0xFFD9703A)),
+  LeagueDef('Filigrana', Color(0xFFB8943B)),
+  LeagueDef('Prata', Color(0xFF8E9AAF)),
+  LeagueDef('Ouro', Color(0xFFE0A800)),
+  LeagueDef('Diamante', Color(0xFF2DB7E8)),
+  LeagueDef('Lenda', Color(0xFF8E4FD6)),
 ];
 
 /// One row of the weekly leaderboard. Emails are never part of it.

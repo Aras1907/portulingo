@@ -11,6 +11,18 @@ class Speech {
   /// The text being spoken, so its button can light up.
   static final current = ValueNotifier<String?>(null);
 
+  /// Installed voices for European Portuguese. Hearing several speakers trains the ear better than one.
+  static final _voices = <MapEntry<String, String>>[];
+  static int get voices => _voices.length;
+  static bool varied = true;
+  static int _voice = 0;
+  static String? _last;
+
+  static Future<void> _useVoice(int i) async {
+    _voice = i;
+    await _tts.setVoice({'name': _voices[i].key, 'locale': _voices[i].value});
+  }
+
   static Future<void> _setup() async {
     try {
       _tts.setStartHandler(() => speaking.value = true);
@@ -21,13 +33,14 @@ class Speech {
       await _tts.setLanguage('pt-PT');
       final voices = await _tts.getVoices;
       if (voices is List) {
-        for (final v in voices) {
-          final loc = (v is Map ? '${v['locale']}' : '').replaceAll('_', '-').toLowerCase();
-          if (loc == 'pt-pt') {
-            await _tts.setVoice({'name': '${v['name']}', 'locale': '${v['locale']}'});
-            break;
-          }
-        }
+        final pt = [
+          for (final v in voices)
+            if (v is Map && '${v['locale']}'.replaceAll('_', '-').toLowerCase() == 'pt-pt' && !'${v['features']}'.contains('notInstalled')) v,
+        ];
+        bool offline(Map v) => '${v['network_required']}' != '1' && !'${v['name']}'.contains('network');
+        final use = pt.any(offline) ? pt.where(offline) : pt.take(1);
+        _voices.addAll({for (final v in use) '${v['name']}': '${v['locale']}'}.entries);
+        if (_voices.isNotEmpty) await _useVoice(0);
       }
     } catch (_) {}
   }
@@ -38,6 +51,12 @@ class Speech {
       await (_init ??= _setup());
       await _tts.setSpeechRate(slow ? 0.25 : 0.45);
       await _tts.stop();
+      // A new phrase gets the next voice; repeating it (or slowing it down) keeps the same speaker.
+      if (_voices.length > 1 && text != _last) {
+        final next = varied ? (_voice + 1) % _voices.length : 0;
+        if (next != _voice) await _useVoice(next);
+      }
+      _last = text;
       current.value = text;
       await _tts.speak(text);
     } catch (_) {

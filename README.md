@@ -37,10 +37,11 @@ Every release has one signed APK, so Obtainium needs no extra settings. The app 
   An accent keyboard (á à â ã ç é ê í ó ô õ ú) appears wherever you type Portuguese.
 - **31 illustrated stories**, plus a pronunciation guide with a sound quiz.
 - **Accounts (optional):** sign up with email and password or with Google, reset a forgotten password by email, change your name, avatar or password, sign out, or delete your account. Progress syncs between devices, and the app works fully offline without an account.
-- **Weekly leagues** with real learners only, never simulated players. Leagues need an account.
+- **Daily review:** one mixed session of the words you are about to forget. See [How it teaches](#how-it-teaches).
+- **Weekly leagues** with real learners only, never simulated players. Leagues need an account and can be switched off.
 - **No hearts:** mistakes never lock you out.
 - **Game features:**
-  - XP, streaks, streak freezes and repair
+  - XP, streaks, a free day off for every seven days in a row, and streak repair
   - gems, and a shop with outfits for the mascot
   - daily and monthly quests, leagues and achievements
   - unit reviews, legendary levels, jump-ahead tests and a placement test
@@ -55,6 +56,20 @@ Every release has one signed APK, so Obtainium needs no extra settings. The app 
   - Bolacha, Tiago's cat
 
 Text-to-speech uses the device's **Portuguese (Portugal)** voice. Install it under Android Settings → Text-to-speech.
+
+### How it teaches
+
+| What the app does | Research behind it |
+| --- | --- |
+| Schedules each word with FSRS-6, from how you answer its exercises | Spaced practice helps second-language learning, and wider spacing holds up better on delayed tests ([Kim & Webb 2022](https://onlinelibrary.wiley.com/doi/10.1111/lang.12479)) |
+| Starts with recognising a word, and asks you to produce it from memory as it gets stronger | Practice in understanding and practice in producing both have large effects ([Shintani, Li & Ellis 2013](https://onlinelibrary.wiley.com/doi/abs/10.1111/lang.12001)) |
+| Mixes topics in the daily review | Mixed grammar practice caused more errors at first and better results a week later ([Nakata & Suzuki 2019](https://www.researchgate.net/publication/333385481_Mixing_Grammar_Exercises_Facilitates_Long-Term_Retention_Effects_of_Blocking_Interleaving_and_Increasing_Practice)) |
+| Gives a hint and one more try before it shows the answer | Feedback that prompts learners to correct themselves beat simply restating the right form ([Lyster & Saito 2010](https://www.researchgate.net/publication/234580927_Oral_Feedback_in_Classroom_SLA_A_Meta-Analysis)) |
+| Brings a missed item back later in the session, and again on later days | Successive relearning ([Rawson & Dunlosky 2022](https://journals.sagepub.com/doi/full/10.1177/09637214221100484)) |
+| Rotates through the Portuguese voices installed on the device | Training with varied speakers improves sound perception; whether several voices beat one is still debated ([meta-analysis](https://www.cambridge.org/core/journals/studies-in-second-language-acquisition/article/high-variability-phonetic-training-hvpt-a-metaanalysis-of-l2-perceptual-training-studies/6ABB8C1F32D88D53EA8D05A4565E76F6)) |
+| Keeps streaks forgiving, with days off and repair | Broken streaks lower engagement, and slack helps people carry on ([Silverman & Barasch](https://www.researchgate.net/publication/361658509_On_or_Off_Track_How_Broken_Streaks_Affect_Consumer_Decisions), [Sharif & Shu](https://www.researchgate.net/publication/330707009_Nudging_persistence_after_failure_through_emergency_reserves)) |
+
+The app itself has not been tested in a study. "You probably still know about 86%" (Practice tab) is the scheduler's estimate from your answers, using FSRS's default settings.
 
 ### Speaking exercises
 
@@ -96,6 +111,10 @@ firebase deploy --only hosting
 ```
 
 On the web, daily reminders are hidden (a browser tab can't schedule them) and Google sign-in uses a Firebase popup.
+
+## Icons
+
+The in-app icons are drawn in code (`lib/widgets/icons.dart`). The launcher, web and store icons come from `test/icon_art.dart`; after a change, run `ICONS=1 flutter test test/characters_test.dart`.
 
 ## Notes
 

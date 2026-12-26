@@ -8,6 +8,7 @@ import '../state/app_state.dart';
 import '../state/notifier.dart';
 import '../theme.dart';
 import '../widgets/chunky.dart';
+import '../widgets/icons.dart';
 import '../widgets/mascot_slot.dart';
 import 'auth.dart';
 
@@ -69,7 +70,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     }
   }
 
-  Widget _opt(String e, String t, bool sel, VoidCallback tap, {String? sub}) => Padding(
+  Widget _opt(String? e, String t, bool sel, VoidCallback tap, {String? sub}) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Chunky.outline(
           fill: sel ? C.blueL : null,
@@ -78,7 +79,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
           width: double.infinity,
           onTap: tap,
           child: Row(children: [
-            Text(e, style: const TextStyle(fontSize: 30)),
+            e == null ? const AppIcon(Ic.target, size: 34) : Text(e, style: const TextStyle(fontSize: 30)),
             const SizedBox(width: 14),
             Expanded(child: Text(t, style: ts(17, color: sel ? C.blue : C.text))),
             if (sub != null) Flexible(child: Text(sub, overflow: TextOverflow.ellipsis, style: ts(12, color: C.sub))),
@@ -142,7 +143,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
         ]), mood: MascotMood.thinking);
       case 4:
         return _page('Pick a daily goal', [
-          for (final g in _goals) _opt('🎯', g.$2, goal == g.$1, () => setState(() => goal = g.$1), sub: '${g.$1} XP · ${g.$3}'),
+          for (final g in _goals) _opt(null, g.$2, goal == g.$1, () => setState(() => goal = g.$1), sub: '${g.$1} XP · ${g.$3}'),
         ], button: BigButton('CONTINUE', onTap: kIsWeb ? () => finish(remind: false) : next)); // no scheduled reminders in a browser
       case 6:
         return _page('Last step! Save your progress?', [

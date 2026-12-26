@@ -51,8 +51,38 @@ int levenshtein(String a, String b) {
   return prev[b.length];
 }
 
+bool _vowel(String c) => 'aeiou'.contains(c);
+
+/// Whether two words, given without accents, differ only in a Portuguese ending: gato/gata, falo/fala, casa/casas, falas/falam.
+bool endingDiffers(String a, String b) {
+  if (a.length > b.length) return endingDiffers(b, a);
+  if (b.length == a.length + 1) return b.startsWith(a) && 'smru'.contains(b[a.length]);
+  if (a.length != b.length || a.length < 2) return false;
+  final n = a.length;
+  if (a.substring(0, n - 1) == b.substring(0, n - 1)) {
+    return a != b && (_vowel(a[n - 1]) && _vowel(b[n - 1]) || 'sm'.contains(a[n - 1]) && 'sm'.contains(b[n - 1]));
+  }
+  // gatos/gatas, falam/falem
+  return a[n - 1] == b[n - 1] && 'sm'.contains(a[n - 1]) && a.substring(0, n - 2) == b.substring(0, n - 2) && _vowel(a[n - 2]) && _vowel(b[n - 2]);
+}
+
+/// Whether one letter of difference is a slip of the finger. In o/a, um/uma, gato/gata or este/esse that letter
+/// is the grammar being learned, so it is a mistake.
+bool _isSlip(String want, String got, bool portuguese) {
+  if (levenshtein(want, got) > 1) return false;
+  final w = want.split(' '), g = got.split(' ');
+  if (w.length != g.length) return true; // a missing or extra space
+  for (var i = 0; i < w.length; i++) {
+    if (w[i] == g[i]) continue;
+    if (w[i].length <= 3) return false;
+    if (portuguese && (endingDiffers(w[i], g[i]) || w[i].replaceFirst('st', 'ss') == g[i].replaceFirst('st', 'ss'))) return false;
+  }
+  return true;
+}
+
 /// [typos]: accept one wrong/missing/extra letter in answers longer than 4 characters (typed answers only).
-Verdict checkAnswer(String input, List<String> accepted, {bool typos = true}) {
+/// [portuguese]: the answer is in Portuguese, where a different ending is a mistake and not a typo.
+Verdict checkAnswer(String input, List<String> accepted, {bool typos = true, bool portuguese = true}) {
   if (accepted.contains(input.trim())) return Verdict.correct; // exact (e.g. emoji)
   final n = normalize(input);
   if (n.isEmpty) return Verdict.wrong;
@@ -60,9 +90,14 @@ Verdict checkAnswer(String input, List<String> accepted, {bool typos = true}) {
   if (acc.contains(n)) return Verdict.correct;
   final s = stripAccents(n);
   if (acc.any((a) => stripAccents(a) == s)) return Verdict.accentsOff;
-  if (typos && acc.any((a) => a.length > 4 && levenshtein(stripAccents(a), s) <= 1)) return Verdict.typo;
+  if (typos && acc.any((a) => a.length > 4 && _isSlip(stripAccents(a), s, portuguese))) return Verdict.typo;
   return Verdict.wrong;
 }
+
+final _article = RegExp(r'^(o|a|os|as|um|uma)\s+', caseSensitive: false);
+
+/// A course word without its article: "a casa" becomes "casa".
+String coreWord(String pt) => pt.replaceFirst(_article, '');
 
 /// Lenient speech check: at least 70% of the expected words were heard.
 bool speechMatches(String heard, List<String> accepted) {
@@ -84,7 +119,7 @@ bool speechMatches(String heard, List<String> accepted) {
 Verdict judge(Exercise ex, String answer) => switch (ex.type) {
       ExType.match => Verdict.correct,
       ExType.speak => speechMatches(answer, ex.answers) ? Verdict.correct : Verdict.wrong,
-      ExType.type || ExType.listenType => checkAnswer(answer, ex.answers),
+      ExType.type || ExType.listenType => checkAnswer(answer, ex.answers, portuguese: ex.prompt != typeEnPrompt),
       _ => checkAnswer(answer, ex.answers, typos: false),
     };
 

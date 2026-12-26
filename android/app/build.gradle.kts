@@ -40,6 +40,14 @@ android {
         versionName = flutter.versionName
     }
 
+    packaging {
+        jniLibs {
+            // Compressed in the APK: a much smaller download, and the phone unpacks only its own architecture.
+            useLegacyPackaging = true
+            excludes += "**/libsherpa-onnx-cxx-api.so" // C++ wrapper, the app uses the C one
+        }
+    }
+
     signingConfigs {
         // Only created when android/key.properties exists (storeFile, storePassword, keyAlias, keyPassword).
         if (keyProps.containsKey("storeFile")) {

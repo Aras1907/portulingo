@@ -15,6 +15,7 @@ import 'state/app_state.dart';
 import 'widgets/wide.dart';
 import 'state/notifier.dart';
 import 'theme.dart';
+import 'tts.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,7 +23,13 @@ Future<void> main() async {
   if (demoMode) await seedDemo(prefs);
   app = AppState(prefs);
   Sfx.enabled = app.soundEnabled;
-  app.addListener(() => Sfx.enabled = app.soundEnabled);
+  void settings() {
+    Sfx.enabled = app.soundEnabled;
+    Speech.varied = app.variedVoices;
+  }
+
+  settings();
+  app.addListener(settings);
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]).ignore();
   // Everything slow runs behind the first frame; _Gate shows a plain splash until it is done.
   runApp(PortulingoApp(boot: _boot(prefs)));

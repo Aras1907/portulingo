@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../state/app_state.dart';
 import '../state/notifier.dart';
 import '../theme.dart';
+import '../tts.dart';
 import '../widgets/chunky.dart';
 import '../widgets/common.dart';
 
@@ -46,6 +47,9 @@ class SettingsScreen extends StatelessWidget {
               _h('EXERCISES'),
               _sw('Speaking exercises', 'Use the microphone', app.speakingEnabled, (b) => app.speakingEnabled = b),
               _sw('Listening exercises', 'Audio-based questions', app.listeningEnabled, (b) => app.listeningEnabled = b),
+              if (Speech.voices > 1) _sw('Varied voices', 'Hear different speakers, to train your ear', app.variedVoices, (b) => app.variedVoices = b),
+              _h('MOTIVATION'),
+              _sw('Weekly leagues', 'Compare your XP with other learners. Turn off to study at your own pace', app.leaguesOn, (b) => app.leaguesOn = b),
               _h('APPEARANCE'),
               SegmentedButton<int>(
                 segments: const [ButtonSegment(value: 0, label: Text('System')), ButtonSegment(value: 1, label: Text('Light')), ButtonSegment(value: 2, label: Text('Dark'))],

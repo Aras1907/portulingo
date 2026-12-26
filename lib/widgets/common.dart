@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../theme.dart';
+import 'icons.dart';
 
 Future<T?> showSheet<T>(BuildContext context, Widget Function(BuildContext) b) =>
     showModalBottomSheet<T>(context: context, isScrollControlled: true, showDragHandle: true, builder: (c) => SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(24, 0, 24, 20), child: b(c))));
@@ -91,8 +92,10 @@ class _ConfettiPainter extends CustomPainter {
   bool shouldRepaint(_ConfettiPainter o) => o.t != t;
 }
 
-Widget gemChip(int n, {double size = 19}) => Row(mainAxisSize: MainAxisSize.min, children: [
-      Text('💎', style: TextStyle(fontSize: size)),
-      const SizedBox(width: 3),
-      Text('$n', style: ts(size, color: const Color(0xFF1CA3D9))),
+Widget gemChip(int n, {double size = 19}) => gemLabel('$n', size: size, color: const Color(0xFF1CA3D9));
+
+Widget gemLabel(String t, {double size = 14, Color? color}) => Row(mainAxisSize: MainAxisSize.min, children: [
+      AppIcon(Ic.gem, size: size * 1.2),
+      SizedBox(width: size * .25),
+      Text(t, style: ts(size, color: color)),
     ]);

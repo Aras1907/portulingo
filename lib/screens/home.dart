@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../characters/characters.dart';
 import '../data/course.dart';
@@ -10,6 +11,7 @@ import '../state/app_state.dart';
 import '../sfx.dart';
 import '../theme.dart';
 import '../update_check.dart';
+import '../widgets/icons.dart';
 import '../widgets/mascot_slot.dart';
 import '../widgets/chunky.dart';
 import '../widgets/common.dart';
@@ -128,12 +130,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     }
   }
 
-  static const _tabs = [('🏠', 'Learn'), ('💪', 'Practice'), ('🎯', 'Quests'), ('🏆', 'Leagues'), ('👤', 'Profile')];
+  static const _tabs = [(Ic.home, 'Learn'), (Ic.dumbbell, 'Practice'), (Ic.target, 'Quests'), (Ic.trophy, 'Leagues'), (Ic.profile, 'Profile')];
+
+  /// Leagues can be switched off in the settings.
+  List<int> get _shown => [for (var i = 0; i < _tabs.length; i++) if (i != 3 || app.leaguesOn) i];
 
   int get _claimable => app.quests.where((q) => app.questDone(q) && !app.questClaimed(q)).length + (app.chestReady ? 1 : 0);
 
-  Widget _emoji(int i, double size) {
-    final e = Text(_tabs[i].$1, style: TextStyle(fontSize: size));
+  Widget _tabIcon(int i, double size) {
+    final e = AppIcon(_tabs[i].$1, size: size);
     if (i != 2) return e;
     final n = _claimable;
     return Badge(isLabelVisible: n > 0, label: Text('$n'), child: e);
@@ -160,10 +165,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             height: 68,
             backgroundColor: C.bg,
             indicatorColor: C.blueL,
-            selectedIndex: tab,
+            selectedIndex: max(0, _shown.indexOf(tab)),
             labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            onDestinationSelected: (i) => setState(() => tab = i),
-            destinations: [for (var i = 0; i < _tabs.length; i++) NavigationDestination(icon: _emoji(i, 26), label: _tabs[i].$2)],
+            onDestinationSelected: (i) => setState(() => tab = _shown[i]),
+            destinations: [for (final i in _shown) NavigationDestination(icon: _tabIcon(i, 28), label: _tabs[i].$2)],
           ),
         ),
       ),
@@ -191,7 +196,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     if (labels) ...[const SizedBox(width: 6), Text('portulingo', style: ts(26, color: C.green))],
                   ]),
                 ),
-                for (var i = 0; i < _tabs.length; i++) _navItem(i, labels),
+                for (final i in _shown) _navItem(i, labels),
                 _navItem(-1, labels),
               ]),
             ),
@@ -228,7 +233,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   /// [i] == -1 is the shop, which opens as its own page.
   Widget _navItem(int i, bool label) {
     final on = i == tab;
-    final emoji = i < 0 ? const Text('🛍️', style: TextStyle(fontSize: 28)) : _emoji(i, 28);
+    final icon = i < 0 ? const AppIcon(Ic.bag, size: 30) : _tabIcon(i, 30);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Tooltip(
@@ -242,7 +247,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: label ? 16 : 0, vertical: 10),
               child: Row(mainAxisAlignment: label ? MainAxisAlignment.start : MainAxisAlignment.center, children: [
-                emoji,
+                icon,
                 if (label) ...[
                   const SizedBox(width: 18),
                   Text((i < 0 ? 'Shop' : _tabs[i].$2).toUpperCase(), style: ts(15, color: on ? C.blue : C.sub)),
@@ -289,9 +294,9 @@ class _SidePanel extends StatelessWidget {
                 const SizedBox(height: 10),
                 BigButton('SIGN IN', color: C.blue, edge: C.blueD, onTap: () => Navigator.push(context, slideUp(const AuthScreen(signIn: true)))),
               ]),
-            _card('Liga ${l.name}', 'VIEW LEAGUE', () => onTab(3), [
+            if (app.leaguesOn) _card('Liga ${l.name}', 'VIEW LEAGUE', () => onTab(3), [
               Row(children: [
-                Text(l.emoji, style: const TextStyle(fontSize: 40)),
+                LeagueBadge(app.leagueTier, l.color, size: 46),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
@@ -316,16 +321,16 @@ class _SidePanel extends StatelessWidget {
 Future<void> showRepairSheet(BuildContext context) => showSheet(context, (ctx) => ListenableBuilder(
       listenable: app,
       builder: (_, _) => Column(mainAxisSize: MainAxisSize.min, children: [
-        const MascotSlot(mood: MascotMood.sad, size: 90),
-        Text('Perdeste a sequência!', style: ts(24, color: C.red)),
+        const MascotSlot(mood: MascotMood.happy, size: 90),
+        Text('Bem-vindo de volta!', style: ts(24)),
         const SizedBox(height: 6),
-        Text('Your ${app.lostStreak}-day streak ended. Repair it for 💎 $repairCost?', textAlign: TextAlign.center, style: ts(16, color: C.sub, w: FontWeight.w700)),
+        Text('Good to see you again. Your words and progress are all still here, and you can pick your ${app.lostStreak}-day streak back up.', textAlign: TextAlign.center, style: ts(16, color: C.sub, w: FontWeight.w700)),
         const SizedBox(height: 18),
-        BigButton('REPAIR  💎 $repairCost', color: C.blue, edge: C.blueD, onTap: app.gems < repairCost ? null : () {
+        BigButton('REPAIR FOR $repairCost GEMS', color: C.blue, edge: C.blueD, onTap: app.gems < repairCost ? null : () {
           final e = app.repairStreak();
           e == null ? Navigator.pop(ctx) : toast(ctx, e);
         }),
-        TextButton(onPressed: () => Navigator.pop(ctx), child: Text('NO THANKS', style: ts(15, color: C.sub))),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text('START A NEW ONE', style: ts(15, color: C.sub))),
       ]),
     ));
 
@@ -346,7 +351,7 @@ Future<void> showAchievementUnlocks(BuildContext context, List<(Achievement, int
               tween: Tween(begin: 0, end: 1),
               duration: const Duration(milliseconds: 700),
               curve: Curves.elasticOut,
-              builder: (_, t, _) => Transform.scale(scale: t, child: Text(a.emoji, style: const TextStyle(fontSize: 80))),
+              builder: (_, t, _) => Transform.scale(scale: t, child: AppIcon(a.icon, size: 96)),
             ),
             Text(a.name, style: ts(24)),
             Text(tierNames[min(tier - 1, tierNames.length - 1)], style: ts(16, color: C.yellowD)),
@@ -371,20 +376,20 @@ class TopBar extends StatelessWidget {
         builder: (_, _) => Padding(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            const Text('🇵🇹', style: TextStyle(fontSize: 26)),
-            _chip('🔥', '${app.streak}', const Color(0xFFE0762B), () => Navigator.push(context, slideUp(const StreakScreen()))),
-            _chip('💎', '${app.gems}', const Color(0xFF1CA3D9), () => Navigator.push(context, slideUp(const ShopScreen()))),
-            if (app.boostActive) _chip('⚡', '${app.boostLeft.inMinutes + 1}m', C.yellowD, () => Navigator.push(context, slideUp(const ShopScreen()))),
+            const AppIcon(Ic.flag, size: 30),
+            _chip(Ic.flame, '${app.streak}', const Color(0xFFE0762B), () => Navigator.push(context, slideUp(const StreakScreen()))),
+            _chip(Ic.gem, '${app.gems}', const Color(0xFF1CA3D9), () => Navigator.push(context, slideUp(const ShopScreen()))),
+            if (app.boostActive) _chip(Ic.bolt, '${app.boostLeft.inMinutes + 1}m', C.yellowD, () => Navigator.push(context, slideUp(const ShopScreen()))),
           ]),
         ),
       );
 
-  Widget _chip(String e, String n, Color c, VoidCallback? tap) => GestureDetector(
+  Widget _chip(Ic e, String n, Color c, VoidCallback? tap) => GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: tap,
         child: Row(children: [
-          Text(e, style: const TextStyle(fontSize: 24)),
-          const SizedBox(width: 4),
+          AppIcon(e, size: 26),
+          const SizedBox(width: 5),
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 300),
             transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
@@ -392,6 +397,38 @@ class TopBar extends StatelessWidget {
           ),
         ]),
       );
+}
+
+/// "12 words to review" above the path: older words come first, new lessons after. Hidden when nothing is due.
+class ReviewBar extends StatelessWidget {
+  const ReviewBar({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final n = app.dueCount;
+    if (n == 0) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Chunky.outline(
+        fill: C.greenL,
+        line: C.green,
+        edge: C.greenD,
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        onTap: () => startReview(context),
+        child: Row(children: [
+          const AppIcon(Ic.brain, size: 32),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(n == 1 ? '1 word to refresh' : '$n words to refresh', style: ts(16)),
+              Text('Best done before new lessons', style: ts(13, color: C.sub, w: FontWeight.w700)),
+            ]),
+          ),
+          Text('REVIEW', style: ts(14, color: C.dark ? C.green : C.greenD)),
+        ]),
+      ),
+    );
+  }
 }
 
 const _legend = Color(0xFF8E4DDB), _legendD = Color(0xFF6A2FB3);
@@ -441,14 +478,23 @@ class LearnPage extends StatefulWidget {
 }
 
 class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMixin {
-  late final AnimationController bounce = AnimationController(vsync: this, duration: const Duration(milliseconds: 700))..repeat(reverse: true);
+  late final AnimationController bounce = AnimationController(vsync: this, duration: const Duration(milliseconds: 700))..repeat(reverse: true, count: 8); // points the way, then rests
   final currentKey = GlobalKey();
   final scroll = ScrollController();
   String? selected;
   final topUnit = ValueNotifier<int>(0);
   final showSticky = ValueNotifier<bool>(false);
 
-  List<_Row> _rows() => [
+  // Rebuilt only when a finished unit adds a row; scrolling asks for this on every frame.
+  List<_Row>? _cached;
+  int _cachedFor = -1;
+  List<_Row> _rows() {
+    if (_cachedFor != app.completed.length) _cached = null;
+    _cachedFor = app.completed.length;
+    return _cached ??= _buildRows();
+  }
+
+  List<_Row> _buildRows() => [
         for (var u = 0; u < units.length; u++) ...[
           if (cefrSections.any((s) => s.$2 == u)) _Row(_Kind.section, u),
           _Row(_Kind.banner, u),
@@ -465,36 +511,57 @@ class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMix
     scroll.addListener(_track);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !scroll.hasClients) return;
-      // rows are built lazily, so jump by estimate first, then fine-tune once the node exists
-      final rows = _rows(), cur = app.currentId;
-      var y = 0.0;
-      for (final r in rows) {
-        if (r.kind == _Kind.node && units[r.u].lessons[r.j].id == cur) break;
-        y += r.height;
-      }
-      scroll.jumpTo((y - scroll.position.viewportDimension / 2 + 60).clamp(0.0, scroll.position.maxScrollExtent));
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        final c = currentKey.currentContext;
-        if (c != null) Scrollable.ensureVisible(c, alignment: .5, duration: const Duration(milliseconds: 400), curve: Curves.easeOut);
-      });
+      final cur = app.currentId, rows = _rows();
+      _open(rows.indexWhere((r) => r.kind == _Kind.node && units[r.u].lessons[r.j].id == cur));
     });
   }
 
-  /// Unit at the top of the viewport, from estimated row heights (rows are built lazily).
-  void _track() {
-    var y = 0.0, u = 0, bannerEnd = 0.0;
-    for (final r in _rows()) {
-      y += r.height;
-      if (r.kind == _Kind.banner) bannerEnd = y;
-      if (y > scroll.offset + 40) {
-        u = r.u;
-        break;
-      }
-      u = r.u;
+  final _listKey = GlobalKey();
+
+  /// The rows now laid out (they are built lazily), with their real positions.
+  RenderSliverMultiBoxAdaptor? get _sliver {
+    RenderSliverMultiBoxAdaptor? found;
+    void visit(RenderObject o) => o is RenderSliverMultiBoxAdaptor ? found = o : o.visitChildren(visit);
+    _listKey.currentContext?.findRenderObject()?.visitChildren(visit);
+    return found;
+  }
+
+  /// Scrolls to row [target]: jumps by estimated heights, corrects from the rows that got built, then fine-tunes.
+  void _open(int target, [int tries = 0]) {
+    if (!mounted || !scroll.hasClients || target < 0) return;
+    if (currentKey.currentContext case final c?) {
+      Scrollable.ensureVisible(c, alignment: .5, duration: const Duration(milliseconds: 400), curve: Curves.easeOut);
+      return;
     }
-    topUnit.value = u;
-    // hide the sticky copy while the unit's own banner is still on screen
-    showSticky.value = scroll.offset + 30 > bannerEnd;
+    final sliver = _sliver, first = sliver?.firstChild;
+    if (first == null || tries > 8) return;
+    final rows = _rows(), from = sliver!.indexOf(first);
+    var y = scroll.offset + sliver.childMainAxisPosition(first);
+    for (var i = min(from, target); i < max(from, target); i++) {
+      y += target > from ? rows[i].height : -rows[i].height;
+    }
+    scroll.jumpTo((y - scroll.position.viewportDimension / 2 + 60).clamp(0.0, scroll.position.maxScrollExtent));
+    WidgetsBinding.instance.addPostFrameCallback((_) => _open(target, tries + 1));
+  }
+
+  bool _tracking = false;
+
+  /// Keeps the sticky header on the unit at the top of the screen, once the scrolled rows are laid out.
+  void _track() {
+    if (_tracking) return;
+    _tracking = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _tracking = false;
+      final sliver = mounted ? _sliver : null, rows = _rows();
+      for (var c = sliver?.firstChild; c != null; c = sliver.childAfter(c)) {
+        if (sliver!.childMainAxisPosition(c) + c.size.height <= 40) continue;
+        final r = rows[sliver.indexOf(c)];
+        topUnit.value = r.u;
+        // hidden while the unit's own banner is still on screen
+        showSticky.value = r.kind != _Kind.banner && r.kind != _Kind.section;
+        return;
+      }
+    });
   }
 
   @override
@@ -511,8 +578,9 @@ class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMix
         listenable: app,
         builder: (_, _) {
           final cur = app.currentId, rows = _rows();
-          return Stack(children: [
+          final path = Stack(children: [
             ListView.builder(
+              key: _listKey,
               controller: scroll,
               padding: const EdgeInsets.only(top: 8, bottom: 40),
               itemCount: rows.length,
@@ -532,6 +600,7 @@ class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMix
             ),
             Positioned(top: 0, left: 0, right: 0, child: ValueListenableBuilder<int>(valueListenable: topUnit, builder: (_, u, _) => ValueListenableBuilder<bool>(valueListenable: showSticky, builder: (_, show, _) => show ? _sticky(u) : const SizedBox.shrink()))),
           ]);
+          return Column(children: [const ReviewBar(), Expanded(child: path)]);
         },
       );
 
@@ -582,7 +651,7 @@ class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMix
             radius: 12,
             padding: const EdgeInsets.all(8),
             onTap: () => _guide(unit, u),
-            child: const Text('📖', style: TextStyle(fontSize: 20)),
+            child: const AppIcon(Ic.story, size: 24),
           ),
         ]),
       ),
@@ -641,7 +710,7 @@ class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMix
             radius: 14,
             padding: const EdgeInsets.all(10),
             onTap: () => _guide(unit, u),
-            child: const Text('📖', style: TextStyle(fontSize: 22)),
+            child: const AppIcon(Ic.story, size: 28),
           ),
         ]),
       ),
@@ -680,7 +749,7 @@ class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMix
         builder: (_) => Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('📖 Unit ${u + 1} guidebook', style: ts(14, color: unit.color)),
+            Text('Unit ${u + 1} guidebook', style: ts(14, color: unit.color)),
             const SizedBox(height: 4),
             Text(unit.title, style: ts(26)),
             const SizedBox(height: 12),
@@ -740,7 +809,7 @@ class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMix
       edge: edge,
       padding: EdgeInsets.zero,
       onTap: () => setState(() => selected = sel ? null : id),
-      child: Text(legendary ? '🌟' : '🏆', style: TextStyle(fontSize: 34, color: done ? null : C.lineD)),
+      child: Opacity(opacity: done ? 1 : .45, child: IconTile(legendary ? Ic.star : Ic.trophy, size: 50)),
     );
     final mode = legendary ? LessonMode.legendary : LessonMode.checkpoint;
     return Padding(
@@ -822,7 +891,7 @@ class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMix
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(color: C.card, border: Border.all(color: C.yellowD, width: 2), borderRadius: BorderRadius.circular(10)),
-              child: Text('👑$level', style: ts(11, color: C.yellowD)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [const AppIcon(Ic.crown, size: 13), const SizedBox(width: 2), Text('$level', style: ts(11, color: C.yellowD))]),
             ),
           ),
         ]),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
+import '../widgets/icons.dart';
 
 class AchievementsScreen extends StatelessWidget {
   const AchievementsScreen({super.key});
@@ -24,7 +25,7 @@ class AchievementsScreen extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: C.card, border: Border.all(color: t > 0 ? C.yellow : C.line, width: 2), borderRadius: BorderRadius.circular(18)),
       child: Row(children: [
-        Opacity(opacity: t > 0 ? 1 : .35, child: Text(a.emoji, style: const TextStyle(fontSize: 40))),
+        Opacity(opacity: t > 0 ? 1 : .35, child: AppIcon(a.icon, size: 48)),
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

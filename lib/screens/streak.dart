@@ -4,6 +4,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/chunky.dart';
 import '../widgets/common.dart';
+import '../widgets/icons.dart';
 import '../widgets/mascot_slot.dart';
 
 class StreakScreen extends StatefulWidget {
@@ -21,7 +22,7 @@ class _StreakScreenState extends State<StreakScreen> {
         body: ListenableBuilder(
           listenable: app,
           builder: (_, _) => ListView(padding: const EdgeInsets.all(20), children: [
-            Center(child: Text('🔥', style: const TextStyle(fontSize: 80))),
+            const Center(child: AppIcon(Ic.flame, size: 96)),
             Center(child: Text('${app.streak}', style: ts(56, color: const Color(0xFFE0762B)))),
             Center(child: Text(app.streak == 1 ? 'day streak' : 'day streak', style: ts(18, color: C.sub))),
             const SizedBox(height: 18),
@@ -33,8 +34,8 @@ class _StreakScreenState extends State<StreakScreen> {
               ]))),
               const SizedBox(width: 10),
               Expanded(child: _tile(Column(children: [
-                Text('❄️ ${app.freezes}/$maxFreezes', style: ts(20, color: const Color(0xFF1CA3D9))),
-                Text('streak freezes', style: ts(12, color: C.sub)),
+                Row(mainAxisSize: MainAxisSize.min, children: [const AppIcon(Ic.freeze, size: 24), const SizedBox(width: 6), Text('${app.freezes}/$maxFreezes', style: ts(20, color: const Color(0xFF1CA3D9)))]),
+                Text(app.freezes < maxFreezes && app.streak > 0 ? (app.streak % 7 == 6 ? 'free one in 1 day' : 'free one in ${7 - app.streak % 7} days') : 'streak freezes', style: ts(12, color: C.sub)),
               ]))),
             ]),
             const SizedBox(height: 12),
@@ -47,11 +48,11 @@ class _StreakScreenState extends State<StreakScreen> {
                     final e = app.repairStreak();
                     if (e != null) toast(context, e);
                   },
-                  child: Text('REPAIR ${app.lostStreak}-DAY STREAK  💎 $repairCost', style: ts(15, color: Colors.white)),
+                  child: Text('REPAIR ${app.lostStreak}-DAY STREAK: $repairCost GEMS', style: ts(15, color: Colors.white)),
                 ),
               ),
             if (app.freezes < maxFreezes)
-              BigButton('BUY STREAK FREEZE  💎 $freezeCost', color: C.blue, edge: C.blueD, onTap: app.gems < freezeCost ? null : () {
+              BigButton('STREAK FREEZE: $freezeCost GEMS', color: C.blue, edge: C.blueD, onTap: app.gems < freezeCost ? null : () {
                 final e = app.buyFreeze();
                 if (e != null) toast(context, e);
               }),
@@ -100,7 +101,7 @@ class _StreakScreenState extends State<StreakScreen> {
                     border: k == today ? Border.all(color: C.blue, width: 2) : null,
                   ),
                   child: active || ice
-                      ? Text(active ? '🔥' : '❄️', style: const TextStyle(fontSize: 18))
+                      ? AppIcon(active ? Ic.flame : Ic.freeze, size: 22)
                       : Text('$d', style: ts(14, color: C.sub, w: FontWeight.w700)),
                 );
               }),
@@ -136,7 +137,7 @@ class _StreakCelebrationState extends State<StreakCelebration> {
             duration: const Duration(milliseconds: 1100),
             curve: Curves.elasticOut,
             builder: (_, t, _) => Transform.scale(scale: t, child: Column(children: [
-              const Text('🔥', style: TextStyle(fontSize: 90)),
+              const AppIcon(Ic.flame, size: 110),
               Text('$days', style: ts(72, color: const Color(0xFFE0762B))),
             ])),
           ),

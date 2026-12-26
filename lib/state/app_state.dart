@@ -5,10 +5,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/course.dart';
+import '../models.dart';
 import 'achievements.dart';
 import 'league.dart';
 import 'quests.dart';
 import 'shop.dart';
+import 'srs.dart';
 
 export 'achievements.dart';
 export 'league.dart';
@@ -33,13 +35,15 @@ class QuestChange {
 
 class LessonResult {
   final int xp, baseXp, perfectBonus, comboBonus, accuracy, seconds, streak, gems;
-  final bool streakIncreased, boosted, goalReached, monthlyBadge;
+  final bool streakIncreased, boosted, goalReached, monthlyBadge, freezeEarned;
+  final int recalled; // words remembered in this session
   final int? milestone;
   final List<QuestChange> quests;
   const LessonResult({
     required this.xp, this.baseXp = 0, this.perfectBonus = 0, this.comboBonus = 0, required this.accuracy, required this.seconds,
     required this.streak, required this.streakIncreased, this.gems = 0, this.boosted = false,
     this.goalReached = false, this.monthlyBadge = false, this.milestone, this.quests = const [],
+    this.freezeEarned = false, this.recalled = 0,
   });
 }
 
@@ -71,7 +75,7 @@ class AppState extends ChangeNotifier {
   int avatarColor = 0xFF1F6FDB;
   bool useMascotAvatar = true;
   // settings
-  bool soundEnabled = true, hapticsEnabled = true, speakingEnabled = true, listeningEnabled = true;
+  bool soundEnabled = true, hapticsEnabled = true, speakingEnabled = true, listeningEnabled = true, variedVoices = true;
   bool reminderOn = true;
   int reminderMinutes = 19 * 60;
   int themeMode = 0; // 0 system, 1 light, 2 dark
@@ -88,6 +92,10 @@ class AppState extends ChangeNotifier {
   List<String> monthBadges = [];
   // league
   int leagueTier = 0;
+  bool leaguesOn = true; // off = study without being compared to others
+  // memory: one spaced-repetition card per word
+  Map<String, SrsCard> srs = {};
+  bool _srsDirty = false;
   final List<(Achievement, int)> pendingAch = [];
 
   DateTime get now => clock();
@@ -144,6 +152,7 @@ class AppState extends ChangeNotifier {
     hapticsEnabled = p.getBool('hapticsEnabled') ?? true;
     speakingEnabled = p.getBool('speakingEnabled') ?? true;
     listeningEnabled = p.getBool('listeningEnabled') ?? true;
+    variedVoices = p.getBool('variedVoices') ?? true;
     reminderOn = p.getBool('reminderOn') ?? true;
     reminderMinutes = p.getInt('reminderMinutes') ?? 19 * 60;
     themeMode = p.getInt('themeMode') ?? 0;
@@ -158,60 +167,86 @@ class AppState extends ChangeNotifier {
     qMonthCount = p.getInt('qMonthCount') ?? 0;
     monthBadges = p.getStringList('monthBadges') ?? [];
     leagueTier = p.getInt('leagueTier') ?? 0;
+    leaguesOn = p.getBool('leaguesOn') ?? true;
+    srs = srsDecode(p.getString(srsKey), p.getString(srsOldKey));
+    _srsDirty = false;
+    _deck = null;
     _sync();
   }
 
+  /// Writes only the values that changed: every write is a call into the platform, and most changes touch two or three.
   void _save() {
-    final p = _p;
-    p.setInt('xp', xp);
-    p.setInt('streak', _streak);
-    p.setString('last', lastActive);
-    p.setInt('goal', dailyGoal);
-    p.setInt('gems', gems);
-    p.setInt('freezes', freezes);
-    p.setStringList('done', completed.toList());
-    p.setStringList('known', known.toList());
-    p.setStringList('mistakes', mistakes);
-    p.setString('daily', jsonEncode(daily));
-    p.setStringList('frozen', frozen.toList());
-    p.setString('lessonLevel', jsonEncode(lessonLevel));
-    p.setStringList('cpDone', [for (final u in checkpointsDone) '$u']);
-    p.setStringList('legendary', [for (final u in legendaryUnits) '$u']);
-    p.setInt('speakSkipUntil', speakSkipUntil);
-    p.setInt('lostStreak', lostStreak);
-    p.setString('lostOn', lostOn);
-    p.setString('cnt', jsonEncode(cnt));
-    p.setString('achTier', jsonEncode(achTier));
-    p.setBool('onboarded', onboarded);
-    p.setString('name', name);
-    p.setString('reason', reason);
-    p.setString('level', level);
-    p.setString('joined', joined);
-    p.setInt('avatarColor', avatarColor);
-    p.setBool('mascotAvatar', useMascotAvatar);
-    p.setBool('soundEnabled', soundEnabled);
-    p.setBool('hapticsEnabled', hapticsEnabled);
-    p.setBool('speakingEnabled', speakingEnabled);
-    p.setBool('listeningEnabled', listeningEnabled);
-    p.setBool('reminderOn', reminderOn);
-    p.setInt('reminderMinutes', reminderMinutes);
-    p.setInt('themeMode', themeMode);
-    p.setInt('boostUntil', boostUntil);
-    p.setStringList('owned', owned.toList());
-    p.setString('equipped', jsonEncode(equipped));
-    p.setString('qDay', qDay);
-    p.setString('qMonth', qMonth);
-    p.setString('qProg', jsonEncode(qProg));
-    p.setStringList('qClaimed', qClaimed.toList());
-    p.setBool('chestOpened', chestOpened);
-    p.setInt('qMonthCount', qMonthCount);
-    p.setStringList('monthBadges', monthBadges);
-    p.setInt('leagueTier', leagueTier);
+    void put(String k, Object v) {
+      final old = _p.get(k);
+      if (v is List<String> ? old is List && listEquals(old.cast<String>(), v) : old == v) return;
+      switch (v) {
+        case int n:
+          _p.setInt(k, n);
+        case bool b:
+          _p.setBool(k, b);
+        case String t:
+          _p.setString(k, t);
+        case List<String> l:
+          _p.setStringList(k, l);
+      }
+    }
+
+    if (_srsDirty) {
+      _srsDirty = false;
+      put(srsKey, srsEncode(srs));
+    }
+    put('xp', xp);
+    put('streak', _streak);
+    put('last', lastActive);
+    put('goal', dailyGoal);
+    put('gems', gems);
+    put('freezes', freezes);
+    put('done', completed.toList());
+    put('known', known.toList());
+    put('mistakes', mistakes);
+    put('daily', jsonEncode(daily));
+    put('frozen', frozen.toList());
+    put('lessonLevel', jsonEncode(lessonLevel));
+    put('cpDone', [for (final u in checkpointsDone) '$u']);
+    put('legendary', [for (final u in legendaryUnits) '$u']);
+    put('speakSkipUntil', speakSkipUntil);
+    put('lostStreak', lostStreak);
+    put('lostOn', lostOn);
+    put('cnt', jsonEncode(cnt));
+    put('achTier', jsonEncode(achTier));
+    put('onboarded', onboarded);
+    put('name', name);
+    put('reason', reason);
+    put('level', level);
+    put('joined', joined);
+    put('avatarColor', avatarColor);
+    put('mascotAvatar', useMascotAvatar);
+    put('soundEnabled', soundEnabled);
+    put('hapticsEnabled', hapticsEnabled);
+    put('speakingEnabled', speakingEnabled);
+    put('listeningEnabled', listeningEnabled);
+    put('variedVoices', variedVoices);
+    put('reminderOn', reminderOn);
+    put('reminderMinutes', reminderMinutes);
+    put('themeMode', themeMode);
+    put('boostUntil', boostUntil);
+    put('owned', owned.toList());
+    put('equipped', jsonEncode(equipped));
+    put('qDay', qDay);
+    put('qMonth', qMonth);
+    put('qProg', jsonEncode(qProg));
+    put('qClaimed', qClaimed.toList());
+    put('chestOpened', chestOpened);
+    put('qMonthCount', qMonthCount);
+    put('monthBadges', monthBadges);
+    put('leagueTier', leagueTier);
+    put('leaguesOn', leaguesOn);
   }
 
   /// Mutates settings/profile fields, then saves and notifies: `app.update(() => app.soundEnabled = false)`.
   void update(VoidCallback fn) {
     fn();
+    _deck = null;
     _save();
     notifyListeners();
     onScheduleNeeded?.call();
@@ -347,7 +382,7 @@ class AppState extends ChangeNotifier {
   // ---------- course ----------
   bool isDone(String id) => completed.contains(id);
   bool isUnlocked(String id) {
-    final i = allLessons.indexWhere((l) => l.id == id);
+    final i = lessonIndex[id] ?? 0;
     return i == 0 || completed.contains(allLessons[i - 1].id);
   }
 
@@ -385,6 +420,67 @@ class AppState extends ChangeNotifier {
 
   /// "Can't speak now": skip all speaking exercises for 15 minutes.
   void skipSpeaking() => update(() => speakSkipUntil = now.add(const Duration(minutes: 15)).millisecondsSinceEpoch);
+
+  // ---------- memory ----------
+  Map<String, Vocab>? _deck;
+  int _deckDone = -1, _deckKnown = -1;
+
+  /// Words to keep alive: everything from finished lessons except what the user marked as known.
+  Map<String, Vocab> get deck {
+    if (_deck == null || _deckDone != completed.length || _deckKnown != known.length) {
+      _deckDone = completed.length;
+      _deckKnown = known.length;
+      _deck = {
+        for (final l in allLessons)
+          if (completed.contains(l.id))
+            for (final v in l.vocab)
+              if (!known.contains(v.pt)) v.pt: v,
+      };
+    }
+    return _deck!;
+  }
+
+  /// Words from skipped units that were never practised; a few are let in each day.
+  int get _newLeft {
+    _rollDay();
+    return max(0, newWordsPerDay - (qProg['newWords'] ?? 0));
+  }
+
+  int get dueCount => srsDueCount(deck.keys, srs, now);
+
+  /// Words for the next review: due ones and today's new ones. With [early], tops up with the weakest words.
+  List<String> reviewWords({int size = 15, bool early = false}) {
+    final l = srsPick(deck.keys, srs, now, size: size, maxNew: _newLeft);
+    if (!early || l.length >= size) return l;
+    final t = now;
+    final rest = [for (final k in deck.keys) if (srs[k] != null && !l.contains(k)) k]
+      ..sort((a, b) => srs[a]!.recall(t).compareTo(srs[b]!.recall(t)));
+    return [...l, ...rest.take(size - l.length)];
+  }
+
+  /// Records an answer about one word. Called by every lesson, review and flashcard.
+  void gradeWord(String pt, Grade g) {
+    if (srs[pt] == null && deck.containsKey(pt)) {
+      _rollDay();
+      qProg['newWords'] = (qProg['newWords'] ?? 0) + 1;
+    }
+    srs[pt] = srsGrade(srs[pt], g, now);
+    _srsDirty = true;
+    _save();
+  }
+
+  int strengthCount(Strength s) => [
+        for (final k in deck.keys)
+          if ((srs[k]?.strength ?? Strength.fresh) == s) k
+      ].length;
+  int get strongWords => strengthCount(Strength.strong);
+
+  /// Share of practised words the user probably still knows right now, 0..1; null before any practice.
+  double? get memoryNow {
+    final t = now;
+    final r = [for (final k in deck.keys) if (srs[k] case final c?) c.recall(t)];
+    return r.isEmpty ? null : r.reduce((a, b) => a + b) / r.length;
+  }
 
   bool isKnown(String pt) => known.contains(pt);
   void markKnown(Iterable<String> pts) => update(() => known.addAll(pts));
@@ -428,7 +524,7 @@ class AppState extends ChangeNotifier {
 
   List<Quest> get quests {
     _rollDay();
-    return questsForDate(now);
+    return questsForDate(now, speaking: speakingEnabled);
   }
 
   int questProgress(Quest q) => min(qProg[q.type.name] ?? 0, q.target);
@@ -440,7 +536,7 @@ class AppState extends ChangeNotifier {
   List<QuestChange> _bump(QType t, int amount, {bool asMax = false}) {
     _rollDay();
     final out = <QuestChange>[];
-    for (final q in questsForDate(now).where((q) => q.type == t)) {
+    for (final q in questsForDate(now, speaking: speakingEnabled).where((q) => q.type == t)) {
       final before = qProg[t.name] ?? 0;
       final after = asMax ? max(before, amount) : before + amount;
       qProg[t.name] = after;
@@ -505,6 +601,7 @@ class AppState extends ChangeNotifier {
         ...cnt,
         'xp': xp,
         'words': wordsLearned,
+        'strong': strongWords,
         'lessons': completed.length,
         'bestStreak': max(cnt['bestStreak'] ?? 0, _streak),
       };
@@ -541,16 +638,19 @@ class AppState extends ChangeNotifier {
     daily[t] = (daily[t] ?? 0) + n;
   }
 
-  /// Applies a finished lesson. [lessonId] null means a practice session.
-  LessonResult finish(String? lessonId, int correctFirst, int total, int seconds, {int maxCombo = 0, bool mistakesSession = false}) {
+  /// Applies a finished lesson. [lessonId] null means a practice session. A [review] of older words earns as much
+  /// as a new lesson, because that is where long-term memory is built. [recalled] and [spoken] feed the quests;
+  /// [missed] are words of this lesson that went wrong.
+  LessonResult finish(String? lessonId, int correctFirst, int total, int seconds,
+      {int maxCombo = 0, bool mistakesSession = false, bool review = false, int recalled = 0, int spoken = 0, Set<String> missed = const {}}) {
     _sync();
     final practice = lessonId == null;
     final acc = total == 0 ? 100 : (correctFirst * 100 / total).round();
     final perfect = acc == 100;
-    final base = practice ? 5 : 10, pb = perfect ? 5 : 0, cb = maxCombo >= 10 ? 4 : maxCombo >= 5 ? 2 : 0;
+    final base = practice && !review ? 5 : 10, pb = perfect ? 5 : 0, cb = maxCombo >= 10 ? 4 : maxCombo >= 5 ? 2 : 0;
     final boosted = boostActive;
     final gain = (base + pb + cb) * (boosted ? 2 : 1);
-    final lessonGems = min(practice ? 3 + (perfect ? 2 : 0) : 5 + (perfect ? 5 : 0) + (cb > 0 ? 2 : 0), 15);
+    final lessonGems = min(practice && !review ? 3 + (perfect ? 2 : 0) : 5 + (perfect ? 5 : 0) + (cb > 0 ? 2 : 0), 15);
 
     final today = dayKey(now), before = streak, goalBefore = todayXp >= dailyGoal;
     final increased = lastActive != today;
@@ -558,6 +658,9 @@ class AppState extends ChangeNotifier {
       _streak = before + 1;
       lastActive = today;
     }
+    // Slack for busy days: a week in a row earns a free day off.
+    final freezeEarned = increased && _streak % 7 == 0 && freezes < maxFreezes;
+    if (freezeEarned) freezes++;
     cnt['bestStreak'] = max(cnt['bestStreak'] ?? 0, _streak);
     _addXp(gain);
     final goalNow = !goalBefore && todayXp >= dailyGoal;
@@ -572,7 +675,15 @@ class AppState extends ChangeNotifier {
     } else {
       lessonLevel[lessonId] = min(5, levelOf(lessonId) + 1);
       completed.add(lessonId);
+      // Every word of the lesson enters the review schedule, also those that only appeared once.
+      for (final v in lessonIndex[lessonId] == null ? const <Vocab>[] : allLessons[lessonIndex[lessonId]!].vocab) {
+        if (srs[v.pt] == null && !known.contains(v.pt)) {
+          srs[v.pt] = srsGrade(null, missed.contains(v.pt) ? Grade.again : Grade.good, now);
+          _srsDirty = true;
+        }
+      }
     }
+    if (review) cnt['reviews'] = (cnt['reviews'] ?? 0) + 1;
     if (perfect && !practice) cnt['perfect'] = (cnt['perfect'] ?? 0) + 1;
     cnt['bestCombo'] = max(cnt['bestCombo'] ?? 0, maxCombo);
     final h = now.hour;
@@ -585,7 +696,9 @@ class AppState extends ChangeNotifier {
       if (!practice) ..._bump(QType.lessons, 1),
       if (perfect && !practice) ..._bump(QType.perfect, 1),
       ..._bump(QType.combo, maxCombo, asMax: true),
-      if (mistakesSession) ..._bump(QType.mistakes, 1),
+      if (mistakesSession || review) ..._bump(QType.mistakes, 1),
+      if (recalled > 0) ..._bump(QType.recall, recalled),
+      if (spoken > 0) ..._bump(QType.speak, spoken),
     ];
     _checkAch();
     _save();
@@ -596,6 +709,7 @@ class AppState extends ChangeNotifier {
       xp: gain, baseXp: base * (boosted ? 2 : 1), perfectBonus: pb * (boosted ? 2 : 1), comboBonus: cb * (boosted ? 2 : 1),
       accuracy: acc, seconds: seconds, streak: _streak, streakIncreased: increased, gems: gemsGot, boosted: boosted,
       goalReached: goalNow, monthlyBadge: _monthlyJustDone, milestone: ms, quests: qc,
+      freezeEarned: freezeEarned, recalled: recalled,
     );
   }
 

@@ -4,6 +4,7 @@ import '../state/account.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/chunky.dart';
+import '../widgets/icons.dart';
 import 'auth.dart';
 
 class LeaguesPage extends StatefulWidget {
@@ -61,11 +62,19 @@ class _LeaguesPageState extends State<LeaguesPage> {
     return d.inDays > 0 ? '${d.inDays}d ${d.inHours % 24}h' : '${d.inHours}h ${d.inMinutes % 60}m';
   }
 
-  Widget _msg(String emoji, String title, String body, List<Widget> actions) => Center(
+  /// Your week against your own last week, which you can beat whatever the others do.
+  String? _ownWeek() {
+    final start = weekStartOf(DateTime.now());
+    final now = weekXpOf(app.daily, start), before = weekXpOf(app.daily, start.subtract(const Duration(days: 7)));
+    if (before == 0) return null;
+    return now >= before ? 'You beat your own last week ($before XP)' : '${before - now} XP to match your last week';
+  }
+
+  Widget _msg(Ic icon, String title, String body, List<Widget> actions) => Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(28),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(emoji, style: const TextStyle(fontSize: 64)),
+            AppIcon(icon, size: 80),
             const SizedBox(height: 8),
             Text(title, textAlign: TextAlign.center, style: ts(22)),
             const SizedBox(height: 8),
@@ -81,7 +90,7 @@ class _LeaguesPageState extends State<LeaguesPage> {
         listenable: account,
         builder: (_, _) {
           if (!account.signedIn) {
-            return _msg('🏆', 'Compete in weekly leagues', 'Leagues need a free account so you can climb the ranks against other learners. Everything else works without one.', [
+            return _msg(Ic.trophy, 'Compete in weekly leagues', 'Leagues need a free account so you can climb the ranks against other learners. Everything else works without one.', [
               BigButton('CREATE ACCOUNT', onTap: () => Navigator.push(context, slideUp(const AuthScreen()))),
               const SizedBox(height: 10),
               SocialButtons(onSignedIn: () {}),
@@ -91,7 +100,7 @@ class _LeaguesPageState extends State<LeaguesPage> {
           final d = data;
           if (d == null) {
             return error != null
-                ? _msg('📡', 'Leagues are unavailable', error!, [BigButton('TRY AGAIN', color: C.blue, edge: C.blueD, onTap: loading ? null : _load)])
+                ? _msg(Ic.cloud, 'Leagues are unavailable', error!, [BigButton('TRY AGAIN', color: C.blue, edge: C.blueD, onTap: loading ? null : _load)])
                 : const Center(child: CircularProgressIndicator());
           }
           return _board(d);
@@ -106,16 +115,13 @@ class _LeaguesPageState extends State<LeaguesPage> {
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
         child: Row(children: [
-          Container(
-            width: 64, height: 64, alignment: Alignment.center,
-            decoration: BoxDecoration(color: lg.color.withValues(alpha: .2), shape: BoxShape.circle, border: Border.all(color: lg.color, width: 3)),
-            child: Text(lg.emoji, style: const TextStyle(fontSize: 32)),
-          ),
+          LeagueBadge(d.tier, lg.color, size: 64),
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Liga ${lg.name}', style: ts(24, color: lg.color)),
               Text('Top ${d.promoteTop} move up. Ends in ${_left(d.endsAt)}', style: ts(13, color: C.sub, w: FontWeight.w700)),
+              if (_ownWeek() case final t?) Text(t, style: ts(13, color: C.greenD, w: FontWeight.w800)),
             ]),
           ),
           Column(children: [Text('${me?.xp ?? 0}', style: ts(22, color: C.yellowD)), Text('XP this week', style: ts(11, color: C.sub))]),
@@ -126,7 +132,7 @@ class _LeaguesPageState extends State<LeaguesPage> {
           width: double.infinity, margin: const EdgeInsets.fromLTRB(20, 0, 20, 8), padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(color: last.change == 'promoted' ? C.greenL : last.change == 'demoted' ? C.redL : C.blueL, borderRadius: BorderRadius.circular(12)),
           child: Text(
-            'Last week: #${last.rank} in ${leagueDefs[last.tier].name} - ${last.change == 'promoted' ? 'promoted! 🎉' : last.change == 'demoted' ? 'moved down' : 'you stayed'}',
+            'Last week: #${last.rank} in ${leagueDefs[last.tier].name} - ${last.change == 'promoted' ? 'promoted!' : last.change == 'demoted' ? 'moved down' : 'you stayed'}',
             textAlign: TextAlign.center, style: ts(14),
           ),
         ),
@@ -140,7 +146,7 @@ class _LeaguesPageState extends State<LeaguesPage> {
             itemBuilder: (_, i) {
               final up = d.tier < leagueDefs.length - 1 && rows[i].xp > 0 && i < d.promoteTop;
               final down = demoteOn && i >= rows.length - d.demoteBottom;
-              return _row(rows[i], i, up, down, marker: i == d.promoteTop - 1 && up ? '⬆️ ' : i == rows.length - d.demoteBottom && down ? '⬇️ ' : null);
+              return _row(rows[i], i, up, down, marker: i == d.promoteTop - 1 && up ? Icons.arrow_upward_rounded : i == rows.length - d.demoteBottom && down ? Icons.arrow_downward_rounded : null);
             },
           ),
         ),
@@ -148,7 +154,7 @@ class _LeaguesPageState extends State<LeaguesPage> {
     ]);
   }
 
-  Widget _row(LeagueEntry r, int i, bool up, bool down, {String? marker}) => Container(
+  Widget _row(LeagueEntry r, int i, bool up, bool down, {IconData? marker}) => Container(
         height: rowH,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
@@ -164,7 +170,7 @@ class _LeaguesPageState extends State<LeaguesPage> {
           ),
           const SizedBox(width: 12),
           Expanded(child: Text(r.me ? '${r.name} (you)' : r.name, overflow: TextOverflow.ellipsis, style: ts(16, color: r.me ? C.blue : C.text))),
-          if (marker != null) Text(marker, style: const TextStyle(fontSize: 14)),
+          if (marker != null) Icon(marker, size: 18, color: up ? C.green : C.red),
           Text('${r.xp} XP', style: ts(15, color: C.sub)),
         ]),
       );

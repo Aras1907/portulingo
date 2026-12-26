@@ -5,6 +5,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/chunky.dart';
 import '../widgets/common.dart';
+import '../widgets/icons.dart';
 import '../widgets/mascot_slot.dart';
 
 class QuestsPage extends StatelessWidget {
@@ -35,12 +36,12 @@ class QuestsPage extends StatelessWidget {
       decoration: BoxDecoration(color: C.card, border: Border.all(color: C.line, width: 2), borderRadius: BorderRadius.circular(18)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Text(done ? '🏅' : '🗓️', style: const TextStyle(fontSize: 34)),
+          AppIcon(done ? Ic.medal : Ic.calendar, size: 42),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Monthly challenge', style: ts(18)),
-              Text(done ? 'Badge earned this month!' : 'Complete $monthlyTarget quests: +$monthlyGems 💎 and a badge', style: ts(13, color: C.sub, w: FontWeight.w700)),
+              Text(done ? 'Badge earned this month!' : 'Complete $monthlyTarget quests: +$monthlyGems gems and a badge', style: ts(13, color: C.sub, w: FontWeight.w700)),
             ]),
           ),
         ]),
@@ -75,7 +76,7 @@ class QuestCard extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: C.card, border: Border.all(color: done ? C.green : C.line, width: 2), borderRadius: BorderRadius.circular(18)),
         child: Row(children: [
-          Text(q.emoji, style: const TextStyle(fontSize: 34)),
+          AppIcon(q.icon, size: 42),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -96,7 +97,7 @@ class QuestCard extends StatelessWidget {
               depth: 4,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               onTap: done ? () { Sfx.match(); app.claimQuest(q); } : null,
-              child: Text(done ? 'CLAIM\n💎 ${q.gems}' : '💎 ${q.gems}', textAlign: TextAlign.center, style: ts(13, color: done ? Colors.white : C.sub)),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [if (done) Text('CLAIM', style: ts(13, color: Colors.white)), gemLabel('${q.gems}', size: 14, color: done ? Colors.white : C.sub)]),
             ),
         ]),
       ),
@@ -162,7 +163,7 @@ class _ChestState extends State<_Chest> with SingleTickerProviderStateMixin {
             final t = c.value;
             return Transform.rotate(
               angle: sin(t * 28) * .25 * (1 - t),
-              child: Transform.scale(scale: 1 + .5 * sin(t * pi), child: Text(opened ? '📭' : (opening && t > .85 ? '✨' : '🎁'), style: const TextStyle(fontSize: 48))),
+              child: Transform.scale(scale: 1 + .5 * sin(t * pi), child: AppIcon(opened || opening && t > .85 ? Ic.chestOpen : Ic.chest, size: 56)),
             );
           },
         ),

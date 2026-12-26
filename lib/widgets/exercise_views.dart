@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../characters/characters.dart';
 import '../data/dictionary.dart';
 import '../logic/checker.dart';
-import '../logic/generator.dart' show typeEnPrompt;
 import '../logic/speech_input.dart';
 import '../models.dart';
 import '../sfx.dart';
@@ -13,6 +12,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../tts.dart';
 import 'chunky.dart';
+import 'icons.dart';
 
 typedef OnAnswer = void Function(String? answer);
 
@@ -256,7 +256,7 @@ class SpeakerButton extends StatelessWidget {
         color: C.blueL,
         edge: C.lineD,
         onTap: () => Speech.speak(text, slow: true),
-        child: Text('🐢', style: TextStyle(fontSize: big ? 24 : 16)),
+        child: AppIcon(Ic.turtle, size: big ? 32 : 21),
       ),
     ]);
   }
@@ -342,9 +342,14 @@ class _PickState extends State<_Pick> with _AutoSpeak {
               size: c.charSize,
               verdict: c.verdict,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                SpeakerButton(ex.speak!),
-                const SizedBox(width: 10),
-                Flexible(child: HintText(ex.sentence!, style: ink, enabled: c.hints)),
+                // The recording says the missing word, so it comes after the answer; the meaning is the clue.
+                if (c.locked) ...[SpeakerButton(ex.speak!), const SizedBox(width: 10)],
+                Flexible(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    HintText(ex.sentence!, style: ink, enabled: c.hints),
+                    if (ex.gloss != null) Text(ex.gloss!, style: ts(14, color: const Color(0xFF66768F), w: FontWeight.w600)),
+                  ]),
+                ),
               ]),
             ),
           )

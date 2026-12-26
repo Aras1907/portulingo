@@ -4,6 +4,7 @@ import '../theme.dart';
 import '../widgets/mascot_slot.dart';
 import '../widgets/chunky.dart';
 import '../widgets/common.dart';
+import '../widgets/icons.dart';
 
 class ShopScreen extends StatefulWidget {
   const ShopScreen({super.key});
@@ -33,9 +34,9 @@ class _ShopScreenState extends State<ShopScreen> {
               const SizedBox(height: 14),
               Text('Power-ups', style: ts(18)),
               const SizedBox(height: 10),
-              _item('❄️', 'Streak freeze', 'Saves your streak for one missed day. Owned ${app.freezes}/$maxFreezes', freezeCost,
+              _item(const AppIcon(Ic.freeze, size: 44), 'Streak freeze', 'Saves your streak for one missed day. Owned ${app.freezes}/$maxFreezes', freezeCost,
                   app.freezes >= maxFreezes ? 'MAX' : null, () => buy(app.buyFreeze())),
-              _item('⚡', 'Double XP', '15 minutes of 2x XP${app.boostActive ? ' (${app.boostLeft.inMinutes + 1} min left, buying adds time)' : ''}', boostCost, null, () => buy(app.buyBoost())),
+              _item(const AppIcon(Ic.bolt, size: 44), 'Double XP', '15 minutes of 2x XP${app.boostActive ? ' (${app.boostLeft.inMinutes + 1} min left, buying adds time)' : ''}', boostCost, null, () => buy(app.buyBoost())),
               const SizedBox(height: 14),
               Text('Mascot outfits', style: ts(18)),
               const SizedBox(height: 10),
@@ -45,13 +46,13 @@ class _ShopScreenState extends State<ShopScreen> {
         ),
       );
 
-  Widget _item(String e, String title, String sub, int price, String? disabled, VoidCallback onBuy, {Widget? action}) => Padding(
+  Widget _item(Widget e, String title, String sub, int price, String? disabled, VoidCallback onBuy, {Widget? action}) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: C.card, border: Border.all(color: C.line, width: 2), borderRadius: BorderRadius.circular(18)),
           child: Row(children: [
-            Text(e, style: const TextStyle(fontSize: 38)),
+            e,
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -73,14 +74,14 @@ class _ShopScreenState extends State<ShopScreen> {
       depth: 4,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       onTap: off ? null : onBuy,
-      child: Text(off ? disabled : '💎 $price', style: ts(14, color: off ? C.sub : Colors.white)),
+      child: off ? Text(disabled, style: ts(14, color: C.sub)) : gemLabel('$price', color: Colors.white),
     );
   }
 
   Widget _cosmetic(Cosmetic c, void Function(String?) buy) {
     final owned = app.owns(c.id), on = app.equipped[c.slot] == c.id;
     final sub = '${c.slot[0].toUpperCase()}${c.slot.substring(1)}${on ? ' - equipped' : ''}';
-    return GestureDetector(onTap: () => setState(() => preview = c.id), child: _item(c.emoji, c.name, sub, c.price, null, () => buy(app.buyCosmetic(c.id)),
+    return GestureDetector(onTap: () => setState(() => preview = c.id), child: _item(TickerMode(enabled: false, child: MascotSlot(size: 52, outfit: {c.slot: c.id})), c.name, sub, c.price, null, () => buy(app.buyCosmetic(c.id)),
         action: !owned ? null : Chunky(
           color: on ? C.green : C.card,
           edge: on ? C.greenD : C.line,

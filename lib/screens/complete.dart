@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../widgets/celebrate.dart';
 import '../widgets/chunky.dart';
 import '../widgets/common.dart';
+import '../widgets/icons.dart';
 import 'home.dart';
 import 'streak.dart';
 
@@ -134,7 +135,7 @@ class _CompleteScreenState extends State<CompleteScreen> {
       children: [
         _pop(
           widget.legendary
-              ? const Text('🏆', style: TextStyle(fontSize: 100))
+              ? const AppIcon(Ic.trophy, size: 120)
               : CharacterView(Cast.galo, mood: Mood.celebrate, size: 130),
           ms: 900,
         ),
@@ -149,7 +150,8 @@ class _CompleteScreenState extends State<CompleteScreen> {
         Text(
           r.accuracy == 100
               ? 'Perfeito! Zero mistakes.'
-              : 'Muito bem! Keep it up.',
+              : 'Muito bem! The ones you missed will come back.',
+          textAlign: TextAlign.center,
           style: ts(16, color: C.sub, w: FontWeight.w700),
         ),
         const SizedBox(height: 24),
@@ -175,24 +177,26 @@ class _CompleteScreenState extends State<CompleteScreen> {
           runSpacing: 6,
           alignment: WrapAlignment.center,
           children: [
-            if (r.perfectBonus > 0) _chip('🎯 Perfect +${r.perfectBonus}'),
-            if (r.comboBonus > 0) _chip('🔥 Combo +${r.comboBonus}'),
-            if (r.boosted) _chip('⚡ Double XP'),
-            _chip('💎 +${r.gems}'),
+            if (r.recalled > 0) _chip(Ic.brain, r.recalled == 1 ? '1 word remembered' : '${r.recalled} words remembered'),
+            if (r.perfectBonus > 0) _chip(Ic.target, 'Perfect +${r.perfectBonus}'),
+            if (r.comboBonus > 0) _chip(Ic.flame, 'Combo +${r.comboBonus}'),
+            if (r.boosted) _chip(Ic.bolt, 'Double XP'),
+            if (r.freezeEarned) _chip(Ic.freeze, 'Free day off earned'),
+            _chip(Ic.gem, '+${r.gems}'),
           ],
         ),
       ],
     );
   }
 
-  Widget _chip(String t) => Container(
+  Widget _chip(Ic icon, String t) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
     decoration: BoxDecoration(
       color: C.card,
       border: Border.all(color: C.line, width: 2),
       borderRadius: BorderRadius.circular(20),
     ),
-    child: Text(t, style: ts(14)),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [AppIcon(icon, size: 20), const SizedBox(width: 6), Text(t, style: ts(14))]),
   );
 
   Widget _streak() {
@@ -200,7 +204,7 @@ class _CompleteScreenState extends State<CompleteScreen> {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        _pop(const Text('🔥', style: TextStyle(fontSize: 120))),
+        _pop(const AppIcon(Ic.flame, size: 140)),
         TweenAnimationBuilder<int>(
           tween: IntTween(begin: r.streak - 1, end: r.streak),
           duration: const Duration(milliseconds: 900),
@@ -228,10 +232,7 @@ class _CompleteScreenState extends State<CompleteScreen> {
                       shape: BoxShape.circle,
                       color: on ? C.yellow : C.locked,
                     ),
-                    child: Text(
-                      on ? '🔥' : '',
-                      style: const TextStyle(fontSize: 18),
-                    ),
+                    child: on ? const AppIcon(Ic.flame, size: 22) : null,
                   );
                 },
               ),
@@ -247,13 +248,13 @@ class _CompleteScreenState extends State<CompleteScreen> {
       GoalRing(
         value: 1,
         size: 150,
-        child: const Text('🎯', style: TextStyle(fontSize: 56)),
+        child: const AppIcon(Ic.target, size: 72),
       ),
       const SizedBox(height: 20),
       Text('Meta diária atingida!', style: ts(28, color: C.green)),
       const SizedBox(height: 6),
       Text(
-        '${app.todayXp} / ${app.dailyGoal} XP today  ·  💎 +5',
+        '${app.todayXp} / ${app.dailyGoal} XP today · +5 gems',
         style: ts(16, color: C.sub, w: FontWeight.w700),
       ),
     ],
@@ -279,7 +280,7 @@ class _CompleteScreenState extends State<CompleteScreen> {
             ),
             child: Row(
               children: [
-                Text(c.quest.emoji, style: const TextStyle(fontSize: 30)),
+                AppIcon(c.quest.icon, size: 36),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -310,7 +311,7 @@ class _CompleteScreenState extends State<CompleteScreen> {
                 if (c.justCompleted)
                   const Padding(
                     padding: EdgeInsets.only(left: 8),
-                    child: Text('✅', style: TextStyle(fontSize: 26)),
+                    child: Icon(Icons.check_circle_rounded, color: C.green, size: 28),
                   ),
               ],
             ),
@@ -318,7 +319,7 @@ class _CompleteScreenState extends State<CompleteScreen> {
         ),
       if (r.monthlyBadge)
         Text(
-          '🏅 Monthly challenge complete! +$monthlyGems 💎',
+          'Monthly challenge complete! +$monthlyGems gems',
           style: ts(16, color: C.yellowD),
         ),
       const SizedBox(height: 4),

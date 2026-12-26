@@ -5,6 +5,7 @@ import '../sfx.dart';
 import '../theme.dart';
 import '../tts.dart';
 import '../widgets/chunky.dart';
+import '../widgets/icons.dart';
 import '../widgets/common.dart';
 import '../widgets/mascot_slot.dart';
 
@@ -29,9 +30,9 @@ class SoundsScreen extends StatelessWidget {
             Text(t.explanation, style: ts(15, color: C.sub, w: FontWeight.w700, h: 1.4)),
             const SizedBox(height: 16),
             Row(children: [
-              Expanded(child: Chunky(color: C.blue, edge: C.blueD, onTap: () => Speech.speak(spoken(t)), child: Center(child: Text('🔊 NORMAL', style: ts(14, color: Colors.white))))),
+              Expanded(child: Chunky(color: C.blue, edge: C.blueD, onTap: () => Speech.speak(spoken(t)), child: Center(child: Text('NORMAL', style: ts(14, color: Colors.white))))),
               const SizedBox(width: 12),
-              Expanded(child: Chunky(color: C.blue, edge: C.blueD, onTap: () => Speech.speak(spoken(t), slow: true), child: Center(child: Text('🐢 SLOW', style: ts(14, color: Colors.white))))),
+              Expanded(child: Chunky(color: C.blue, edge: C.blueD, onTap: () => Speech.speak(spoken(t), slow: true), child: Center(child: Text('SLOW', style: ts(14, color: Colors.white))))),
             ]),
           ]),
         ));
@@ -43,7 +44,7 @@ class SoundsScreen extends StatelessWidget {
         body: ListView(padding: const EdgeInsets.all(20), children: [
           Text('Tap a card to hear it and read how to say it.', style: ts(14, color: C.sub, w: FontWeight.w700)),
           const SizedBox(height: 14),
-          BigButton('🎧  LEARN THE SOUNDS (QUIZ)', color: C.green, edge: C.greenD, onTap: () => Navigator.push(context, slideUp(const SoundDrill()))),
+          BigButton('LEARN THE SOUNDS (QUIZ)', color: C.green, edge: C.greenD, onTap: () => Navigator.push(context, slideUp(const SoundDrill()))),
           for (final (name, a, b) in _groups) ...[
             const SizedBox(height: 14),
             Text(name, style: ts(18)),
@@ -149,7 +150,7 @@ class _SoundDrillState extends State<SoundDrill> {
                 Row(children: [
                   Chunky(color: C.blue, edge: C.blueD, onTap: () => Speech.speak(answer), child: const Icon(Icons.volume_up_rounded, color: Colors.white, size: 36)),
                   const SizedBox(width: 12),
-                  Chunky(color: C.blue, edge: C.blueD, onTap: () => Speech.speak(answer, slow: true), child: const Text('🐢', style: TextStyle(fontSize: 30))),
+                  Chunky(color: C.blue, edge: C.blueD, onTap: () => Speech.speak(answer, slow: true), child: const IconTile(Ic.turtle, size: 36)),
                 ]),
                 const SizedBox(height: 24),
                 for (final o in options)

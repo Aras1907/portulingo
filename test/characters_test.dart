@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:portulingo/characters/characters.dart';
 import 'package:portulingo/sfx.dart';
 
+import 'icon_art.dart';
+
 const _out = '/tmp/claude-1000/s/050009436548/scratchpad/chars';
 
 Future<void> _save(
@@ -112,152 +114,42 @@ void main() {
     }
   });
 
-  // Run with ICONS=1 to regenerate android launcher icons.
+  // Run with ICONS=1 to regenerate the launcher, web and store icons from icon_art.dart.
   testWidgets('launcher icons', (t) async {
     if (Platform.environment['ICONS'] != '1') return;
-    const sizes = {
-      'mdpi': 48,
-      'hdpi': 72,
-      'xhdpi': 96,
-      'xxhdpi': 144,
-      'xxxhdpi': 192,
-    };
-    await t.runAsync(() async {
-      for (final (suffix, radius) in [('', 0.22), ('_round', 0.5)]) {
-        for (final e in sizes.entries) {
-          final s = e.value.toDouble();
-          final rec = ui.PictureRecorder();
-          final canvas = Canvas(rec);
-          canvas.drawRRect(
-            RRect.fromRectAndRadius(
-              Rect.fromLTWH(0, 0, s, s),
-              Radius.circular(s * radius),
-            ),
-            Paint()
-              ..shader = ui.Gradient.linear(Offset.zero, Offset(0, s), const [
-                Color(0xFF3C8CF0),
-                Color(0xFF1F6FD9),
-              ]),
-          );
-          canvas.save();
-          canvas.clipRRect(
-            RRect.fromRectAndRadius(
-              Rect.fromLTWH(0, 0, s, s),
-              Radius.circular(s * radius),
-            ),
-          );
-          canvas.translate(-s * 0.025, -s * 0.06);
-          CharacterPainter(
-            Cast.galo,
-            Mood.happy,
-            const AlwaysStoppedAnimation(0),
-            shadow: false,
-          ).paint(canvas, Size.square(s * 1.05));
-          canvas.restore();
-          final img = await rec.endRecording().toImage(e.value, e.value);
-          final data = await img.toByteData(format: ui.ImageByteFormat.png);
-          await File(
-            'android/app/src/main/res/mipmap-${e.key}/ic_launcher$suffix.png',
-          ).writeAsBytes(data!.buffer.asUint8List());
-          if (e.key == 'xxxhdpi' && suffix.isEmpty) {
-            await File('$_out/icon192.png')
-                .writeAsBytes(data.buffer.asUint8List());
-          }
-        }
-      }
+    Future<void> png(String path, int size, void Function(Canvas) draw) async {
+      final rec = ui.PictureRecorder();
+      draw(Canvas(rec));
+      final img = await rec.endRecording().toImage(size, size);
+      final data = await img.toByteData(format: ui.ImageByteFormat.png);
+      await File(path).writeAsBytes(data!.buffer.asUint8List());
+    }
 
-      // Adaptive icon layers (Android 8+): 108dp canvas; the launcher masks it to its own shape and only
-      // the centre 66dp is always visible, so Galo sits inside that safe zone.
-      const adaptive = {
-        'mdpi': 108,
-        'hdpi': 162,
-        'xhdpi': 216,
-        'xxhdpi': 324,
-        'xxxhdpi': 432,
-      };
-      for (final e in adaptive.entries) {
-        final s = e.value.toDouble();
+    await t.runAsync(() async {
+      const density = {'mdpi': 1.0, 'hdpi': 1.5, 'xhdpi': 2.0, 'xxhdpi': 3.0, 'xxxhdpi': 4.0};
+      for (final MapEntry(key: d, value: k) in density.entries) {
+        final dir = 'android/app/src/main/res/mipmap-$d';
+        await png('$dir/ic_launcher.png', (48 * k).round(), (c) => paintIcon(c, 48 * k, radius: .22));
+        await png('$dir/ic_launcher_round.png', (48 * k).round(), (c) => paintIcon(c, 48 * k, radius: .5));
+        // Android 8+: the launcher masks this layer to its own shape. The background is a drawable.
         for (final mono in [false, true]) {
-          final rec = ui.PictureRecorder();
-          final canvas = Canvas(rec);
-          // Monochrome (themed icons, Android 13+) uses only the alpha: a white silhouette the system tints.
-          final g = s * 0.66;
-          if (mono) canvas.save();
-          canvas.translate((s - g) / 2 - g * 0.02, (s - g) / 2 - g * 0.03);
-          if (mono) {
-            canvas.saveLayer(
-              null,
-              Paint()
-                ..colorFilter = const ColorFilter.mode(
-                  Colors.white,
-                  BlendMode.srcIn,
-                ),
-            );
-          }
-          CharacterPainter(
-            Cast.galo,
-            Mood.happy,
-            const AlwaysStoppedAnimation(0),
-            shadow: false,
-          ).paint(canvas, Size.square(g));
-          if (mono) {
-            canvas.restore();
-            // Cut Galo's bright details (eyes, beak, heart, flowers) out of the silhouette so he stays readable;
-            // only inside the body, so the bright tail feathers keep their shape.
-            canvas.clipPath(
-              Path()..addOval(
-                Rect.fromLTRB(g * 0.24, g * 0.30, g * 0.76, g * 0.95),
-              ),
-            );
-            canvas.saveLayer(
-              null,
-              Paint()
-                ..blendMode = BlendMode.dstOut
-                ..colorFilter = const ColorFilter.matrix([
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  0,
-                  4,
-                  4,
-                  4,
-                  0,
-                  -1402,
-                ]),
-            );
-            CharacterPainter(
-              Cast.galo,
-              Mood.happy,
-              const AlwaysStoppedAnimation(0),
-              shadow: false,
-            ).paint(canvas, Size.square(g));
-            canvas.restore();
-            canvas.restore();
-          }
-          final img = await rec.endRecording().toImage(e.value, e.value);
-          final data = await img.toByteData(format: ui.ImageByteFormat.png);
-          final name = mono
-              ? 'ic_launcher_monochrome'
-              : 'ic_launcher_foreground';
-          await File('android/app/src/main/res/mipmap-${e.key}/$name.png')
-              .writeAsBytes(data!.buffer.asUint8List());
+          await png('$dir/ic_launcher_${mono ? 'monochrome' : 'foreground'}.png', (108 * k).round(), (c) {
+            c.scale(1.08 * k);
+            paintIconGalo(c, mono: mono);
+          });
         }
       }
+      for (final s in [192, 512]) {
+        await png('web/icons/Icon-$s.png', s, (c) => paintIcon(c, s.toDouble(), radius: .22));
+        await png('web/icons/Icon-maskable-$s.png', s, (c) => paintIcon(c, s.toDouble(), zoom: 1.25));
+      }
+      await png('web/favicon.png', 64, (c) => paintIcon(c, 64, radius: .22));
+      await png('web_public/icon.png', 192, (c) => paintIcon(c, 192, radius: .22));
+      await png('store/icon-512.png', 512, (c) => paintIcon(c, 512)); // Play rounds it itself
     });
   });
 
-  // Run with STORE=1 to render the Play Store icon (store/icon-512.png) and large character art for store graphics.
+  // Run with STORE=1 to render large character art for store graphics.
   testWidgets('store art', (t) async {
     if (Platform.environment['STORE'] != '1') return;
     Future<void> paint(
@@ -275,26 +167,6 @@ void main() {
     }
 
     await t.runAsync(() async {
-      // Play masks the icon itself, so it's a full square.
-      await paint('store/icon-512.png', 512, 512, (c) {
-        const s = 512.0;
-        c.drawRect(
-          const Rect.fromLTWH(0, 0, s, s),
-          Paint()
-            ..shader = ui.Gradient.linear(
-              Offset.zero,
-              const Offset(0, s),
-              const [Color(0xFF3C8CF0), Color(0xFF1F6FD9)],
-            ),
-        );
-        c.translate(-s * 0.025, -s * 0.06);
-        CharacterPainter(
-          Cast.galo,
-          Mood.happy,
-          const AlwaysStoppedAnimation(0),
-          shadow: false,
-        ).paint(c, const Size.square(s * 1.05));
-      });
       for (final cast in Cast.values) {
         await paint('$_out/store/${cast.id}.png', 600, 600, (c) {
           CharacterPainter(

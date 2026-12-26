@@ -15,8 +15,30 @@ class CharacterView extends StatefulWidget {
 }
 
 class _CharacterViewState extends State<CharacterView> with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 3200))..repeat();
+  // Characters move for a moment and then rest. A loop that never ends redraws the screen 60 times a second
+  // for as long as the app is open, which is what made laptops and phones warm.
+  late final AnimationController _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 3200));
+
+  int get _loops => switch (widget.mood) { Mood.talking => 20, Mood.celebrate => 3, _ => 2 };
+
+  void _play() => _ctrl.repeat(count: _loops);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _ctrl.value = 0;
+    } else if (_ctrl.value == 0 && !_ctrl.isAnimating) {
+      _play();
+    }
+  }
+
+  @override
+  void didUpdateWidget(CharacterView old) {
+    super.didUpdateWidget(old);
+    if (old.mood == widget.mood && old.cast == widget.cast) return;
+    if (!(MediaQuery.maybeDisableAnimationsOf(context) ?? false)) _play();
+  }
 
   @override
   void dispose() {

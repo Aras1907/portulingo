@@ -8,7 +8,7 @@ import 'app_state.dart';
 
 /// Keys that stay on this device and are never uploaded or overwritten by a restore.
 const deviceOnlyKeys = {
-  'themeMode', 'soundEnabled', 'hapticsEnabled', 'speakingEnabled', 'listeningEnabled',
+  'themeMode', 'soundEnabled', 'hapticsEnabled', 'speakingEnabled', 'listeningEnabled', 'variedVoices',
   'reminderOn', 'reminderMinutes', 'onboarded', 'updateShownAt',
 };
 
