@@ -54,7 +54,16 @@ Every release has one signed APK, so Obtainium needs no extra settings. The app 
   - Rita, a fado singer
   - Bolacha, Tiago's cat
 
-Text-to-speech and speech recognition use the device's **Portuguese (Portugal)** voice. Install it under Android Settings → Text-to-speech / Speech services.
+Text-to-speech uses the device's **Portuguese (Portugal)** voice. Install it under Android Settings → Text-to-speech.
+
+### Speaking exercises
+
+- **Android:** speech is recognised on the device by [Whisper](https://github.com/openai/whisper) base (int8, MIT) through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). The first tap on the mic downloads the model (about 160 MB) once; after that it works offline and no audio leaves the device.
+- **Web:** uses the browser's speech recognition (Chrome, Edge, Safari). Brave blocks it.
+- After each try you see which words were heard, can tap a missed word to hear it slowly, and on Android can play back your own recording.
+- The score says whether your words were **understood**. It does not grade accent or individual sounds, and Whisper does not tell European from Brazilian Portuguese.
+
+On an Android emulator, start it with `tool/run-emulator.sh`: the microphone is off if the emulator runs with `-no-audio` or without host audio.
 
 ## Backend
 

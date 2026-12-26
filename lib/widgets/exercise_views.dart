@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/gestures.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import '../characters/characters.dart';
 import '../data/dictionary.dart';
@@ -240,7 +241,11 @@ class SpeakerButton extends StatelessWidget {
         height: s,
         padding: EdgeInsets.zero,
         onTap: () => Speech.speak(text),
-        child: Icon(Icons.volume_up_rounded, color: Colors.white, size: big ? 38 : 24),
+        // Lights up while this phrase is playing.
+        child: ValueListenableBuilder<String?>(
+          valueListenable: Speech.current,
+          builder: (_, now, _) => Icon(now == text ? Icons.graphic_eq_rounded : Icons.volume_up_rounded, color: now == text ? const Color(0xFFFFE066) : Colors.white, size: big ? 38 : 24),
+        ),
       ),
       const SizedBox(width: 10),
       Chunky(
@@ -715,6 +720,8 @@ class _SpeakState extends State<_Speak> with SingleTickerProviderStateMixin {
   bool listening = false, ready = false;
   String heard = '';
   String? miss; // why the last try heard nothing
+  AudioPlayer? player;
+  final feedbackKey = GlobalKey();
   _Ctx get c => widget.c;
 
   @override
@@ -733,18 +740,20 @@ class _SpeakState extends State<_Speak> with SingleTickerProviderStateMixin {
   @override
   void dispose() {
     pulse.dispose();
-    SpeechInput.stop();
+    player?.dispose();
+    SpeechInput.cancel();
     super.dispose();
   }
 
   Future<void> mic() async {
-    if (!ready || c.locked) return;
+    if (!ready || c.locked || SpeechInput.status.value != null) return;
     if (listening) {
       await SpeechInput.stop(); // _stopped() runs via onEnd
       return;
     }
     Sfx.tap();
     Speech.stop(); // don't let TTS bleed into the mic
+    player?.stop();
     setState(() {
       listening = true;
       heard = '';
@@ -764,17 +773,70 @@ class _SpeakState extends State<_Speak> with SingleTickerProviderStateMixin {
     pulse.stop();
     setState(() {
       listening = false;
-      if (heard.trim().isEmpty) {
+      if (heard.trim().isNotEmpty) {
+        speechMatches(heard, c.ex.answers) ? Sfx.correct() : Sfx.wrong();
+        // bring the word-by-word result into sight on small screens
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final ctx = feedbackKey.currentContext;
+          if (ctx != null && ctx.mounted) Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 250), alignment: .5);
+        });
+      } else {
         miss = switch (error) {
           'error_no_match' || 'error_speech_timeout' || null => "I didn't catch that. Tap the mic and speak a little louder.",
-          'error_network' || 'error_network_timeout' || 'error_server' => 'Speech recognition needs the internet. Check your connection.',
-          'error_permission' || 'error_insufficient_permissions' => 'Allow the microphone for Portulingo in your phone settings.',
+          'error_network' || 'error_network_timeout' || 'error_server' => "This browser couldn't reach its speech service. Brave blocks it: try Chrome or Edge, or check your connection.",
+          'error_download' => "The speech model didn't download. Check your connection and tap again.",
+          'error_retry_ready' => 'Speech model ready. Tap the mic and say it.',
+          'error_silent_mic' => "Your microphone sends only silence. Check that it isn't muted (on an emulator, turn on host audio input).",
+          'error_engine' => "Couldn't check that. Tap the mic to try again.",
+          'error_permission' || 'error_insufficient_permissions' => 'Allow the microphone for Portulingo in your settings.',
           'error_language_not_supported' || 'error_language_unavailable' => 'Install Portuguese for speech recognition in your phone settings.',
           'error_retry' => 'Tap the mic once more.',
           _ => 'The microphone is busy. Tap to try again.',
         };
       }
     });
+  }
+
+  Widget _feedback() {
+    final words = speechWords(heard, c.ex.answers);
+    final hit = words.where((w) => w.$2).length;
+    final pct = words.isEmpty ? 0 : hit * 100 ~/ words.length;
+    final good = speechMatches(heard, c.ex.answers);
+    final lang = SpeechInput.heardLanguage, clip = SpeechInput.recording;
+    return Container(
+      key: feedbackKey,
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: _box(),
+      child: Column(children: [
+        Text(pct == 100 ? 'Excelente! $pct%' : good ? 'Muito bem! $pct%' : 'Not quite: $pct%', style: ts(20, color: good ? C.greenD : C.redD)),
+        const SizedBox(height: 8),
+        Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 6, children: [
+          for (final (word, ok) in words)
+            ActionChip(
+              avatar: Icon(ok ? Icons.check_rounded : Icons.volume_up_rounded, size: 18, color: ok ? C.greenD : C.redD),
+              label: Text(word, style: ts(16, color: ok ? C.greenD : C.redD)),
+              backgroundColor: ok ? C.greenL : C.redL,
+              onPressed: () => Speech.speak(word, slow: !ok),
+            ),
+        ]),
+        if (pct < 100) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Tap a red word to hear it slowly.', style: ts(13, color: C.sub, w: FontWeight.w700))),
+        const SizedBox(height: 8),
+        Text('I heard: “$heard”', textAlign: TextAlign.center, style: ts(15, w: FontWeight.w700)),
+        if (!good && lang != null && lang != 'pt')
+          Padding(padding: const EdgeInsets.only(top: 6), child: Text("That didn't sound like Portuguese to the recognizer (detected: $lang).", textAlign: TextAlign.center, style: ts(13, color: C.redD, w: FontWeight.w700))),
+        if (clip != null)
+          TextButton.icon(
+            icon: const Icon(Icons.hearing_rounded),
+            label: Text('HEAR YOURSELF', style: ts(14, color: C.blue)),
+            onPressed: () {
+              Speech.stop();
+              (player ??= AudioPlayer()).play(BytesSource(clip, mimeType: 'audio/wav'));
+            },
+          ),
+      ]),
+    );
   }
 
   @override
@@ -812,20 +874,23 @@ class _SpeakState extends State<_Speak> with SingleTickerProviderStateMixin {
           ),
         ),
         const SizedBox(height: 10),
-        Text(
-          !ready ? 'Checking the microphone…' : listening ? 'Listening… tap to stop' : heard.isEmpty ? 'Tap the mic and say it' : 'Tap the mic to try again',
-          style: ts(14, color: C.sub, w: FontWeight.w700),
+        // Moves with your voice, so you can see the mic is picking you up.
+        if (listening)
+          ValueListenableBuilder<double>(
+            valueListenable: SpeechInput.level,
+            builder: (_, v, _) => SpeechInput.status.value != null ? const SizedBox() : SizedBox(width: 160, child: LinearProgressIndicator(value: v, minHeight: 8, borderRadius: BorderRadius.circular(4), color: C.green, backgroundColor: C.line)),
+          ),
+        ValueListenableBuilder<String?>(
+          valueListenable: SpeechInput.status,
+          builder: (_, status, _) => Text(
+            status ?? (!ready ? 'Checking the microphone…' : listening ? 'Listening… tap to stop' : heard.isEmpty ? 'Tap the mic and say it' : 'Tap the mic to try again'),
+            textAlign: TextAlign.center,
+            style: ts(14, color: C.sub, w: FontWeight.w700),
+          ),
         ),
         if (miss != null && !listening)
-          Padding(padding: const EdgeInsets.only(top: 8), child: Text(miss!, textAlign: TextAlign.center, style: ts(14, color: C.red, w: FontWeight.w700))),
-        if (heard.isNotEmpty)
-          Container(
-            width: double.infinity,
-            margin: const EdgeInsets.only(top: 10),
-            padding: const EdgeInsets.all(12),
-            decoration: _box(),
-            child: Text('“$heard”', textAlign: TextAlign.center, style: ts(18, w: FontWeight.w700)),
-          ),
+          Padding(padding: const EdgeInsets.only(top: 8), child: Text(miss!, textAlign: TextAlign.center, style: ts(14, color: miss!.startsWith('Speech model ready') ? C.greenD : C.red, w: FontWeight.w700))),
+        if (heard.isNotEmpty) _feedback(),
         if (!c.locked) TextButton(onPressed: widget.onCantSpeak, child: Text("CAN'T SPEAK NOW", style: ts(14, color: C.sub))),
       ]),
     );

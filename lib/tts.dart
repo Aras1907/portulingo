@@ -8,6 +8,9 @@ class Speech {
   /// True while the TTS engine is talking (characters use it to animate).
   static final speaking = ValueNotifier<bool>(false);
 
+  /// The text being spoken, so its button can light up.
+  static final current = ValueNotifier<String?>(null);
+
   static Future<void> _setup() async {
     try {
       _tts.setStartHandler(() => speaking.value = true);
@@ -35,10 +38,12 @@ class Speech {
       await (_init ??= _setup());
       await _tts.setSpeechRate(slow ? 0.25 : 0.45);
       await _tts.stop();
+      current.value = text;
       await _tts.speak(text);
     } catch (_) {
       speaking.value = false; // TTS engine unavailable: stay silent.
     }
+    if (current.value == text) current.value = null;
     onDone?.call();
   }
 
@@ -47,5 +52,6 @@ class Speech {
       await _tts.stop();
     } catch (_) {}
     speaking.value = false;
+    current.value = null;
   }
 }

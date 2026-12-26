@@ -43,6 +43,12 @@ class _LessonScreenState extends State<LessonScreen> {
         speaking: app.speakingEnabled && !app.speakingSkipped && !SpeechInput.unavailable,
       );
 
+  @override
+  void dispose() {
+    SpeechInput.release(); // give the speech model's memory back
+    super.dispose();
+  }
+
   final failed = <Exercise>{};
   final start = DateTime.now();
   int idx = 0, solved = 0, combo = 0, correctFirst = 0;

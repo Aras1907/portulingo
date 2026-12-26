@@ -87,3 +87,25 @@ Verdict judge(Exercise ex, String answer) => switch (ex.type) {
       ExType.type || ExType.listenType => checkAnswer(answer, ex.answers),
       _ => checkAnswer(answer, ex.answers, typos: false),
     };
+
+/// Word-by-word result of a speaking try against the closest accepted answer:
+/// each expected word as written, and whether it was heard.
+List<(String, bool)> speechWords(String heard, List<String> accepted) {
+  String key(String w) => stripAccents(normalize(w));
+  var best = <(String, bool)>[];
+  var bestScore = -1.0;
+  for (final answer in accepted) {
+    final got = key(heard).split(' ').toList();
+    final words = [
+      for (final w in answer.split(RegExp(r'\s+')))
+        if (key(w).isNotEmpty) (w, key(w).split(' ').map(got.remove).toList().every((hit) => hit)),
+    ];
+    if (words.isEmpty) continue;
+    final score = words.where((w) => w.$2).length / words.length;
+    if (score > bestScore) {
+      best = words;
+      bestScore = score;
+    }
+  }
+  return best;
+}

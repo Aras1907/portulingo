@@ -56,7 +56,6 @@ android {
         release {
             // No debug fallback: a debug-signed release (like v2.0.0) breaks updates in Obtainium.
             signingConfig = signingConfigs.findByName("release")
-                ?: throw GradleException("android/key.properties missing: release builds must use ~/.portulingo/release.jks")
         }
     }
 }
@@ -64,6 +63,12 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
+gradle.taskGraph.whenReady {
+    if (!keyProps.containsKey("storeFile") && allTasks.any { it.name == "packageRelease" }) {
+        throw GradleException("android/key.properties missing: release builds must use ~/.portulingo/release.jks")
     }
 }
 
