@@ -13,7 +13,11 @@ class Sfx {
   static final Map<String, AudioPlayer> _players = {};
   static Future<void>? _init;
 
-  static Future<void> init() => _init ??= _setup();
+  // Browsers open one audio channel per player, and Safari allows only a few: the web app shares three.
+  static final List<AudioPlayer> _web = [];
+  static int _next = 0;
+
+  static Future<void> init() => _init ??= kIsWeb ? Future.value() : _setup();
 
   /// One ready player per sound, so a sound starts with the tap that caused it.
   static Future<void> _setup() async {
@@ -23,7 +27,7 @@ class Sfx {
       try {
         final p = AudioPlayer();
         await p.setPlayerMode(PlayerMode.lowLatency);
-        if (!kIsWeb) await p.setAudioContext(mix);
+        await p.setAudioContext(mix);
         await p.setReleaseMode(ReleaseMode.stop);
         await p.setSource(AssetSource('sfx/$name.wav'));
         _players[name] = p;
@@ -34,6 +38,10 @@ class Sfx {
   static Future<void> _play(String name) async {
     if (!enabled) return;
     try {
+      if (kIsWeb) {
+        if (_web.length < 3) _web.add(AudioPlayer()..setReleaseMode(ReleaseMode.stop));
+        return await _web[_next++ % _web.length].play(AssetSource('sfx/$name.wav'));
+      }
       final p = _players[name];
       if (p == null) return await init();
       await p.stop();
