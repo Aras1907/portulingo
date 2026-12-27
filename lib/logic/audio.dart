@@ -108,3 +108,26 @@ class SilenceDetector {
     return _total >= sampleRate * 12;
   }
 }
+
+/// How many ways [hearing] can prepare the same recording.
+const hearings = 3;
+
+/// The recording for listen number [n]. The model hears short sentences better with several listens, each
+/// placed differently in its 1.3 s chunks and the last one slower. The silence after the speech keeps the last word.
+Float32List hearing(Float32List samples, int n) {
+  final speech = n == 2 ? slower(samples) : samples;
+  final lead = n == 0 ? sampleRate * 8 ~/ 10 : sampleRate * 3 ~/ 10;
+  return Float32List(lead + speech.length + sampleRate * 2)..setAll(lead, speech);
+}
+
+/// [samples] stretched to 115% of its length.
+Float32List slower(Float32List samples) {
+  if (samples.isEmpty) return samples;
+  final out = Float32List(samples.length * 115 ~/ 100);
+  for (var i = 0; i < out.length; i++) {
+    final at = i / 1.15, j = at.floor();
+    final a = samples[j], b = samples[min(j + 1, samples.length - 1)];
+    out[i] = a + (b - a) * (at - j);
+  }
+  return out;
+}

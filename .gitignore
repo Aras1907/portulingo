@@ -52,4 +52,4 @@ app.*.map.json
 /web_public/app/
 
 # downloaded by tool/fetch-model.sh
-/assets/whisper/
+/assets/speech/

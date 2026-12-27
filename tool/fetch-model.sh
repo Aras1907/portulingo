@@ -1,14 +1,17 @@
 #!/bin/sh
-# Downloads the Whisper base model that Android builds bundle (too large for git). Run once before building.
+# Downloads the Portuguese speech model that Android builds bundle (too large for git). Run once before building.
+# Kroko-ASR community model (CC BY-SA, https://huggingface.co/Banafo/Kroko-ASR) in sherpa-onnx form.
 set -eu
-dir="$(dirname "$0")/../assets/whisper"
-base=https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base/resolve/bb53ee204431c90d314c1cc08d28d23e5b7927cc
+dir="$(dirname "$0")/../assets/speech"
+base=https://huggingface.co/kouhxp/sherpa-onnx-streaming-zipformer-pt-kroko/resolve/d0472d0660a2f6040132e42da37d6906368bcbb7
 mkdir -p "$dir"
 cd "$dir"
-for f in base-encoder.int8.onnx base-decoder.int8.onnx base-tokens.txt; do
+for f in encoder.onnx decoder.onnx joiner.onnx tokens.txt; do
   [ -f "$f" ] || { curl -fL -o "$f.part" "$base/$f" && mv "$f.part" "$f"; }
 done
 sha256sum -c <<SUMS
-0b8fb1304b6109976038efff5ace81720e00386f3ff6b54ee8c75291ca0a1e11  base-encoder.int8.onnx
-9759d217388a01b3a4c7c15533201067b48ae819c4daafc8624e64b9409dc02d  base-decoder.int8.onnx
+336b9a62fd37d8b94855fcbe0414000aa5f1bd75d4cb907e112bd6b7ef97c52e  encoder.onnx
+2380832dbb1867779a550aea3948776d6a53ffa1cccd075bb7592ebaf21b7638  decoder.onnx
+de7afbc23e7e55af7fed85780690b8f883c62b881fe14d546d9677151581962f  joiner.onnx
+ff7e774b59714285d211a524223885fd9884cb878af97635d10042f56dbc56cd  tokens.txt
 SUMS

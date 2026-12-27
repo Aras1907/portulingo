@@ -8,18 +8,14 @@ import 'package:record/record.dart';
 import 'audio.dart';
 import 'speech_engine_web.dart' if (dart.library.io) 'speech_engine_native.dart';
 
-/// Offline speech recognition with Whisper base (int8) through sherpa-onnx, on Android and the web.
-/// Audio never leaves the device. Whisper has one Portuguese for both Portugal and Brazil, so this checks
-/// that the words are understood, not the accent.
+/// Offline speech recognition with Kroko's Portuguese model (a streaming Zipformer) through sherpa-onnx, on
+/// Android and the web. Audio never leaves the device. It checks that the words are understood, not the accent.
 class SpeechInput {
   /// What is taking time ("Downloading…", "Checking…"), or null.
   static final status = ValueNotifier<String?>(null);
 
   /// Microphone loudness while listening, 0..1.
   static final level = ValueNotifier<double>(0);
-
-  /// Language Whisper heard in the last try, e.g. `pt` or `en`.
-  static String? heardLanguage;
 
   /// The last try as a WAV file, so the learner can compare it with the model voice.
   static Uint8List? recording;
@@ -46,8 +42,16 @@ class SpeechInput {
     return _ok!;
   }
 
+  /// Gets the model ready while the learner reads the sentence. Failures show at the first try.
+  static Future<void> warm() async {
+    try {
+      await SpeechEngine.warm((s) => status.value = s);
+    } catch (_) {}
+  }
+
   /// [onEnd] gets an `error_*` code, or null when it simply finished. The first call may only download.
-  static Future<void> listen(void Function(String words, bool done) onResult, {void Function(String? error)? onEnd}) async {
+  /// The words come as one line per listen; it listens again until [enough] is satisfied, at most [hearings] times.
+  static Future<void> listen(void Function(String words, bool done) onResult, {required bool Function(String words) enough, void Function(String? error)? onEnd}) async {
     final session = ++_session;
     var ended = false;
     void end(String? error) {
@@ -57,7 +61,6 @@ class SpeechInput {
       if (session == _session) onEnd?.call(error);
     }
 
-    heardLanguage = null;
     recording = null;
     try {
       try {
@@ -98,9 +101,13 @@ class SpeechInput {
           final bytes = boosted(phone ? louderChannel(raw) : raw);
           recording = wavFromPcm16(bytes);
           status.value = 'Checking your pronunciation…';
-          final (text, lang) = await SpeechEngine.recognize(samplesFromPcm16(bytes));
-          if (session != _session) return;
-          heardLanguage = lang;
+          final samples = samplesFromPcm16(bytes);
+          var text = '';
+          for (var n = 0; n < hearings && !enough(text); n++) {
+            final words = await SpeechEngine.recognize(hearing(samples, n));
+            if (session != _session) return;
+            if (words.isNotEmpty) text = text.isEmpty ? words : '$text\n$words';
+          }
           status.value = null;
           if (text.isEmpty) return end('error_no_match');
           onResult(text, true);

@@ -73,11 +73,13 @@ The app itself has not been tested in a study. "You probably still know about 86
 
 ### Speaking exercises
 
-- Speech is recognised on the device by [Whisper](https://github.com/openai/whisper) base (int8, MIT) through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). No audio leaves the device.
+- Speech is recognised on the device by [Kroko-ASR](https://huggingface.co/Banafo/Kroko-ASR)'s Portuguese community model (CC BY-SA) through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). No audio leaves the device.
 - **Android:** the model is inside the APK, so it works offline from the start.
 - **Web:** the app downloads the model (about 160 MB) from Hugging Face once and keeps it in the browser.
 - After each try you see which words were heard, can tap a missed word to hear it slowly, and can play back your own recording.
-- The score says whether your words were **understood**. It does not grade accent or individual sounds, and Whisper does not tell European from Brazilian Portuguese.
+- The score says whether your words were **understood**. It does not grade accent, and the model does not tell European from Brazilian Portuguese. Words are compared by sound, so small slips pass, but another real word (galo for gato) does not.
+- Measured on 224 Common Voice 19 clips from 32 speakers who gave Portugal as their accent: 15% word error rate, against 56% for the Whisper base model used before 2.8. The app's check accepts 94% of those sentences, against 33% before. On 120 lesson sentences read by a synthetic European Portuguese voice it accepts 84%, and it catches 99% of wrong words and 85% of wrong words that sound similar. It was not measured on learners.
+- Each try is listened to up to three times, and a word counts if any listen heard it.
 
 On an Android emulator, start it with `tool/run-emulator.sh`: the microphone is off if the emulator runs with `-no-audio` or without host audio.
 

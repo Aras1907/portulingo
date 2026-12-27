@@ -13,11 +13,13 @@ import 'state/account.dart';
 import 'state/story_progress.dart';
 import 'state/app_state.dart';
 import 'widgets/wide.dart';
+import 'licences.dart';
 import 'state/notifier.dart';
 import 'theme.dart';
 import 'tts.dart';
 
 Future<void> main() async {
+  registerLicences();
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
   if (demoMode) await seedDemo(prefs);

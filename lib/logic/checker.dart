@@ -1,3 +1,4 @@
+import 'pronunciation.dart';
 import '../models.dart';
 
 enum Verdict { correct, accentsOff, typo, wrong }
@@ -99,20 +100,10 @@ final _article = RegExp(r'^(o|a|os|as|um|uma)\s+', caseSensitive: false);
 /// A course word without its article: "a casa" becomes "casa".
 String coreWord(String pt) => pt.replaceFirst(_article, '');
 
-/// Lenient speech check: at least 70% of the expected words were heard.
+/// Lenient speech check: at least 70% of the expected words were said.
 bool speechMatches(String heard, List<String> accepted) {
-  List<String> words(String t) => stripAccents(normalize(t)).split(' ').where((w) => w.isNotEmpty).toList();
-  for (final a in accepted) {
-    final want = words(a);
-    if (want.isEmpty) continue;
-    final got = words(heard);
-    var hit = 0;
-    for (final w in want) {
-      if (got.remove(w)) hit++;
-    }
-    if (hit / want.length >= .7) return true;
-  }
-  return false;
+  final words = speechWords(heard, accepted);
+  return words.isNotEmpty && _share(words) >= .7;
 }
 
 /// Grades an answer for any exercise type.
@@ -123,24 +114,22 @@ Verdict judge(Exercise ex, String answer) => switch (ex.type) {
       _ => checkAnswer(answer, ex.answers, typos: false),
     };
 
-/// Word-by-word result of a speaking try against the closest accepted answer:
-/// each expected word as written, and whether it was heard.
+/// Word-by-word result of a speaking try against the closest accepted answer: each expected word as written,
+/// and whether it was said. [heard] has a line per listen; a word counts if any of them heard it.
 List<(String, bool)> speechWords(String heard, List<String> accepted) {
-  String key(String w) => stripAccents(normalize(w));
   var best = <(String, bool)>[];
-  var bestScore = -1.0;
   for (final answer in accepted) {
-    final got = key(heard).split(' ').toList();
-    final words = [
-      for (final w in answer.split(RegExp(r'\s+')))
-        if (key(w).isNotEmpty) (w, key(w).split(' ').map(got.remove).toList().every((hit) => hit)),
-    ];
-    if (words.isEmpty) continue;
-    final score = words.where((w) => w.$2).length / words.length;
-    if (score > bestScore) {
-      best = words;
-      bestScore = score;
-    }
+    final tries = [for (final line in heard.split('\n')) wordsSaid(line, answer)];
+    final words = [for (final (i, w) in tries.first.indexed) (w.$1, tries.any((t) => t[i].$2))];
+    if (words.isNotEmpty && (best.isEmpty || _share(words) > _share(best))) best = words;
   }
   return best;
+}
+
+double _share(List<(String, bool)> words) => words.where((w) => w.$2).length / words.length;
+
+/// The line of [heard] that fits best, to show the learner.
+String clearestHearing(String heard, List<String> accepted) {
+  int hits(String line) => speechWords(line, accepted).where((w) => w.$2).length;
+  return heard.split('\n').reduce((a, b) => hits(b) > hits(a) ? b : a);
 }

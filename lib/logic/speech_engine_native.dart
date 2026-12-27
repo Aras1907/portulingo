@@ -8,49 +8,79 @@ import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
 import 'audio.dart';
 
-/// Android: Whisper through sherpa-onnx in a background isolate. The model ships inside the APK.
+/// Android: the Portuguese model through sherpa-onnx in a background isolate. The model ships inside the APK.
 class SpeechEngine {
-  static const _files = {'base-encoder.int8.onnx': 29120534, 'base-decoder.int8.onnx': 130672026, 'base-tokens.txt': 816730};
+  static const _files = {'encoder.onnx': 154878660, 'decoder.onnx': 617488, 'joiner.onnx': 336817, 'tokens.txt': 6239};
   static const _channel = MethodChannel('portulingo/model');
 
-  static SendPort? _worker;
-  static String? _dir;
+  static Future<SendPort>? _worker;
+  static Future<String>? _dir;
+  static int _released = 0;
 
   /// Nothing to fetch: the model is already in the app.
   static Future<void> prefetch() async {}
 
+  /// Unpacks and loads the model ahead of the first try, which takes seconds.
+  static Future<void> warm(void Function(String?) status) async {
+    final since = _released;
+    await prepare(status);
+    if (since == _released) await _send(null);
+  }
+
   /// Unpacks the model on first use. Returns false: recording can start right away.
   static Future<bool> prepare(void Function(String?) status) async {
-    if (_dir != null) return false;
-    final dir = await Directory('${(await getApplicationSupportDirectory()).path}/whisper-base').create(recursive: true);
-    status('Getting the speech model ready…');
-    for (final e in _files.entries) {
-      await _channel.invokeMethod<void>('copy', {'asset': 'assets/whisper/${e.key}', 'path': '${dir.path}/${e.key}', 'bytes': e.value});
+    try {
+      await (_dir ??= _unpack(status));
+    } catch (_) {
+      _dir = null;
+      rethrow;
     }
-    status(null);
-    _dir = dir.path;
     return false;
   }
 
+  static Future<String> _unpack(void Function(String?) status) async {
+    final base = (await getApplicationSupportDirectory()).path;
+    final old = Directory('$base/whisper-base'); // the model of versions before 2.8, 160 MB
+    if (await old.exists()) await old.delete(recursive: true);
+    final dir = await Directory('$base/speech-pt-1').create(recursive: true);
+    status('Getting the speech model ready…');
+    try {
+      for (final e in _files.entries) {
+        await _channel.invokeMethod<void>('copy', {'asset': 'assets/speech/${e.key}', 'path': '${dir.path}/${e.key}', 'bytes': e.value});
+      }
+    } finally {
+      status(null);
+    }
+    return dir.path;
+  }
+
   static void release() {
-    _worker?.send(null);
+    _released++;
+    _worker?.then((w) => w.send(null));
     _worker = null;
   }
 
-  static Future<(String, String)> recognize(Float32List samples) async {
-    var worker = _worker;
-    if (worker == null) {
-      final ready = ReceivePort();
-      await Isolate.spawn(_work, (ready.sendPort, _dir!));
-      worker = _worker = await ready.first as SendPort;
-    }
+  static Future<String> recognize(Float32List samples) => _send(samples);
+
+  /// Null samples only load the model.
+  static Future<String> _send(Float32List? samples) async {
+    final worker = await (_worker ??= _spawn());
     final reply = ReceivePort();
     worker.send((samples, reply.sendPort));
-    final r = await reply.first.timeout(const Duration(seconds: 60));
-    reply.close();
-    if (r case (final String text, final String lang)) return (text, lang);
-    release();
-    throw StateError('$r');
+    try {
+      final r = await reply.first.timeout(const Duration(seconds: 60));
+      if (r case (final String text,)) return text;
+      release();
+      throw StateError('$r');
+    } finally {
+      reply.close();
+    }
+  }
+
+  static Future<SendPort> _spawn() async {
+    final ready = ReceivePort();
+    await Isolate.spawn(_work, (ready.sendPort, await _dir!));
+    return await ready.first as SendPort;
   }
 
   /// Keeps the model loaded off the UI thread, so the screen stays smooth while it thinks.
@@ -58,24 +88,17 @@ class SpeechEngine {
     final (ready, dir) = args;
     final inbox = ReceivePort();
     ready.send(inbox.sendPort);
-    sherpa.OfflineRecognizer? recognizer;
+    sherpa.OnlineRecognizer? recognizer;
 
-    sherpa.OfflineRecognizerConfig config(String language) => sherpa.OfflineRecognizerConfig(
-          model: sherpa.OfflineModelConfig(
-            whisper: sherpa.OfflineWhisperModelConfig(encoder: '$dir/base-encoder.int8.onnx', decoder: '$dir/base-decoder.int8.onnx', language: language, task: 'transcribe'),
-            tokens: '$dir/base-tokens.txt',
-            numThreads: 2,
-            debug: false,
-          ),
-        );
-
-    sherpa.OfflineRecognizerResult run(Float32List samples) {
-      final r = recognizer!;
-      final stream = r.createStream();
+    String run(Float32List samples) {
+      final r = recognizer!, stream = recognizer.createStream();
       try {
         stream.acceptWaveform(samples: samples, sampleRate: sampleRate);
-        r.decode(stream);
-        return r.getResult(stream);
+        stream.inputFinished();
+        while (r.isReady(stream)) {
+          r.decode(stream);
+        }
+        return r.getResult(stream).text;
       } finally {
         stream.free();
       }
@@ -83,21 +106,21 @@ class SpeechEngine {
 
     await for (final message in inbox) {
       if (message == null) break;
-      final (Float32List samples, SendPort reply) = message as (Float32List, SendPort);
+      final (samples, reply) = message as (Float32List?, SendPort);
       try {
         if (recognizer == null) {
           sherpa.initBindings();
-          recognizer = sherpa.OfflineRecognizer(config(''));
+          recognizer = sherpa.OnlineRecognizer(sherpa.OnlineRecognizerConfig(
+            model: sherpa.OnlineModelConfig(
+              transducer: sherpa.OnlineTransducerModelConfig(encoder: '$dir/encoder.onnx', decoder: '$dir/decoder.onnx', joiner: '$dir/joiner.onnx'),
+              tokens: '$dir/tokens.txt',
+              numThreads: 2,
+              debug: false,
+            ),
+            enableEndpoint: false,
+          ));
         }
-        // First let Whisper name the language. Only if it isn't Portuguese, listen again as Portuguese.
-        var result = run(samples);
-        final lang = result.lang.replaceAll(RegExp(r'[<>|]'), '');
-        if (lang != 'pt') {
-          recognizer.setConfig(config('pt'));
-          result = run(samples);
-          recognizer.setConfig(config(''));
-        }
-        reply.send((result.text.trim(), lang));
+        reply.send((samples == null ? '' : run(samples).trim(),));
       } catch (e) {
         reply.send('$e');
       }

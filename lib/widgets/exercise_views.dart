@@ -739,6 +739,7 @@ class _SpeakState extends State<_Speak> with SingleTickerProviderStateMixin {
         return;
       }
       setState(() => ready = true);
+      SpeechInput.warm();
     });
   }
 
@@ -769,7 +770,7 @@ class _SpeakState extends State<_Speak> with SingleTickerProviderStateMixin {
       if (!mounted) return;
       setState(() => heard = words);
       if (words.trim().isNotEmpty) c.onAnswer(words);
-    }, onEnd: _stopped);
+    }, enough: (words) => words.isNotEmpty && speechWords(words, c.ex.answers).every((w) => w.$2), onEnd: _stopped);
   }
 
   /// The recognizer finished, gave up or failed: back to "tap to try again", saying why if nothing was heard.
@@ -804,7 +805,7 @@ class _SpeakState extends State<_Speak> with SingleTickerProviderStateMixin {
     final hit = words.where((w) => w.$2).length;
     final pct = words.isEmpty ? 0 : hit * 100 ~/ words.length;
     final good = speechMatches(heard, c.ex.answers);
-    final lang = SpeechInput.heardLanguage, clip = SpeechInput.recording;
+    final clip = SpeechInput.recording;
     return Container(
       key: feedbackKey,
       width: double.infinity,
@@ -825,9 +826,7 @@ class _SpeakState extends State<_Speak> with SingleTickerProviderStateMixin {
         ]),
         if (pct < 100) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Tap a red word to hear it slowly.', style: ts(13, color: C.sub, w: FontWeight.w700))),
         const SizedBox(height: 8),
-        Text('I heard: “$heard”', textAlign: TextAlign.center, style: ts(15, w: FontWeight.w700)),
-        if (!good && lang != null && lang != 'pt')
-          Padding(padding: const EdgeInsets.only(top: 6), child: Text("That didn't sound like Portuguese to the recognizer (detected: $lang).", textAlign: TextAlign.center, style: ts(13, color: C.redD, w: FontWeight.w700))),
+        Text('I heard: “${clearestHearing(heard, c.ex.answers)}”', textAlign: TextAlign.center, style: ts(15, w: FontWeight.w700)),
         if (clip != null)
           TextButton.icon(
             icon: const Icon(Icons.hearing_rounded),

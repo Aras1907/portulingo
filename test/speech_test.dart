@@ -11,6 +11,36 @@ void main() {
     expect(speechWords('', ['Olá']), [('Olá', false)]);
   });
 
+  test('compares words by sound, but another real word is a mistake', () {
+    bool all(String heard, String want) => speechWords(heard, [want]).every((w) => w.$2);
+    expect(all('valverde', 'Vale Verde'), isTrue); // split differently
+    expect(all('quinta feira', 'quinta-feira'), isTrue);
+    expect(all('a caza é grande', 'A casa é grande.'), isTrue); // spelt differently, sounds the same
+    expect(all('queria um pastele de nata', 'Queria um pastel de nata.'), isTrue); // a small slip
+    expect(all('o galo', 'O gato'), isFalse);
+    expect(all('obrigada', 'Obrigado'), isFalse);
+    expect(all('eu falas', 'Eu falo'), isFalse);
+    expect(speechWords('queria um chá', ['Queria um café']).last, ('café', false));
+  });
+
+  test('a word counts if any listen heard it, and the clearest one is shown', () {
+    const heard = 'e um desse\nde onde vem\nonde és';
+    expect(speechWords(heard, ['De onde és?']).every((w) => w.$2), isTrue);
+    expect(clearestHearing(heard, ['De onde és?']), 'de onde vem');
+    expect(speechMatches('o galo\no galo', ['O gato']), isFalse);
+  });
+
+  test('each listen adds silence, and the last one is slower', () {
+    final samples = Float32List.fromList(List.filled(sampleRate, .5));
+    for (final (n, lead) in [(0, .8), (1, .3), (2, .3)]) {
+      final h = hearing(samples, n), start = (lead * sampleRate).round();
+      final length = n == 2 ? sampleRate * 115 ~/ 100 : sampleRate;
+      expect(h.length, start + length + 2 * sampleRate);
+      expect([h[start - 1], h[start], h[start + length - 1], h[start + length]], [0, .5, .5, 0]);
+    }
+    expect(hearing(Float32List(0), 2).length, sampleRate * 23 ~/ 10);
+  });
+
   test('stops after a pause that follows speech, not before', () {
     Float32List second(double v) => Float32List.fromList(List.filled(sampleRate, v));
     final ear = SilenceDetector();

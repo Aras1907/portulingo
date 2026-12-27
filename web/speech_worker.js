@@ -1,17 +1,19 @@
-// Speech recognition off the page's main thread: Whisper base (int8) through sherpa-onnx WebAssembly.
-const MODEL = 'https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base/resolve/bb53ee204431c90d314c1cc08d28d23e5b7927cc/';
+// Speech recognition off the page's main thread: Kroko's Portuguese model through sherpa-onnx WebAssembly.
+const MODEL = 'https://huggingface.co/kouhxp/sherpa-onnx-streaming-zipformer-pt-kroko/resolve/d0472d0660a2f6040132e42da37d6906368bcbb7/';
 const ENGINE = 'assets/packages/sherpa_onnx_web/assets/';
+const CACHE = 'portulingo-speech-pt-1';
 const FILES = [
-  ['base-encoder.int8.onnx', 29120534, '0b8fb1304b6109976038efff5ace81720e00386f3ff6b54ee8c75291ca0a1e11'],
-  ['base-decoder.int8.onnx', 130672026, '9759d217388a01b3a4c7c15533201067b48ae819c4daafc8624e64b9409dc02d'],
-  ['base-tokens.txt', 816730, null],
+  ['encoder.onnx', 154878660, '336b9a62fd37d8b94855fcbe0414000aa5f1bd75d4cb907e112bd6b7ef97c52e'],
+  ['decoder.onnx', 617488, '2380832dbb1867779a550aea3948776d6a53ffa1cccd075bb7592ebaf21b7638'],
+  ['joiner.onnx', 336817, 'de7afbc23e7e55af7fed85780690b8f883c62b881fe14d546d9677151581962f'],
+  ['tokens.txt', 6239, 'ff7e774b59714285d211a524223885fd9884cb878af97635d10042f56dbc56cd'],
 ];
 const TOTAL = FILES.reduce((a, f) => a + f[1], 0);
 let engine, recognizer;
 
 // Returns the file's bytes, from the browser cache when it is there.
 async function file([name, size, sha], done) {
-  const cache = await caches.open('portulingo-whisper-base-1');
+  const cache = await caches.open(CACHE);
   const hit = await cache.match(MODEL + name);
   if (hit) return new Uint8Array(await hit.arrayBuffer());
   const res = await fetch(MODEL + name);
@@ -32,16 +34,22 @@ async function file([name, size, sha], done) {
   return bytes;
 }
 
-const config = (language) => ({
+const config = {
+  featConfig: { sampleRate: 16000, featureDim: 80 },
   modelConfig: {
-    whisper: { encoder: FILES[0][0], decoder: FILES[1][0], language, task: 'transcribe' },
-    tokens: FILES[2][0],
+    transducer: { encoder: './encoder.onnx', decoder: './decoder.onnx', joiner: './joiner.onnx' },
+    tokens: './tokens.txt',
     numThreads: 1,
+    provider: 'cpu',
     debug: 0,
   },
-});
+  decodingMethod: 'greedy_search',
+  maxActivePaths: 4,
+  enableEndpoint: 0,
+};
 
 async function load(keep) {
+  caches.delete('portulingo-whisper-base-1'); // the model of versions before 2.8
   let done = 0;
   for (const f of FILES) {
     const bytes = await file(f, done);
@@ -54,8 +62,9 @@ function run(samples) {
   const stream = recognizer.createStream();
   try {
     stream.acceptWaveform(16000, samples);
-    recognizer.decode(stream);
-    return recognizer.getResult(stream);
+    stream.inputFinished();
+    while (recognizer.isReady(stream)) recognizer.decode(stream);
+    return recognizer.getResult(stream).text;
   } finally {
     stream.free();
   }
@@ -70,18 +79,10 @@ onmessage = async ({ data }) => {
       importScripts(ENGINE + 'sherpa-onnx-wasm-web.js', ENGINE + 'sherpa-onnx-asr.js');
       engine = await SherpaOnnx({ locateFile: (path) => ENGINE + path });
       await load(true);
-      recognizer = new OfflineRecognizer(config(''), engine);
+      recognizer = createOnlineRecognizer(engine, config);
       postMessage({ ready: true });
     } else {
-      let result = run(data.samples);
-      const lang = (result.lang || '').replace(/[<>|]/g, '');
-      // Listen again as Portuguese only if Whisper named another language.
-      if (lang !== 'pt') {
-        recognizer.setConfig(config('pt'));
-        result = run(data.samples);
-        recognizer.setConfig(config(''));
-      }
-      postMessage({ text: result.text.trim(), lang });
+      postMessage({ text: run(data.samples).trim() });
     }
   } catch (e) {
     postMessage({ error: String(e) });

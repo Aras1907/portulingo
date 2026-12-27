@@ -9,7 +9,6 @@ extension type _Reply._(JSObject _) implements JSObject {
   external bool? get downloaded;
   external bool? get ready;
   external String? get text;
-  external String? get lang;
   external String? get error;
 }
 
@@ -17,7 +16,7 @@ extension type _Request._(JSObject _) implements JSObject {
   external factory _Request({String type, JSFloat32Array? samples});
 }
 
-/// Web: the same Whisper model, in a Web Worker (web/speech_worker.js). The model is fetched from
+/// Web: the same Portuguese model, in a Web Worker (web/speech_worker.js). The model is fetched from
 /// Hugging Face once and kept in the browser's cache; audio never leaves the device.
 class SpeechEngine {
   static web.Worker? _worker;
@@ -50,6 +49,9 @@ class SpeechEngine {
     worker.postMessage(_Request(type: 'fetch'));
   }
 
+  /// The web loads the model at the first tap, so that it can't start a second download by itself.
+  static Future<void> warm(void Function(String?) status) async {}
+
   /// Returns true when this took long enough (a download) that the learner should tap again.
   static Future<bool> prepare(void Function(String?) status) async {
     if (_ready) return false;
@@ -80,9 +82,9 @@ class SpeechEngine {
     _ready = false;
   }
 
-  static Future<(String, String)> recognize(Float32List samples) => _ask(
+  static Future<String> recognize(Float32List samples) => _ask(
         _Request(type: 'run', samples: samples.toJS),
-        (r) => r.text == null ? null : (r.text!, r.lang ?? ''),
+        (r) => r.text,
         timeout: const Duration(seconds: 90),
       );
 }
