@@ -13,8 +13,8 @@ final List<Unit> unitsC = [
       '• Pronunciation: unstressed "e" nearly disappears, so "levanto-me" sounds like "lvãntum" and "deito-me" like "dêitum".',
       const Color(0xFFE85D75), const Color(0xFFB8435A), [
     Lesson('u20l1', 'Acordar e levantar-se', [
-      v('acordar', 'to wake up'), v('levantar-se', 'to get up'), v('o despertador', 'the alarm clock|alarm clock', '⏰'),
-      v('cedo', 'early'), v('tarde', 'late'), v('a cama', 'the bed|bed', '🛏️'),
+      v('acordar', 'to wake up'), v('levantar-se', 'to get up'), v('o despertador', 'the alarm clock|alarm clock'),
+      v('cedo', 'early'), v('tarde', 'late'), v('a cama', 'the bed|bed'),
     ], [
       s('Levanto-me às sete e meia.', 'I get up at half past seven.|I get up at seven thirty.|I get up at 7:30.'),
       s('A que horas te levantas?', 'What time do you get up?|At what time do you get up?'),
@@ -24,7 +24,7 @@ final List<Unit> unitsC = [
       s('Ainda estou na cama.', 'I am still in bed.|I\'m still in bed.'),
     ]),
     Lesson('u20l2', 'Preparar-se', [
-      v('tomar duche', 'to take a shower|to have a shower|to shower', '🚿'), v('lavar os dentes', 'to brush your teeth|to brush the teeth|to brush teeth', '🪥'),
+      v('tomar duche', 'to take a shower|to have a shower|to shower'), v('lavar os dentes', 'to brush your teeth|to brush the teeth|to brush teeth'),
       v('vestir-se', 'to get dressed'), v('pentear-se', 'to comb your hair|to brush your hair'), v('despachar-se', 'to hurry up|to hurry'), v('maquilhar-se', 'to put on make-up|to put on makeup'),
     ], [
       s('Despacha-te, estamos atrasados!', 'Hurry up, we are late!|Hurry up, we\'re late!'),
@@ -46,8 +46,8 @@ final List<Unit> unitsC = [
       s('Ele chega sempre atrasado.', 'He always arrives late.|He is always late.|He\'s always late.'),
     ]),
     Lesson('u20l4', 'À noite', [
-      v('deitar-se', 'to go to bed|to lie down'), v('adormecer', 'to fall asleep'), v('o jantar', 'the dinner|dinner', '🍽️'),
-      v('cansado', 'tired'), v('a sesta', 'the nap|nap|the siesta|siesta', '😴'), v('a meia-noite', 'midnight|the midnight'),
+      v('deitar-se', 'to go to bed|to lie down'), v('adormecer', 'to fall asleep'), v('o jantar', 'the dinner|dinner'),
+      v('cansado', 'tired'), v('a sesta', 'the nap|nap|the siesta|siesta'), v('a meia-noite', 'midnight|the midnight'),
     ], [
       s('Estou cansado, vou deitar-me.|Estou cansada, vou deitar-me.', 'I am tired, I am going to bed.|I\'m tired, I\'m going to bed.|I am tired, I am going to lie down.|I\'m tired, I\'m going to lie down.'),
       s('Já me deito.|Já me vou deitar.', 'I am going to bed now.|I\'m going to bed now.|I am going to bed soon.|I\'m going to bed soon.'),
@@ -88,7 +88,7 @@ final List<Unit> unitsC = [
       s('Eu tinha um cão que se chamava Rex.|Tinha um cão que se chamava Rex.', 'I had a dog called Rex.|I had a dog named Rex.|I had a dog that was called Rex.|I had a dog who was called Rex.'),
     ]),
     Lesson('u21l2', 'Costumava...', [
-      v('costumar', 'to be used to|to usually do'), v('o verão', 'the summer|summer', '☀️'), v('a escola', 'the school|school', '🏫'),
+      v('costumar', 'to be used to|to usually do'), v('o verão', 'the summer|summer'), v('a escola', 'the school|school'),
       v('a aldeia', 'the village|village'), v('o recreio', 'the playground|playground|the break|break'), v('às vezes', 'sometimes'),
     ], [
       s('Costumava ir à praia todos os verões.|Eu costumava ir à praia todos os verões.', 'I used to go to the beach every summer.'),
@@ -99,8 +99,8 @@ final List<Unit> unitsC = [
       s('Já não costumo comer doces.|Já não como doces.', 'I do not usually eat sweets any more.|I don\'t usually eat sweets any more.|I do not usually eat sweets anymore.|I don\'t usually eat sweets anymore.|I no longer eat sweets.'),
     ]),
     Lesson('u21l3', 'Descrever o passado', [
-      v('fazia sol', 'it was sunny'), v('estava a chover', 'it was raining'), v('o mar', 'the sea|sea', '🌊'),
-      v('calmo', 'calm'), v('a casa', 'the house|house|the home|home', '🏠'), v('o jardim', 'the garden|garden', '🌳'),
+      v('fazia sol', 'it was sunny'), v('estava a chover', 'it was raining'), v('o mar', 'the sea|sea'),
+      v('calmo', 'calm'), v('a casa', 'the house|house|the home|home'), v('o jardim', 'the garden|garden'),
     ], [
       s('Fazia sol e o mar estava calmo.', 'It was sunny and the sea was calm.'),
       s('Estava a chover quando saí de casa.', 'It was raining when I left the house.|It was raining when I left home.'),
@@ -121,7 +121,7 @@ final List<Unit> unitsC = [
       s('Eu queria sair, mas estava muito cansado.|Queria sair, mas estava muito cansado.', 'I wanted to go out, but I was very tired.'),
     ]),
     Lesson('u21l5', 'Revisão: memórias', [
-      v('a memória', 'the memory|memory'), v('feliz', 'happy'), v('a família', 'the family|family', '👨‍👩‍👧'),
+      v('a memória', 'the memory|memory'), v('feliz', 'happy'), v('a família', 'the family|family'),
       v('o bairro', 'the neighbourhood|neighbourhood|the neighborhood|neighborhood'), v('crescer', 'to grow up'), v('mudar', 'to change|to move'),
     ], [
       s('Cresci num bairro pequeno em Lisboa.|Eu cresci num bairro pequeno em Lisboa.', 'I grew up in a small neighbourhood in Lisbon.|I grew up in a small neighborhood in Lisbon.'),
@@ -164,7 +164,7 @@ final List<Unit> unitsC = [
     ]),
     Lesson('u22l3', 'Aparência', [
       v('alto', 'tall|high'), v('baixo', 'short|low'), v('magro', 'thin|slim'),
-      v('o cabelo', 'the hair|hair'), v('os olhos', 'the eyes|eyes', '👀'), v('a barba', 'the beard|beard', '🧔'),
+      v('o cabelo', 'the hair|hair'), v('os olhos', 'the eyes|eyes'), v('a barba', 'the beard|beard'),
     ], [
       s('Ela é alta e tem cabelo comprido.', 'She is tall and has long hair.|She\'s tall and has long hair.|She is tall and she has long hair.'),
       s('O meu irmão é baixo e magro.', 'My brother is short and thin.|My brother is short and slim.|My brother is short and skinny.'),
@@ -185,8 +185,8 @@ final List<Unit> unitsC = [
       s('Gosto de pessoas simpáticas e sinceras.|Eu gosto de pessoas simpáticas e sinceras.', 'I like nice and honest people.|I like friendly and sincere people.|I like kind and honest people.|I like friendly and honest people.|I like nice and sincere people.'),
     ]),
     Lesson('u22l5', 'Roupa e revisão', [
-      v('a camisola', 'the jumper|jumper|the sweater|sweater', '🧶'), v('as calças', 'the trousers|trousers|the pants|pants|the jeans|jeans', '👖'), v('o casaco', 'the jacket|jacket|the coat|coat', '🧥'),
-      v('os sapatos', 'the shoes|shoes', '👞'), v('usar', 'to wear|to use'), v('ficar bem', 'to suit|to look good|to fit well'),
+      v('a camisola', 'the jumper|jumper|the sweater|sweater'), v('as calças', 'the trousers|trousers|the pants|pants|the jeans|jeans'), v('o casaco', 'the jacket|jacket|the coat|coat'),
+      v('os sapatos', 'the shoes|shoes'), v('usar', 'to wear|to use'), v('ficar bem', 'to suit|to look good|to fit well'),
     ], [
       s('Hoje uso calças pretas e uma camisola azul.|Hoje visto calças pretas e uma camisola azul.', 'Today I am wearing black trousers and a blue jumper.|Today I\'m wearing black trousers and a blue jumper.|Today I wear black trousers and a blue jumper.|Today I am wearing black pants and a blue sweater.|Today I\'m wearing black pants and a blue sweater.'),
       s('Esse casaco fica-te muito bem!|Esse casaco fica-te muito bem.', 'That jacket suits you very well!|That jacket looks great on you!|That coat suits you very well!|That coat looks great on you!|That jacket suits you very well.|That coat suits you very well.'),
@@ -239,7 +239,7 @@ final List<Unit> unitsC = [
     ]),
     Lesson('u23l4', 'Receitas', [
       v('misturar', 'to mix'), v('cortar', 'to cut|to chop'), v('ferver', 'to boil'),
-      v('o forno', 'the oven|oven'), v('a cebola', 'the onion|onion', '🧅'), v('uma pitada', 'a pinch'),
+      v('o forno', 'the oven|oven'), v('a cebola', 'the onion|onion'), v('uma pitada', 'a pinch'),
     ], [
       s('Corte a cebola em pedaços pequenos.|Corta a cebola em pedaços pequenos.', 'Cut the onion into small pieces.|Chop the onion into small pieces.'),
       s('Junte o sal e mexa bem.|Junta o sal e mexe bem.', 'Add the salt and stir well.|Add the salt and mix well.'),
@@ -249,8 +249,8 @@ final List<Unit> unitsC = [
       s('Mexe sempre para não queimar.|Mexa sempre para não queimar.', 'Always stir so it does not burn.|Always stir so it doesn\'t burn.|Keep stirring so it does not burn.|Keep stirring so it doesn\'t burn.|Keep stirring so that it does not burn.|Keep stirring so that it doesn\'t burn.'),
     ]),
     Lesson('u23l5', 'Revisão: no escritório', [
-      v('o escritório', 'the office|office', '🏢'), v('a reunião', 'the meeting|meeting'), v('enviar', 'to send'),
-      v('imprimir', 'to print'), v('a impressora', 'the printer|printer', '🖨️'), v('o ecrã', 'the screen|screen', '🖥️'),
+      v('o escritório', 'the office|office'), v('a reunião', 'the meeting|meeting'), v('enviar', 'to send'),
+      v('imprimir', 'to print'), v('a impressora', 'the printer|printer'), v('o ecrã', 'the screen|screen'),
     ], [
       s('Envie-me o email antes da reunião, por favor.|Envia-me o email antes da reunião, por favor.', 'Send me the email before the meeting, please.|Please send me the email before the meeting.'),
       s('Podia imprimir este documento para mim?|Podia imprimir este documento?', 'Could you print this document for me?|Could you print this document?'),
@@ -271,7 +271,7 @@ final List<Unit> unitsC = [
       const Color(0xFF4C8DD6), const Color(0xFF336BAA), [
     Lesson('u24l1', 'Atender o telefone', [
       v('atender', 'to answer'), v('ligar', 'to call|to phone|to turn on'), v('desligar', 'to hang up|to turn off'),
-      v('a chamada', 'the call|call', '📞'), v('a linha', 'the line|line'), v('ocupado', 'busy|engaged'),
+      v('a chamada', 'the call|call'), v('a linha', 'the line|line'), v('ocupado', 'busy|engaged'),
     ], [
       s('Estou? Fala o João.|Está lá? Fala o João.', 'Hello? This is João speaking.|Hello? João speaking.|Hello? It\'s João speaking.'),
       s('Com quem falo, por favor?|Com quem estou a falar?', 'Who am I speaking to, please?|Who am I speaking to?|Who am I talking to?|Who is this, please?'),
@@ -314,8 +314,8 @@ final List<Unit> unitsC = [
       s('Dá-lhe o meu número, por favor.|Dê-lhe o meu número, por favor.', 'Give him my number, please.|Give her my number, please.|Please give him my number.|Please give her my number.'),
     ]),
     Lesson('u24l5', 'Revisão: uma chamada', [
-      v('o médico', 'the doctor|doctor', '🧑‍⚕️'), v('a secretária', 'the secretary|secretary|the receptionist|receptionist'), v('urgente', 'urgent'),
-      v('o dentista', 'the dentist|dentist', '🦷'), v('confirmar', 'to confirm'), v('a semana', 'the week|week'),
+      v('o médico', 'the doctor|doctor'), v('a secretária', 'the secretary|secretary|the receptionist|receptionist'), v('urgente', 'urgent'),
+      v('o dentista', 'the dentist|dentist'), v('confirmar', 'to confirm'), v('a semana', 'the week|week'),
     ], [
       s('Bom dia, queria marcar uma consulta com o médico.|Bom dia, eu queria marcar uma consulta com o médico.', 'Good morning, I would like to book an appointment with the doctor.|Good morning, I\'d like to book an appointment with the doctor.|Good morning, I would like to make an appointment with the doctor.|Good morning, I\'d like to make an appointment with the doctor.'),
       s('Pode ser na próxima semana?|Pode ser para a semana que vem?', 'Can it be next week?|Could it be next week?|Is next week okay?|Is next week OK?'),

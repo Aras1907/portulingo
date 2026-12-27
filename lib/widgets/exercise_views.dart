@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../characters/characters.dart';
 import '../data/dictionary.dart';
 import '../logic/checker.dart';
+import '../logic/mistakes.dart';
 import '../logic/speech_input.dart';
 import '../models.dart';
 import '../sfx.dart';
@@ -13,6 +14,7 @@ import '../theme.dart';
 import '../tts.dart';
 import 'chunky.dart';
 import 'icons.dart';
+import 'picture.dart';
 
 typedef OnAnswer = void Function(String? answer);
 
@@ -316,7 +318,7 @@ class _PickState extends State<_Pick> with _AutoSpeak {
       child: Center(
         child: emoji
             ? Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(o, style: TextStyle(fontSize: wide ? 72 : 40)),
+                Picture(o, size: wide ? 72 : 40),
                 if (label != null) Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: ts(wide ? 17 : 13, color: on ? C.blueD : C.sub, w: FontWeight.w700)),
               ])
             : Text(o, textAlign: TextAlign.center, style: ts(19, color: on ? (done ? (good ? C.greenD : C.redD) : C.blueD) : C.text)),
@@ -712,6 +714,61 @@ const accentKeys = ['á', 'à', 'â', 'ã', 'ç', 'é', 'ê', 'í', 'ó', 'ô', 
 
 // ---------- speaking ----------
 
+/// What a missed word sounded like, what that means, and how to say the right one.
+class _MistakeCard extends StatelessWidget {
+  final Mistake m;
+  const _MistakeCard(this.m);
+
+  Widget _word(String label, String word, String? meaning, Color color) => Semantics(
+        button: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => Speech.speak(word, slow: true),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+            child: Row(children: [
+              Icon(Icons.volume_up_rounded, color: color, size: 26),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(label, style: ts(13, color: C.sub, w: FontWeight.w700)),
+                  Text(word, style: ts(19, color: color)),
+                  if (meaning != null) Text(meaning, style: ts(14, w: FontWeight.w700)),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final heard = m.heard;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(border: Border.all(color: C.line, width: 2), borderRadius: BorderRadius.circular(14)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (heard != null)
+          _word(m.passed ? 'Good, but it could be taken for' : 'It sounded like', heard, m.heardMeaning ?? 'Not a Portuguese word we know', m.passed ? C.yellowD : C.redD)
+        else
+          Padding(padding: const EdgeInsets.all(4), child: Text("I didn't hear this word", style: ts(13, color: C.sub, w: FontWeight.w700))),
+        _word('You want to say', m.expected, m.meaning, C.greenD),
+        for (final tip in m.tips)
+          Padding(
+            padding: const EdgeInsets.only(top: 6, left: 4),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const AppIcon(Ic.bulb, size: 22),
+              const SizedBox(width: 10),
+              Expanded(child: Text(tip, style: ts(14, w: FontWeight.w600))),
+            ]),
+          ),
+      ]),
+    );
+  }
+}
+
 class _Speak extends StatefulWidget {
   final _Ctx c;
   final VoidCallback? onCantSpeak, onUnavailable;
@@ -732,6 +789,7 @@ class _SpeakState extends State<_Speak> with SingleTickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    Meanings.load();
     SpeechInput.ensure().then((ok) {
       if (!mounted) return;
       if (!ok) {
@@ -784,7 +842,7 @@ class _SpeakState extends State<_Speak> with SingleTickerProviderStateMixin {
         // bring the word-by-word result into sight on small screens
         WidgetsBinding.instance.addPostFrameCallback((_) {
           final ctx = feedbackKey.currentContext;
-          if (ctx != null && ctx.mounted) Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 250), alignment: .5);
+          if (ctx != null && ctx.mounted) Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 250), alignment: 0);
         });
       } else {
         miss = switch (error) {
@@ -836,6 +894,7 @@ class _SpeakState extends State<_Speak> with SingleTickerProviderStateMixin {
               (player ??= AudioPlayer()).play(BytesSource(clip, mimeType: 'audio/wav'));
             },
           ),
+        for (final m in explainMistakes(heard, c.ex.answers).take(3)) _MistakeCard(m),
       ]),
     );
   }

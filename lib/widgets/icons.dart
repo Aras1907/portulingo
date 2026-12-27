@@ -10,6 +10,15 @@ enum Ic {
   turtle, cloud, flag,
 }
 
+/// Draws [layers] on a 24x24 grid.
+class IconArt extends StatelessWidget {
+  final List<IconLayer> layers;
+  final double size;
+  const IconArt(this.layers, {super.key, required this.size});
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _IconPainter(layers));
+}
+
 class AppIcon extends StatelessWidget {
   final Ic icon;
   final double size;
@@ -73,10 +82,10 @@ class LeagueBadge extends StatelessWidget {
 }
 
 /// One layer: colour, shape, stroke width (0 = filled, negative = filled with rounded edges of that width).
-typedef _Layer = (Color, String, double);
+typedef IconLayer = (Color, String, double);
 
 class _IconPainter extends CustomPainter {
-  final List<_Layer> layers;
+  final List<IconLayer> layers;
   _IconPainter(this.layers);
 
   static final _paths = <String, Path>{};
@@ -147,7 +156,7 @@ const _red = Color(0xFFE5484D), _redD = Color(0xFFB5303A), _blue = Color(0xFF1F6
 const _gold = Color(0xFFFFC53D), _goldD = Color(0xFFD99A0B), _goldL = Color(0xFFFFE08A), _grey = Color(0xFF6C7D9C), _greyL = Color(0xFFA9B7CF), _white = Color(0xFFFFFFFF);
 const _wood = Color(0xFFB07A4B), _woodD = Color(0xFF6B4226), _paper = Color(0xFFF6EAD2), _violet = Color(0xFF8E4DDB), _sky = Color(0xFF5CC8F2);
 
-const Map<Ic, List<_Layer>> _art = {
+const Map<Ic, List<IconLayer>> _art = {
   Ic.flame: [
     (Color(0xFFF26B21), 'M12.6 1.6C13.2 5.6 19.6 8.6 19.6 15.2C19.6 19.6 16.3 22.6 12 22.6C7.7 22.6 4.4 19.6 4.4 15.4C4.4 12.4 6 10.4 7.2 8.6C7.7 10.2 8.5 11.1 9.6 11.6C9.2 8 10 4.2 12.6 1.6Z', 0),
     (_gold, 'M12.2 11.4C12.8 13.4 15.6 14.6 15.6 17.6C15.6 19.8 14 21.2 12 21.2C10 21.2 8.4 19.8 8.4 17.7C8.4 15.2 10.8 14 12.2 11.4Z', 0),

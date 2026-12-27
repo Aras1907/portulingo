@@ -77,6 +77,7 @@ The app itself has not been tested in a study. "You probably still know about 86
 - **Android:** the model is inside the APK, so it works offline from the start.
 - **Web:** the app downloads the model (about 160 MB) from Hugging Face once and keeps it in the browser.
 - After each try you see which words were heard, can tap a missed word to hear it slowly, and can play back your own recording.
+- For a missed word the app shows what it sounded like, what that means ("pau" is a stick, "pão" is bread), and how to make the sound that differed. The tips follow spelling rules for Lisbon Portuguese; they are not measured from your voice. Meanings of words outside the course come from [Wiktionary](https://en.wiktionary.org) (CC BY-SA 4.0), prepared by `tool/make-glosses.py`.
 - The score says whether your words were **understood**. It does not grade accent, and the model does not tell European from Brazilian Portuguese. Words are compared by sound, so small slips pass, but another real word (galo for gato) does not.
 - Measured on 224 Common Voice 19 clips from 32 speakers who gave Portugal as their accent: 15% word error rate, against 56% for the Whisper base model used before 2.8. The app's check accepts 94% of those sentences, against 33% before. On 120 lesson sentences read by a synthetic European Portuguese voice it accepts 84%, and it catches 99% of wrong words and 85% of wrong words that sound similar. It was not measured on learners.
 - Each try is listened to up to three times, and a word counts if any listen heard it.

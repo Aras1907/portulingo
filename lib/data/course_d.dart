@@ -14,8 +14,8 @@ final List<Unit> unitsD = [
       '• Pronunciation: the pt-PT perfeito of -ar verbs in "nós" is "falámos" (accent, open vowel), versus present "falamos".',
       const Color(0xFFCC5A9E), const Color(0xFFA03F7B), [
     Lesson('u25l1', 'Perfeito e imperfeito', [
-      v('contar', 'to tell|to narrate|to recount'), v('acontecer', 'to happen'), v('a história', 'the story|story|the history', '📖'),
-      v('o susto', 'the fright|fright|the scare|scare', '😱'), v('a aventura', 'the adventure|adventure', '🧭'),
+      v('contar', 'to tell|to narrate|to recount'), v('acontecer', 'to happen'), v('a história', 'the story|story|the history'),
+      v('o susto', 'the fright|fright|the scare|scare'), v('a aventura', 'the adventure|adventure'),
     ], [
       s('Estava a chover quando saí de casa.|Chovia quando saí de casa.', 'It was raining when I left home.|It was raining when I left the house.|It was raining when I left.'),
       s('Quando era pequeno, vivia no Porto.|Quando era pequena, vivia no Porto.|Quando eu era pequeno, vivia no Porto.', 'When I was little, I lived in Porto.|When I was small, I lived in Porto.|When I was a child, I lived in Porto.'),
@@ -46,7 +46,7 @@ final List<Unit> unitsD = [
       s('Ainda bem que chegaste a tempo!|Ainda bem que chegaste a horas!', 'Thank goodness you arrived on time!|I\'m glad you arrived on time!|It is a good thing you arrived on time!|I am glad you arrived on time!|Good thing you arrived on time!'),
     ]),
     Lesson('u25l4', 'Uma viagem', [
-      v('a viagem', 'the trip|trip|the journey|journey', '🧳'), v('o atraso', 'the delay|delay'), v('perder', 'to lose|to miss'),
+      v('a viagem', 'the trip|trip|the journey|journey'), v('o atraso', 'the delay|delay'), v('perder', 'to lose|to miss'),
       v('felizmente', 'fortunately|luckily|happily'), v('infelizmente', 'unfortunately|sadly'),
     ], [
       s('A viagem foi longa, mas gostei.|A viagem foi longa mas gostei.', 'The trip was long, but I enjoyed it.|The trip was long but I liked it.|The journey was long, but I liked it.|The trip was long, but I liked it.|The journey was long, but I enjoyed it.'),
@@ -96,8 +96,8 @@ final List<Unit> unitsD = [
       s('A senhora poderia repetir, por favor?|A senhora podia repetir, por favor?', 'Could you repeat that, please?|Could you say that again, please?|Would you repeat that, please?'),
     ]),
     Lesson('u26l3', 'Hipóteses', [
-      v('se', 'if'), v('ganhar', 'to win|to earn'), v('a lotaria', 'the lottery|lottery', '🎟️'),
-      v('viajar', 'to travel', '✈️'), v('o mundo', 'the world|world', '🌍'),
+      v('se', 'if'), v('ganhar', 'to win|to earn'), v('a lotaria', 'the lottery|lottery'),
+      v('viajar', 'to travel'), v('o mundo', 'the world|world'),
     ], [
       s('Se eu ganhasse a lotaria, viajaria pelo mundo.|Se ganhasse a lotaria, viajaria pelo mundo.', 'If I won the lottery, I would travel around the world.|If I won the lottery, I would travel the world.|If I won the lottery I would travel the world.|If I won the lottery, I\'d travel the world.|If I won the lottery, I\'d travel around the world.'),
       s('Se tivesse tempo, aprenderia a tocar guitarra.|Se eu tivesse tempo, aprenderia a tocar guitarra.', 'If I had time, I would learn to play the guitar.|If I had time, I would learn to play guitar.|If I had time I would learn to play the guitar.|If I had time, I\'d learn to play the guitar.|If I had time, I\'d learn to play guitar.'),
@@ -107,7 +107,7 @@ final List<Unit> unitsD = [
     ]),
     Lesson('u26l4', 'Dar conselhos', [
       v('o conselho', 'the advice|advice|the piece of advice'), v('devias', 'you should|you ought to'), v('no teu lugar', 'in your place|if I were you'),
-      v('descansar', 'to rest', '🛌'), v('falar com', 'to talk to|to speak to|to speak with|to talk with'),
+      v('descansar', 'to rest'), v('falar com', 'to talk to|to speak to|to speak with|to talk with'),
     ], [
       s('Eu no teu lugar, falava com ele.|No teu lugar, falava com ele.', 'If I were you, I would talk to him.|In your place, I would talk to him.|If I were you, I\'d talk to him.|In your place, I\'d talk to him.|If I were you, I would speak to him.|If I were you, I would talk with him.|If I were you, I\'d speak to him.'),
       s('Devias descansar mais.|Tu devias descansar mais.', 'You should rest more.|You ought to rest more.'),
@@ -166,7 +166,7 @@ final List<Unit> unitsD = [
       s('É importante que bebas muita água.|É importante que bebas água.', 'It is important that you drink a lot of water.|It\'s important that you drink a lot of water.|It is important that you drink water.|It\'s important that you drink water.|It is important that you drink lots of water.'),
     ]),
     Lesson('u27l4', 'Oxalá e tomara', [
-      v('oxalá', 'hopefully|I wish|if only'), v('tomara que', 'hopefully|I hope that|I wish that'), v('a sorte', 'the luck|luck', '🍀'),
+      v('oxalá', 'hopefully|I wish|if only'), v('tomara que', 'hopefully|I hope that|I wish that'), v('a sorte', 'the luck|luck'),
       v('o exame', 'the exam|exam'), v('passar', 'to pass|to spend|to go past'),
     ], [
       s('Oxalá faça bom tempo no sábado!|Oxalá faça bom tempo no sábado.', 'Hopefully the weather will be good on Saturday!|I hope the weather is nice on Saturday!|Hopefully the weather is good on Saturday!|I wish the weather is good on Saturday!|Hopefully the weather will be nice on Saturday!'),
@@ -197,7 +197,7 @@ final List<Unit> unitsD = [
       const Color(0xFFD98E04), const Color(0xFFAA6E00), [
     Lesson('u28l1', 'Procurar casa', [
       v('o senhorio', 'the landlord|landlord'), v('a renda', 'the rent|rent'), v('arrendar', 'to rent'),
-      v('o T2', 'the two-bedroom flat|two-bedroom flat|the two-bedroom apartment|two-bedroom apartment|the T2|T2', '🏢'), v('mobilado', 'furnished'),
+      v('o T2', 'the two-bedroom flat|two-bedroom flat|the two-bedroom apartment|two-bedroom apartment|the T2|T2'), v('mobilado', 'furnished'),
     ], [
       s('Procuro um T2 perto do centro.|Estou a procurar um T2 perto do centro.|Eu procuro um T2 perto do centro.', 'I am looking for a two-bedroom flat near the centre.|I\'m looking for a two-bedroom flat near the centre.|I am looking for a two-bedroom apartment near the center.|I\'m looking for a two-bedroom apartment near the center.|I am looking for a T2 near the centre.|I\'m looking for a T2 near the centre.|I am looking for a two-bedroom flat near the center.|I\'m looking for a two-bedroom flat near the center.'),
       s('Quanto é a renda por mês?|Quanto é a renda mensal?', 'How much is the rent per month?|How much is the rent a month?|How much is the monthly rent?|How much is the rent monthly?|What is the monthly rent?|What\'s the monthly rent?'),
@@ -206,7 +206,7 @@ final List<Unit> unitsD = [
       s('Quero arrendar uma casa com varanda.|Queria arrendar uma casa com varanda.|Eu quero arrendar uma casa com varanda.', 'I want to rent a house with a balcony.|I would like to rent a house with a balcony.|I\'d like to rent a house with a balcony.'),
     ]),
     Lesson('u28l2', 'O contrato', [
-      v('a caução', 'the deposit|deposit|the security deposit|security deposit'), v('o contrato', 'the contract|contract', '📄'), v('o inquilino', 'the tenant|tenant'),
+      v('a caução', 'the deposit|deposit|the security deposit|security deposit'), v('o contrato', 'the contract|contract'), v('o inquilino', 'the tenant|tenant'),
       v('o condomínio', 'the building fees|building fees|the condominium|condominium|the residents\' association'), v('as despesas', 'the bills|bills|the expenses|expenses'),
     ], [
       s('A caução é de dois meses de renda.|A caução são dois meses de renda.', 'The deposit is two months\' rent.|The deposit is two months of rent.|The deposit is equal to two months\' rent.|The security deposit is two months\' rent.|The security deposit is two months of rent.'),
@@ -216,8 +216,8 @@ final List<Unit> unitsD = [
       s('O inquilino paga o condomínio?|O inquilino paga as despesas?', 'Does the tenant pay the building fees?|Does the tenant pay the bills?|Does the tenant pay the condominium?|Does the tenant pay the expenses?'),
     ]),
     Lesson('u28l3', 'Avarias', [
-      v('a torneira', 'the tap|tap|the faucet|faucet', '🚰'), v('a fuga', 'the leak|leak'), v('avariado', 'broken|out of order|broken down'),
-      v('o canalizador', 'the plumber|plumber', '🔧'), v('o eletricista', 'the electrician|electrician', '💡'),
+      v('a torneira', 'the tap|tap|the faucet|faucet'), v('a fuga', 'the leak|leak'), v('avariado', 'broken|out of order|broken down'),
+      v('o canalizador', 'the plumber|plumber'), v('o eletricista', 'the electrician|electrician'),
     ], [
       s('A torneira da cozinha está avariada.|A torneira da cozinha está estragada.', 'The kitchen tap is broken.|The kitchen faucet is broken.|The kitchen tap is out of order.|The kitchen faucet is out of order.'),
       s('Há uma fuga de água na casa de banho.|Há uma fuga de água na casa de banho!', 'There is a water leak in the bathroom.|There\'s a water leak in the bathroom.|There is a leak in the bathroom.|There\'s a leak in the bathroom.|There is a water leak in the toilet.'),
@@ -236,7 +236,7 @@ final List<Unit> unitsD = [
       s('Quero reclamar do barulho dos vizinhos.|Queria reclamar do barulho dos vizinhos.|Eu quero reclamar do barulho dos vizinhos.', 'I want to complain about the neighbours\' noise.|I want to complain about the noise from the neighbours.|I would like to complain about the neighbours\' noise.|I\'d like to complain about the neighbours\' noise.|I want to complain about the neighbors\' noise.|I would like to complain about the noise from the neighbours.'),
     ]),
     Lesson('u28l5', 'Revisão: a minha casa', [
-      v('o bairro', 'the neighbourhood|neighbourhood|the neighborhood|neighborhood|the district'), v('o andar', 'the floor|floor|the flat|the storey'), v('o elevador', 'the lift|lift|the elevator|elevator', '🛗'),
+      v('o bairro', 'the neighbourhood|neighbourhood|the neighborhood|neighborhood|the district'), v('o andar', 'the floor|floor|the flat|the storey'), v('o elevador', 'the lift|lift|the elevator|elevator'),
       v('a vizinha', 'the neighbour|neighbour|the neighbor|neighbor'), v('mudar-se', 'to move (house)|to move house|to move'),
     ], [
       s('Gostei do bairro, mas a renda é cara.|Gostei do bairro mas a renda é cara.', 'I liked the neighbourhood, but the rent is expensive.|I liked the neighborhood, but the rent is expensive.|I liked the neighbourhood but the rent is expensive.|I liked the neighborhood but the rent is expensive.|I liked the district, but the rent is expensive.'),
@@ -256,7 +256,7 @@ final List<Unit> unitsD = [
       '• Close politely: "Obrigado pela oportunidade" and "Aguardo notícias suas" (I await your reply).',
       const Color(0xFF3796B5), const Color(0xFF26728C), [
     Lesson('u29l1', 'O currículo', [
-      v('o currículo', 'the CV|CV|the resume|resume|the curriculum vitae', '📄'), v('a candidatura', 'the application|application'), v('a formação', 'the education|education|the training|training'),
+      v('o currículo', 'the CV|CV|the resume|resume|the curriculum vitae'), v('a candidatura', 'the application|application'), v('a formação', 'the education|education|the training|training'),
       v('a experiência', 'the experience|experience'), v('as competências', 'the skills|skills'),
     ], [
       s('Envio o meu currículo em anexo.|Envio em anexo o meu currículo.', 'I am sending my CV attached.|I am attaching my CV.|I am sending my resume attached.|I\'m attaching my CV.|I\'m sending my CV attached.|I\'m attaching my resume.|I attach my CV.|I am attaching my resume.'),
@@ -297,7 +297,7 @@ final List<Unit> unitsD = [
     ]),
     Lesson('u29l5', 'Revisão: a entrevista', [
       v('a vaga', 'the vacancy|vacancy|the position|position|the opening'), v('a oportunidade', 'the opportunity|opportunity'), v('aguardar', 'to await|to wait for'),
-      v('o cargo', 'the position|position|the role|role|the post'), v('a empresa', 'the company|company', '🏢'),
+      v('o cargo', 'the position|position|the role|role|the post'), v('a empresa', 'the company|company'),
     ], [
       s('Bom dia. Obrigado pela oportunidade.|Bom dia, obrigado pela oportunidade.|Bom dia. Obrigada pela oportunidade.', 'Good morning. Thank you for the opportunity.|Good morning, thank you for the opportunity.|Good morning. Thanks for the opportunity.|Good morning, thanks for the opportunity.'),
       s('Pode falar-me um pouco de si?|Pode falar-me um pouco sobre si?|Pode dizer-me algo sobre si?', 'Can you tell me a bit about yourself?|Could you tell me a bit about yourself?|Can you tell me a little about yourself?|Could you tell me a little about yourself?|Can you talk to me a bit about yourself?|Can you tell me something about yourself?'),

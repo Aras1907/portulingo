@@ -18,6 +18,7 @@ import 'package:portulingo/sfx.dart';
 import 'package:portulingo/state/app_state.dart';
 import 'package:portulingo/state/story_progress.dart';
 import 'package:portulingo/theme.dart';
+import 'package:portulingo/widgets/picture.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Every way of studying, played to the end through the real screens.
@@ -62,8 +63,9 @@ Future<void> _play(WidgetTester t, String name, List<Exercise> exs, {String? les
     switch (ex.type) {
       case ExType.pick || ExType.listenPick || ExType.blank || ExType.chat:
         final o = ex.options.firstWhere((o) => ex.answers.any((a) => a.toLowerCase() == o.toLowerCase()));
-        await t.ensureVisible(find.text(o).last);
-        await t.tap(find.text(o).last);
+        final tile = ex.emojiOptions ? find.byWidgetPredicate((w) => w is Picture && w.picture == o) : find.text(o);
+        await t.ensureVisible(tile.last);
+        await t.tap(tile.last);
       case ExType.bank || ExType.tapHear:
         final used = <int>{};
         for (final tok in tokens(ex.answers.first)) {

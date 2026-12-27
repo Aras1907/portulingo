@@ -32,7 +32,12 @@ String soundKey(String word) {
 }
 
 /// Each word of [expected], and whether it was said.
-List<(String, bool)> wordsSaid(String heard, String expected) {
+List<(String, bool)> wordsSaid(String heard, String expected) => [for (final m in matchWords(heard, expected)) (m.expected, m.said)];
+
+/// A word to say, whether it was said, and the heard word in its place: which one ([heard]) and as written ([word]).
+typedef WordMatch = ({String expected, bool said, int? heard, String? word});
+
+List<WordMatch> matchWords(String heard, String expected) {
   final want = [for (final w in expected.split(RegExp(r'\s+'))) if (soundKey(w).isNotEmpty) w];
   final ws = [for (final w in want) soundKey(w)];
   final got = [for (final w in heard.split(RegExp(r'\s+'))) if (soundKey(w).isNotEmpty) w];
@@ -53,10 +58,12 @@ List<(String, bool)> wordsSaid(String heard, String expected) {
   }
   final errors = List.filled(ws.length, 0);
   final shared = [for (final _ in ws) <int, int>{}]; // per expected word: heard word -> sounds in common
+  final facing = [for (final _ in ws) <int, int>{}]; // the same, but also counting sounds said in place of others
   var i = a.length, j = b.length;
   while (i > 0) {
     if (j > 0 && cost[i][j] == cost[i - 1][j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1)) {
       final w = ofA[i - 1];
+      facing[w].update(ofB[j - 1], (n) => n + 1, ifAbsent: () => 1);
       if (a[i - 1] == b[j - 1]) {
         shared[w].update(ofB[j - 1], (n) => n + 1, ifAbsent: () => 1);
       } else {
@@ -85,5 +92,13 @@ List<(String, bool)> wordsSaid(String heard, String expected) {
     return errors[w] <= _slack * ws[w].length;
   }
 
-  return [for (var w = 0; w < want.length; w++) (want[w], said(w))];
+  int? place(int w) {
+    final by = shared[w].isNotEmpty ? shared[w] : facing[w];
+    return by.isEmpty ? null : by.keys.reduce((x, y) => by[y]! > by[x]! ? y : x);
+  }
+
+  return [
+    for (var w = 0; w < want.length; w++)
+      if (place(w) case final at) (expected: want[w], said: said(w), heard: at, word: at == null ? null : got[at])
+  ];
 }

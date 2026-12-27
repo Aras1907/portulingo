@@ -14,6 +14,7 @@ import '../widgets/chunky.dart';
 import '../widgets/icons.dart';
 import '../widgets/exercise_views.dart' show SpeakerButton, accentKeys;
 import 'complete.dart';
+import '../widgets/picture.dart';
 
 enum CardMode { swipe, type }
 
@@ -233,7 +234,7 @@ class _SessionState extends State<_Session> with SingleTickerProviderStateMixin 
           ? Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(v.emoji ?? '💬', style: const TextStyle(fontSize: 64)),
+                if (v.emoji != null) Picture(v.emoji!, size: 64),
                 const SizedBox(height: 10),
                 Text(v.en.first, textAlign: TextAlign.center, style: ts(30)),
                 const SizedBox(height: 6),
@@ -391,7 +392,7 @@ class _SessionState extends State<_Session> with SingleTickerProviderStateMixin 
                 ),
                 const SizedBox(height: 10),
                 if (enToPt) ...[
-                  Text(v.emoji ?? '💬', style: const TextStyle(fontSize: 56)),
+                  if (v.emoji != null) Picture(v.emoji!, size: 56),
                   Text(v.en.first, textAlign: TextAlign.center, style: ts(28)),
                 ] else ...[
                   Text(v.pt, textAlign: TextAlign.center, style: ts(32)),

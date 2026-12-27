@@ -5,6 +5,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/chunky.dart';
 import '../tts.dart';
+import '../widgets/picture.dart';
 
 /// "Já sei": tap the words of a unit you already know; lessons then skip their intros and repeats.
 /// Pops with true when every word of the unit ended up known.
@@ -93,7 +94,7 @@ class _KnownWordsScreenState extends State<KnownWordsScreen> {
       padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
       onTap: () => toggle(v.pt),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (v.emoji != null) Text(v.emoji!, style: const TextStyle(fontSize: 22)),
+        if (v.emoji != null) Picture(v.emoji!, size: 22),
         const SizedBox(width: 8),
         Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           Text(v.pt, style: ts(16, color: on ? C.greenD : C.text)),

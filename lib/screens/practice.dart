@@ -14,6 +14,7 @@ import '../widgets/common.dart';
 import 'lesson.dart';
 import 'flashcards.dart';
 import 'listen_type.dart';
+import '../widgets/picture.dart';
 
 const mistakesTitle = 'Mistakes';
 
@@ -195,7 +196,7 @@ class _WordsScreenState extends State<WordsScreen> {
                   itemBuilder: (_, i) {
                     final v = list[i];
                     return ListTile(
-                      leading: Text(v.emoji ?? '💬', style: const TextStyle(fontSize: 28)),
+                      leading: SizedBox(width: 48, child: v.emoji == null ? null : Center(child: Picture(v.emoji!, size: 28))),
                       title: Text(v.pt, style: ts(18)),
                       subtitle: Text(v.en.first, style: ts(14, color: C.sub, w: FontWeight.w700)),
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [

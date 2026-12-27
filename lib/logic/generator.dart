@@ -1,5 +1,6 @@
 import 'dart:math';
 import '../data/course.dart';
+import '../data/pictures.dart';
 import '../models.dart';
 import '../state/app_state.dart';
 import 'checker.dart';
@@ -163,31 +164,34 @@ List<Exercise> _spread(List<Exercise> l) {
 
 // Emoji that look alike must not share a question.
 const _alike = [
-  ['☀', '🌤', '🌞', '🌙', '🌃', '⭐', '🌧', '💨', '❄'],
-  ['👨', '👩', '👦', '👧', '🧔', '🎩', '👵', '👴', '👶', '🤵', '👰', '🙋', '👫', '🧑‍🤝‍🧑', '👨‍👩‍👧', '👥', '🧒', '🧑', '👩‍🏫', '👷', '🧑‍⚕', '👨‍🍳', '🧑‍🍳', '🧑‍💼', '👨‍⚕', '🕴', '🚶', '🏃', '🏊', '🤷', '💇'],
-  ['🙂', '😊', '😎', '😢', '😠', '😬', '😨', '😴', '🥱', '😖', '🥶', '🥵', '🤧', '🤒', '🧐'],
-  ['👋', '🖐', '✋', '🤲', '🙏', '🤝', '👍', '👎', '💪', '🦵', '🦶'],
-  ['🥐', '🍞', '🥖', '🥪', '🧈', '🧀', '🥓', '🥧', '🍰', '🍦', '🍬', '🍮'],
-  ['🥛', '☕', '🫖', '🍼', '💧', '🧃', '🥤', '🍷', '🥂', '🍺', '🫧', '🍯'],
-  ['📅', '📆', '🗓', '⏰', '🕐', '⏱', '⏳'],
-  ['🔴', '🔵', '🟢', '🟡', '⚫', '🟦', '⬛'],
-  ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟', '🔢'],
-  ['💶', '💵', '💸', '💰', '🪙', '💳', '👛', '🧾', '🏷', '🎫', '🎟'],
-  ['🚌', '🚆', '🚋', '🚇', '🚕', '🚏', '🚉', '🚃', '🛤', '🚦', '🚑'],
-  ['⬅', '➡', '⬆', '↪', '✅', '❌', '❓', '🔍'],
-  ['📄', '📜', '📋', '📝', '📕', '📓', '📖', '📚', '✉', '📮', '📦', '✍', '✏', '📏'],
-  ['🏨', '🏦', '🏠', '🏢', '🏫', '🏥', '🏛', '🏰', '🏪', '🏟', '⛪', '🏙', '🏧'],
-  ['🌸', '🌿', '🌳', '🌲', '🌴', '🍂', '🌺', '🥬', '🌶'],
-  ['🍓', '🍊', '🍏', '🍌', '🍅', '🍒', '🥔', '🍚', '🍲', '🥗', '🍝', '🍽', '🥩', '🐟'],
-  ['📞', '📱', '💻', '🖥', '🔌', '🔋', '🌐', '🔑', '🔮'],
-  ['🐱', '🐶', '🐦', '🐰', '🐴', '🐓', '🐺', '🐬'],
+  ['☀', '🌤', '🌞', '🌅', '🌙', '🌃', '⭐', '🌧', '🌬', '❄', '🕛', ':tarde'],
+  ['👨', '👩', '👦', '👧', '🧔', '🎩', '👵', '👴', '👶', '🤵', '👰', '🙋', '👫', '🧑‍🤝‍🧑', '👨‍👩‍👧', '👨‍👦', '👩‍👦', '👥', '🧒', '🧑', '🧍', '👨‍🏫', '🧑‍🏫', '👷', '👨‍🔧', '👨‍🍳', '🧑‍💼', '👨‍💼', '👩‍💼', '👨‍⚕', '🧑‍🎓', '🧑‍💻', '🕵', '🚶', '🏃', '🏊', '🧗', '🤷', '🙅', ':alto', ':baixo', ':fila', ':tio', ':tia', ':primo', ':cabeca', ':cabelo', ':garganta'],
+  ['🙂', '😊', '😎', '😢', '😠', '😰', '😨', '😴', '🥱', '😖', '🥶', '🥵', '🤧', '🤒', '🧐', '🥺', '😋', '🤗', '😄', '😫', '😍', '😡', '🤔', '😒', '🤤', '😛', '😇', '😌', '🤣', '😳', '😤', '😱', '🤩', '😞', '😲', '🤨', '🥳', '😵', '😮', '😟', '😷', '🗣'],
+  ['👋', '✋', '🤲', '🙏', '🤝', '👍', '👎', '💪', '🦵', '🦶', '👉', '👇', '☝', '🤏', '🤞'],
+  ['🥐', '🍞', '🥪', '🧈', '🧀', '🍰', '🍦', '🍬', '🍮', ':torrada', ':nata', ':presunto', ':bolorei', ':francesinha'],
+  ['🥛', '☕', '💧', '🧃', '🥤', '🍷', '🥂', '🍺', ':bica', ':galao', ':aguagas', ':vinhobranco', ':vinhoporto', ':azeite', ':xarope'],
+  ['📅', '📆', '🗓', '⏰', '🕐', '⏱', '⏳', ':hoje', ':ontem', ':amanha', ':semana', ':semanapassada', ':semanaproxima'],
+  ['🔴', '🔵', '🟢', '🟡', '⚫'],
+  ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟', '🔢', ':senha'],
+  ['💶', '🪙', '💳', '🧾', '🏷', '🎫', '🎟', ':euro', ':centimo', ':carteira', ':desconto'],
+  ['🚌', '🚆', '🚇', '🚕', '🚏', '🚉', '🚃', '🚦', '🚑', '🚗', '🚚', ':eletrico'],
+  ['⬅', '➡', '⬆', '↪', '✅', '❌', '❓', '🔍', '☑', '🔄', '🔁'],
+  ['📄', '📋', '📝', '📕', '📓', '📖', '📚', '✉', '📦', '✍', '✏', '📜', '📰', '💌', ':passaporte', ':cartao', ':selo', ':reciboverde'],
+  ['🏨', '🏦', '🏠', '🏢', '🏫', '🏥', '🏛', '🏰', '🏪', '🏟', '🏙', '🏧', '🏤', '🏘', '🏡', '🏭', ':torre', ':mosteiro', ':farmacia', ':rua'],
+  ['🌼', '🌷', '🌳', '🌲', '🍂', '🌶', '🍀', '🌱', ':manjerico'],
+  ['🍎', '🍊', '🍌', '🍅', '🥔', '🍛', '🥣', '🥗', '🍽', '🍚', '🥩', '🐟', '🍲', '🌰', '🧅', ':bacalhau', ':sardinha'],
+  ['📞', '📱', '💻', '🖥', '🔌', '🔋', '🌐', '🔑', '🔐', '☎'],
+  ['🐱', '🐶', '🐦', '🐰', '🐴', '🐓', '🐺', '🐬', '🐇', '🐢', '🐜', '🦥', ':cegonha'],
+  ['🏖', '🌊', '⛱', '🏞', '⛰', '🌉', ':algarve', ':acores', ':madeira', ':lisboa', ':porto', ':areia'],
+  ['💬', '📤', '📧', '📨'],
 ];
 
 String _bare(String e) => e.replaceAll('\uFE0F', '');
 
+/// Compares the main part of two pictures; the small one in the corner is not enough to tell them apart.
 bool _lookAlike(String a, String b) {
-  a = _bare(a);
-  b = _bare(b);
+  a = _bare(a.split('+').first);
+  b = _bare(b.split('+').first);
   if (a == b) return true;
   return _alike.any((g) => g.any((x) => _bare(x) == a) && g.any((x) => _bare(x) == b));
 }
@@ -215,7 +219,7 @@ Exercise _pick(Vocab v, List<Vocab> pool, Random r, {bool text = false, bool int
           emojiOptions: true,
           intro: intro,
           answers: [v.emoji!],
-          display: '${v.emoji} ${_en(v)}');
+          display: '${inlinePicture(v.emoji)}${_en(v)}');
     }
   }
   final d = _enDistractors(v, pool, r, 3);
@@ -541,7 +545,7 @@ Exercise _recallWord(Vocab v, List<Vocab> pool) {
       type: ExType.type,
       prompt: 'Write this in Portuguese',
       key: v.pt,
-      sentence: v.emoji == null ? _en(v) : '${v.emoji} ${_en(v)}',
+      sentence: '${inlinePicture(v.emoji)}${_en(v)}',
       answers: {v.pt, coreWord(v.pt), for (final x in pool) if (normalize(_en(x)) == en) x.pt}.toList(),
       display: v.pt);
 }

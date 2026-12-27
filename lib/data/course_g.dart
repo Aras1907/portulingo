@@ -14,8 +14,8 @@ final List<Unit> unitsG = [
       '• Pronounce "caducou" with a full "u" and remember the silent final "e" in "senhor/senhora" is not an issue: only "senhore" does not exist. Say "Finanças" with a nasal "an" ending.',
       const Color(0xFF1E8CA8), const Color(0xFF146A80), [
     Lesson('u40l1', 'Finanças e NIF', [
-      v('as Finanças', 'the tax office|tax office|Finanças'), v('o NIF', 'the tax number|tax number|NIF', '🔢'), v('o contribuinte', 'the taxpayer|taxpayer'),
-      v('a declaração de IRS', 'the tax return|tax return|the income tax return'), v('o reembolso', 'the refund|refund', '💶'), v('a morada fiscal', 'the tax address|tax address'),
+      v('as Finanças', 'the tax office|tax office|Finanças'), v('o NIF', 'the tax number|tax number|NIF'), v('o contribuinte', 'the taxpayer|taxpayer'),
+      v('a declaração de IRS', 'the tax return|tax return|the income tax return'), v('o reembolso', 'the refund|refund'), v('a morada fiscal', 'the tax address|tax address'),
     ], [
       s('Preciso de um NIF para arrendar casa.|Eu preciso de um NIF para arrendar casa.', "I need a NIF to rent a house.|I need a tax number to rent a house.|I need a NIF to rent a flat."),
       s('Onde posso pedir o NIF?', "Where can I ask for the NIF?|Where can I request the NIF?|Where can I get the NIF?|Where can I apply for the NIF?"),
@@ -26,7 +26,7 @@ final List<Unit> unitsG = [
     ]),
     Lesson('u40l2', 'Segurança Social', [
       v('a Segurança Social', 'social security|the social security'), v('a contribuição', 'the contribution|contribution'), v('o subsídio', 'the benefit|benefit|the allowance|allowance'),
-      v('o desconto', 'the deduction|deduction'), v('o recibo verde', 'the freelance receipt|freelance receipt|green receipt'), v('o contrato de trabalho', 'the work contract|work contract|employment contract|the employment contract', '📄'),
+      v('o desconto', 'the deduction|deduction'), v('o recibo verde', 'the freelance receipt|freelance receipt|green receipt'), v('o contrato de trabalho', 'the work contract|work contract|employment contract|the employment contract'),
     ], [
       s('Já pedi o número da Segurança Social.|Eu já pedi o número da Segurança Social.', "I have already asked for the Social Security number.|I already asked for the Social Security number.|I've already asked for the Social Security number.|I have already requested the Social Security number."),
       s('Os descontos saem do meu ordenado todos os meses.', "The deductions come out of my salary every month.|The deductions are taken from my salary every month."),
@@ -37,7 +37,7 @@ final List<Unit> unitsG = [
     ]),
     Lesson('u40l3', 'Loja do Cidadão e AIMA', [
       v('a Loja do Cidadão', 'the Citizen Shop|Citizen Shop|the public services office'), v('a autorização de residência', 'the residence permit|residence permit'),
-      v('o agendamento', 'the appointment|appointment|the booking'), v('a renovação', 'the renewal|renewal'), v('o prazo', 'the deadline|deadline'), v('a fila', 'the queue|queue|the line', '🧍'),
+      v('o agendamento', 'the appointment|appointment|the booking'), v('a renovação', 'the renewal|renewal'), v('o prazo', 'the deadline|deadline'), v('a fila', 'the queue|queue|the line'),
     ], [
       s('Tenho um agendamento às dez e meia.|Eu tenho um agendamento às dez e meia.', "I have an appointment at half past ten.|I have an appointment at ten thirty.|I have an appointment at 10:30."),
       s('A minha autorização de residência caduca em março.', "My residence permit expires in March.|My residence permit runs out in March."),
@@ -79,7 +79,7 @@ final List<Unit> unitsG = [
       '• Proclisis applies after "não", "já", "que": "Não lhe disse nada", "Já lhe enviei o email". Otherwise the pronoun follows: "Envio-lhe hoje".',
       const Color(0xFFC94F4F), const Color(0xFF9E3838), [
     Lesson('u41l1', 'Marcar reuniões', [
-      v('a reunião', 'the meeting|meeting', '👥'), v('a ordem de trabalhos', 'the agenda|agenda'), v('a disponibilidade', 'the availability|availability'),
+      v('a reunião', 'the meeting|meeting'), v('a ordem de trabalhos', 'the agenda|agenda'), v('a disponibilidade', 'the availability|availability'),
       v('o convite', 'the invitation|invitation|the invite'), v('adiar', 'to postpone|to delay'), v('remarcar', 'to reschedule'),
     ], [
       s('Podemos marcar uma reunião para quinta-feira?', "Can we schedule a meeting for Thursday?|Can we set up a meeting for Thursday?|Can we arrange a meeting for Thursday?"),
@@ -112,7 +112,7 @@ final List<Unit> unitsG = [
       s('Fico a aguardar a sua resposta.', "I will wait for your reply.|I look forward to your reply.|I'll wait for your reply.|I am waiting for your reply.|I'm waiting for your reply."),
     ]),
     Lesson('u41l4', 'Delegar e concordar', [
-      v('delegar', 'to delegate'), v('a tarefa', 'the task|task'), v('a equipa', 'the team|team', '👥'),
+      v('delegar', 'to delegate'), v('a tarefa', 'the task|task'), v('a equipa', 'the team|team'),
       v('a responsabilidade', 'the responsibility|responsibility'), v('encarregar-se de', 'to take charge of|to take care of'), v('a apresentação', 'the presentation|presentation'),
     ], [
       s('Podes encarregar-te deste relatório?', "Can you take care of this report?|Can you take charge of this report?|Could you take care of this report?"),
@@ -155,7 +155,7 @@ final List<Unit> unitsG = [
       s('Tens lata de me pedir dinheiro outra vez!', "You have got some nerve asking me for money again!|You have some nerve asking me for money again!|You've got some nerve asking me for money again!|You have the nerve to ask me for money again!"),
     ]),
     Lesson('u42l2', 'Tempo e estados de espírito', [
-      v('é canja', 'it is a piece of cake|it is a doddle|it is easy'), v('andar à nora', 'to go round in circles|to be confused'), v('chover a potes', 'to pour with rain|to rain cats and dogs', '🌧️'),
+      v('é canja', 'it is a piece of cake|it is a doddle|it is easy'), v('andar à nora', 'to go round in circles|to be confused'), v('chover a potes', 'to pour with rain|to rain cats and dogs'),
       v('pôr-se a andar', 'to make oneself scarce|to clear off|to leave quickly'), v('estar com os azeites', 'to be in a foul mood|to be very irritated'), v('fazer figas', 'to keep fingers crossed|to cross fingers'),
     ], [
       s('O exame de hoje foi canja.|Foi canja!', "Today's exam was a piece of cake.|Today's exam was easy.|The exam today was a piece of cake.|It was a piece of cake!"),
@@ -270,7 +270,7 @@ final List<Unit> unitsG = [
       '• Use "tu" for friends, but "o senhor/a senhora" in radio or TV interviews, and expect politicians to use formal constructions and mesoclisis.',
       const Color(0xFF3B7DD8), const Color(0xFF2A5FAA), [
     Lesson('u44l1', 'Habitação e turismo', [
-      v('a renda', 'the rent|rent', '🏠'), v('o alojamento local', 'short-term rental|holiday letting|local accommodation'), v('o senhorio', 'the landlord|landlord'),
+      v('a renda', 'the rent|rent'), v('o alojamento local', 'short-term rental|holiday letting|local accommodation'), v('o senhorio', 'the landlord|landlord'),
       v('o turismo', 'tourism|the tourism'), v('a crise da habitação', 'the housing crisis|housing crisis'), v('o crédito à habitação', 'the mortgage|mortgage'),
     ], [
       s('As rendas em Lisboa estão cada vez mais altas.|As rendas estão cada vez mais altas.', "Rents in Lisbon are getting higher and higher.|Rents in Lisbon are higher and higher.|Rents are getting higher and higher."),
@@ -281,8 +281,8 @@ final List<Unit> unitsG = [
       s('O crédito à habitação ficou muito mais caro.|O crédito à habitação está mais caro.', "The mortgage has become much more expensive.|Mortgages have become much more expensive.|The mortgage is more expensive."),
     ]),
     Lesson('u44l2', 'Ambiente', [
-      v('as alterações climáticas', 'climate change|the climate changes'), v('a seca', 'the drought|drought'), v('o incêndio', 'the fire|fire|the wildfire|wildfire', '🔥'),
-      v('a reciclagem', 'recycling|the recycling', '♻️'), v('as energias renováveis', 'renewable energy|renewable energies'), v('a poluição', 'pollution|the pollution'),
+      v('as alterações climáticas', 'climate change|the climate changes'), v('a seca', 'the drought|drought'), v('o incêndio', 'the fire|fire|the wildfire|wildfire'),
+      v('a reciclagem', 'recycling|the recycling'), v('as energias renováveis', 'renewable energy|renewable energies'), v('a poluição', 'pollution|the pollution'),
     ], [
       s('As alterações climáticas já se sentem em Portugal.|As alterações climáticas já se notam em Portugal.', "Climate change is already felt in Portugal.|Climate change can already be felt in Portugal.|Climate change is already noticeable in Portugal."),
       s('No verão, os incêndios são cada vez mais graves.|No verão, os incêndios estão cada vez mais graves.', "In summer, wildfires are getting more and more serious.|In the summer, fires are more and more serious.|In summer the wildfires are increasingly serious.|In the summer, wildfires are increasingly serious."),

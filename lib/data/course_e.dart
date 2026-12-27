@@ -14,7 +14,7 @@ final List<Unit> unitsE = [
       '• pt-PT says "constipação" for a cold and "gripe" for the flu; never "resfriado".',
       const Color(0xFFE2574C), const Color(0xFFB23D34), [
     Lesson('u30l1', 'Centro de saúde', [
-      v('o centro de saúde', 'the health centre|health centre|the health center|health center|the clinic', '🏥'), v('o médico de família', 'the family doctor|family doctor|the GP|GP'),
+      v('o centro de saúde', 'the health centre|health centre|the health center|health center|the clinic'), v('o médico de família', 'the family doctor|family doctor|the GP|GP'),
       v('a consulta', 'the appointment|appointment|the consultation|consultation'), v('as urgências', 'the emergency room|emergency room|A&E|the A&E|the ER'),
       v('o utente', 'the patient|patient|the user'),
     ], [
@@ -26,7 +26,7 @@ final List<Unit> unitsE = [
       s('Tenho de levar o cartão de utente.|Eu tenho de levar o cartão de utente.', 'I have to take my user card.|I have to bring my user card.|I have to take my patient card.|I have to bring my patient card.'),
     ]),
     Lesson('u30l2', 'SNS 24 e urgências', [
-      v('a linha SNS 24', 'the SNS 24 line|SNS 24 line|the SNS 24 helpline|SNS 24 helpline', '☎️'), v('a ambulância', 'the ambulance|ambulance', '🚑'),
+      v('a linha SNS 24', 'the SNS 24 line|SNS 24 line|the SNS 24 helpline|SNS 24 helpline'), v('a ambulância', 'the ambulance|ambulance'),
       v('a triagem', 'the triage|triage'), v('a pulseira', 'the wristband|wristband|the bracelet'), v('a espera', 'the wait|wait|the waiting time|waiting time'),
     ], [
       s('Liguei para a linha SNS 24.|Eu liguei para a linha SNS 24.', 'I called the SNS 24 line.|I phoned the SNS 24 line.|I called the SNS 24 helpline.|I phoned the SNS 24 helpline.'),
@@ -37,7 +37,7 @@ final List<Unit> unitsE = [
       s('Fui às urgências ontem à noite.|Eu fui às urgências ontem à noite.', 'I went to the emergency room last night.|I went to A&E last night.|I went to the ER last night.'),
     ]),
     Lesson('u30l3', 'Sintomas', [
-      v('a febre', 'the fever|fever', '🤒'), v('a tosse', 'the cough|cough'), v('a dor', 'the pain|pain|the ache|ache'),
+      v('a febre', 'the fever|fever'), v('a tosse', 'the cough|cough'), v('a dor', 'the pain|pain|the ache|ache'),
       v('a garganta', 'the throat|throat'), v('a tontura', 'the dizziness|dizziness|the dizzy spell'),
     ], [
       s('Tenho dores de cabeça há três dias.|Eu tenho dores de cabeça há três dias.', 'I have had headaches for three days.|I\'ve had headaches for three days.|I have had a headache for three days.|I\'ve had a headache for three days.'),
@@ -48,7 +48,7 @@ final List<Unit> unitsE = [
       s('Não consigo dormir por causa da tosse.|Eu não consigo dormir por causa da tosse.', 'I cannot sleep because of the cough.|I can\'t sleep because of the cough.|I am unable to sleep because of the cough.'),
     ]),
     Lesson('u30l4', 'Receita e farmácia', [
-      v('a receita', 'the prescription|prescription', '📝'), v('a farmácia', 'the pharmacy|pharmacy|the chemist|chemist', '💊'),
+      v('a receita', 'the prescription|prescription'), v('a farmácia', 'the pharmacy|pharmacy|the chemist|chemist'),
       v('o comprimido', 'the pill|pill|the tablet|tablet'), v('o xarope', 'the syrup|syrup|the cough syrup'), v('a dose', 'the dose|dose'),
     ], [
       s('Tenho uma receita do médico.|Eu tenho uma receita do médico.', 'I have a prescription from the doctor.|I\'ve got a prescription from the doctor.'),
@@ -59,7 +59,7 @@ final List<Unit> unitsE = [
       s('Sou alérgico a antibióticos.|Sou alérgica a antibióticos.|Eu sou alérgico a antibióticos.|Eu sou alérgica a antibióticos.', 'I am allergic to antibiotics.|I\'m allergic to antibiotics.'),
     ]),
     Lesson('u30l5', 'Revisão: na consulta', [
-      v('o sintoma', 'the symptom|symptom'), v('o antibiótico', 'the antibiotic|antibiotic'), v('a vacina', 'the vaccine|vaccine|the jab|jab', '💉'),
+      v('o sintoma', 'the symptom|symptom'), v('o antibiótico', 'the antibiotic|antibiotic'), v('a vacina', 'the vaccine|vaccine|the jab|jab'),
       v('a análise', 'the test|test|the blood test|blood test|the analysis'), v('o resultado', 'the result|result'),
     ], [
       s('Bom dia, queria marcar uma consulta para hoje.', 'Good morning, I would like to book an appointment for today.|Good morning, I\'d like to book an appointment for today.|Good morning, I would like to make an appointment for today.|Good morning, I\'d like to make an appointment for today.'),
@@ -124,7 +124,7 @@ final List<Unit> unitsE = [
       s('Quero que venhas ao meu jantar.|Eu quero que venhas ao meu jantar.', 'I want you to come to my dinner.|I want you to come to my dinner party.|I want you to come to dinner at my place.'),
     ]),
     Lesson('u31l5', 'Revisão: a festa', [
-      v('a festa', 'the party|party', '🎉'), v('o convite', 'the invitation|invitation'), v('a surpresa', 'the surprise|surprise', '🎁'),
+      v('a festa', 'the party|party'), v('o convite', 'the invitation|invitation'), v('a surpresa', 'the surprise|surprise'),
       v('avisar', 'to let know|to warn|to notify'), v('mudar de ideias', 'to change one\'s mind|to change your mind'),
     ], [
       s('Duvido que consiga ir à festa.|Eu duvido que consiga ir à festa.', 'I doubt I will be able to go to the party.|I doubt that I can go to the party.|I doubt I can go to the party.|I doubt that I will be able to go to the party.'),
@@ -189,7 +189,7 @@ final List<Unit> unitsE = [
       s('Já agora, o que achas disto?', 'By the way, what do you think about this?|By the way, what do you think of this?|While we are at it, what do you think of this?'),
     ]),
     Lesson('u32l5', 'Revisão: uma conversa', [
-      v('a conversa', 'the conversation|conversation|the chat', '💬'), v('o tema', 'the theme|theme|the topic'), v('convencer', 'to convince'),
+      v('a conversa', 'the conversation|conversation|the chat'), v('o tema', 'the theme|theme|the topic'), v('convencer', 'to convince'),
       v('estar de acordo', 'to agree|to be in agreement'), v('justo', 'fair|just'),
     ], [
       s('Estou de acordo contigo nisso.|Eu estou de acordo contigo nisso.', 'I agree with you on that.|I\'m in agreement with you on that.|I am in agreement with you on that.|I agree with you about that.'),
@@ -210,7 +210,7 @@ final List<Unit> unitsE = [
       '• "Atrasado" means delayed or late (a person can be "atrasado" too); "avariado" is broken down.',
       const Color(0xFF1AA3A3), const Color(0xFF127A7A), [
     Lesson('u33l1', 'Bagagem perdida', [
-      v('a mala', 'the suitcase|suitcase|the bag', '🧳'), v('a bagagem', 'the luggage|luggage|the baggage|baggage'), v('o aeroporto', 'the airport|airport', '🛫'),
+      v('a mala', 'the suitcase|suitcase|the bag'), v('a bagagem', 'the luggage|luggage|the baggage|baggage'), v('o aeroporto', 'the airport|airport'),
       v('o balcão', 'the desk|desk|the counter|counter'), v('a etiqueta', 'the tag|tag|the label|label'),
     ], [
       s('A minha mala não chegou.', 'My suitcase did not arrive.|My suitcase didn\'t arrive.|My bag did not arrive.|My bag didn\'t arrive.|My luggage did not arrive.|My luggage didn\'t arrive.'),
@@ -221,7 +221,7 @@ final List<Unit> unitsE = [
       s('Preencha este formulário, por favor.', 'Fill in this form, please.|Fill out this form, please.|Please fill in this form.|Please fill out this form.'),
     ]),
     Lesson('u33l2', 'Atrasos e greves', [
-      v('o atraso', 'the delay|delay'), v('a greve', 'the strike|strike'), v('o voo', 'the flight|flight', '✈️'),
+      v('o atraso', 'the delay|delay'), v('a greve', 'the strike|strike'), v('o voo', 'the flight|flight'),
       v('cancelar', 'to cancel'), v('a ligação', 'the connection|connection'),
     ], [
       s('O voo está atrasado duas horas.', 'The flight is two hours late.|The flight is delayed by two hours.|The flight is two hours delayed.'),
@@ -233,7 +233,7 @@ final List<Unit> unitsE = [
     ]),
     Lesson('u33l3', 'Reclamações e reembolso', [
       v('a reclamação', 'the complaint|complaint'), v('o livro de reclamações', 'the complaints book|complaints book'), v('o reembolso', 'the refund|refund'),
-      v('o recibo', 'the receipt|receipt', '🧾'), v('o gerente', 'the manager|manager'),
+      v('o recibo', 'the receipt|receipt'), v('o gerente', 'the manager|manager'),
     ], [
       s('Queria fazer uma reclamação.|Eu queria fazer uma reclamação.|Gostava de fazer uma reclamação.', 'I would like to make a complaint.|I\'d like to make a complaint.|I want to make a complaint.|I would like to file a complaint.|I\'d like to file a complaint.'),
       s('Pode dar-me o livro de reclamações?', 'Can you give me the complaints book?|Could you give me the complaints book?|Can I have the complaints book?|May I have the complaints book?'),
@@ -254,7 +254,7 @@ final List<Unit> unitsE = [
       s('Pode mostrar-me a carta de condução?', 'Can you show me your driving licence?|Could you show me your driving licence?|Can you show me your driver\'s license?|Could you show me your driver\'s license?|Can you show me the driving licence?'),
     ]),
     Lesson('u33l5', 'Revisão: viagem complicada', [
-      v('o imprevisto', 'the unexpected event|unexpected event|the setback|setback'), v('a solução', 'the solution|solution'), v('o táxi', 'the taxi|taxi|the cab', '🚕'),
+      v('o imprevisto', 'the unexpected event|unexpected event|the setback|setback'), v('a solução', 'the solution|solution'), v('o táxi', 'the taxi|taxi|the cab'),
       v('a paciência', 'the patience|patience'), v('a informação', 'the information|information'),
     ], [
       s('Houve um imprevisto e perdi o comboio.', 'There was a setback and I missed the train.|There was an unexpected problem and I missed the train.|Something unexpected happened and I missed the train.|There was an unexpected event and I missed the train.'),
@@ -275,7 +275,7 @@ final List<Unit> unitsE = [
       '• Do not mix up "por que" (why, in a question), "porque" (because) and "porquê" (why, at the end): "Porque estás triste?" / "Estás triste porquê?".',
       const Color(0xFFC7782E), const Color(0xFF9C5A1C), [
     Lesson('u34l1', 'Para', [
-      v('o prazo', 'the deadline|deadline'), v('o destino', 'the destination|destination|the destiny'), v('a prenda', 'the gift|gift|the present|present', '🎁'),
+      v('o prazo', 'the deadline|deadline'), v('o destino', 'the destination|destination|the destiny'), v('a prenda', 'the gift|gift|the present|present'),
       v('o objetivo', 'the goal|goal|the aim|aim|the objective|objective'), v('a data', 'the date|date'),
     ], [
       s('Esta prenda é para a tua mãe.', 'This gift is for your mother.|This present is for your mother.|This gift is for your mum.|This gift is for your mom.'),
@@ -287,7 +287,7 @@ final List<Unit> unitsE = [
     ]),
     Lesson('u34l2', 'Por', [
       v('a causa', 'the cause|cause'), v('o motivo', 'the reason|reason|the motive'), v('a estrada', 'the road|road'),
-      v('a janela', 'the window|window', '🪟'), v('a troca', 'the exchange|exchange|the swap|swap'),
+      v('a janela', 'the window|window'), v('a troca', 'the exchange|exchange|the swap|swap'),
     ], [
       s('Passo pela farmácia a caminho de casa.|Eu passo pela farmácia a caminho de casa.', 'I go past the pharmacy on the way home.|I pass by the pharmacy on my way home.|I go by the pharmacy on my way home.|I stop by the pharmacy on my way home.'),
       s('Obrigado pela ajuda!|Obrigada pela ajuda!', 'Thank you for the help!|Thanks for the help!|Thank you for your help!|Thanks for your help!'),

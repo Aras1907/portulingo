@@ -36,7 +36,7 @@ final List<Unit> unitsF = [
     ]),
     Lesson("u35l3", "Como se... e quem me dera", [
       v("como se", "as if|as though"), v("quem me dera", "I wish|if only"), v("tomara que", "I hope that|let's hope"),
-      v("fingir", "to pretend"), v("o sonho", "the dream|dream", "💭"),
+      v("fingir", "to pretend"), v("o sonho", "the dream|dream"),
     ], [
       s("Ele fala como se soubesse tudo.", "He talks as if he knew everything.|He speaks as if he knew everything.|He talks as though he knew everything."),
       s("Quem me dera ter mais tempo!", "I wish I had more time!|If only I had more time!"),
@@ -56,8 +56,8 @@ final List<Unit> unitsF = [
       s("E se fôssemos ao cinema hoje?", "What if we went to the cinema today?|What if we went to the movies today?|How about going to the cinema today?"),
     ]),
     Lesson("u35l5", "Conversa: sonhos", [
-      v("a lotaria", "the lottery|lottery", "🎟️"), v("a sorte", "the luck|luck", "🍀"), v("dar a volta ao mundo", "to travel around the world|to go around the world", "🌍"),
-      v("morar", "to live|to reside", "🏠"), v("o mar", "the sea|sea", "🌊"),
+      v("a lotaria", "the lottery|lottery"), v("a sorte", "the luck|luck"), v("dar a volta ao mundo", "to travel around the world|to go around the world"),
+      v("morar", "to live|to reside"), v("o mar", "the sea|sea"),
     ], [
       s("O que farias se ganhasses a lotaria?", "What would you do if you won the lottery?"),
       s("Se ganhasse, dava a volta ao mundo.|Se eu ganhasse, dava a volta ao mundo.", "If I won, I would travel around the world.|If I won, I'd travel around the world.|If I won, I would go around the world.|If I won, I'd go around the world."),
@@ -120,8 +120,8 @@ final List<Unit> unitsF = [
       s("Se eu não atender, deixa uma mensagem.", "If I do not answer, leave a message.|If I don't answer, leave a message.|If I do not pick up, leave a message.|If I don't pick up, leave a message."),
     ]),
     Lesson("u36l5", "Conversa: combinar", [
-      v("a data", "the date|date", "📅"), v("a dúvida", "the doubt|doubt|the question"), v("o castelo", "the castle|castle", "🏰"),
-      v("o frigorífico", "the fridge|fridge|the refrigerator", "🧊"), v("voltar já", "to be right back"),
+      v("a data", "the date|date"), v("a dúvida", "the doubt|doubt|the question"), v("o castelo", "the castle|castle"),
+      v("o frigorífico", "the fridge|fridge|the refrigerator"), v("voltar já", "to be right back"),
     ], [
       s("Quando fores a Lisboa, visita o castelo.", "When you go to Lisbon, visit the castle.|When you go to Lisbon, go see the castle."),
       s("Se tiveres fome, há sopa no frigorífico.", "If you are hungry, there is soup in the fridge.|If you're hungry, there's soup in the fridge.|If you are hungry, there is soup in the refrigerator.|If you're hungry, there's soup in the refrigerator."),
@@ -186,7 +186,7 @@ final List<Unit> unitsF = [
     ]),
     Lesson("u37l5", "Conversa: misturar", [
       v("arranjar lugar", "to find a seat|to get a seat"), v("telefonar", "to phone|to call"), v("a horas", "on time"),
-      v("ir-se embora", "to leave|to go away"), v("pagar", "to pay", "💶"),
+      v("ir-se embora", "to leave|to go away"), v("pagar", "to pay"),
     ], [
       s("Viemos mais cedo para arranjarmos lugar.", "We came earlier so that we could get a seat.|We came earlier to get a seat.|We came earlier so we could find a seat.|We came early so that we could find seats."),
       s("É melhor telefonares antes de ires.", "You had better phone before you go.|You'd better call before you go.|It is better to phone before you go.|It's better to call before you go.|It's better that you call before you go."),
@@ -250,7 +250,7 @@ final List<Unit> unitsF = [
       s("Disse que nos encontrávamos lá às três.|Ele disse que nos encontrávamos lá às três.|Ela disse que nos encontrávamos lá às três.", "He said we were meeting there at three.|She said we were meeting there at three.|He said we would meet there at three.|She said we would meet there at three."),
     ]),
     Lesson("u38l5", "Conversa: contar", [
-      v("atrasar-se", "to be late|to run late"), v("a mensagem", "the message|message", "💬"), v("o presente", "the gift|gift|the present", "🎁"),
+      v("atrasar-se", "to be late|to run late"), v("a mensagem", "the message|message"), v("o presente", "the gift|gift|the present"),
       v("ficar cá em casa", "to stay at my place|to stay at our place"), v("ouvir bem", "to hear well"),
     ], [
       s("A Ana mandou mensagem a dizer que se atrasava.", "Ana sent a message saying she was running late.|Ana sent a message saying that she was going to be late.|Ana sent a message saying she would be late.|Ana sent me a message saying she was running late."),
@@ -305,7 +305,7 @@ final List<Unit> unitsF = [
     ]),
     Lesson("u39l4", "Segundo as notícias", [
       v("segundo", "according to"), v("de acordo com", "in accordance with|according to"), v("a manchete", "the headline|headline"),
-      v("o jornalista", "the journalist|journalist", "📰"), v("a notícia", "the news|news|the piece of news", "🗞️"),
+      v("o jornalista", "the journalist|journalist"), v("a notícia", "the news|news|the piece of news"),
     ], [
       s("Segundo a rádio, vai chover o fim de semana todo.", "According to the radio, it will rain all weekend.|According to the radio, it is going to rain all weekend.|According to the radio, it's going to rain all weekend.|According to the radio, it will rain the whole weekend."),
       s("De acordo com o jornal, o preço vai subir.", "According to the newspaper, the price will go up.|According to the newspaper, the price is going to go up.|According to the paper, the price will rise.|According to the paper, the price is going to rise."),
@@ -315,8 +315,8 @@ final List<Unit> unitsF = [
       s("Segundo dizem, o governo vai mudar a lei.", "They say the government will change the law.|According to what they say, the government will change the law.|They say the government is going to change the law.|Apparently, the government is going to change the law."),
     ]),
     Lesson("u39l5", "Conversa: novidades", [
-      v("o telejornal", "the TV news|TV news|the news bulletin"), v("a autoestrada", "the motorway|motorway|the highway", "🛣️"), v("o aumento", "the increase|increase|the raise"),
-      v("a notícia falsa", "the fake news|fake news"), v("o hospital", "the hospital|hospital", "🏥"),
+      v("o telejornal", "the TV news|TV news|the news bulletin"), v("a autoestrada", "the motorway|motorway|the highway"), v("o aumento", "the increase|increase|the raise"),
+      v("a notícia falsa", "the fake news|fake news"), v("o hospital", "the hospital|hospital"),
     ], [
       s("Sabes o que se passou ontem?|Tu sabes o que se passou ontem?", "Do you know what happened yesterday?|Do you know what went on yesterday?"),
       s("Li que o hospital novo vai ser aberto em breve.|Eu li que o hospital novo vai ser aberto em breve.", "I read that the new hospital will be opened soon.|I read that the new hospital is going to be opened soon.|I read that the new hospital will open soon.|I read that the new hospital is going to open soon."),
