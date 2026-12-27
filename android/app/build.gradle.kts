@@ -60,6 +60,11 @@ android {
         }
     }
 
+    // App bundles go to Play, APKs to GitHub.
+    if (gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) }) {
+        sourceSets.getByName("release").manifest.srcFile("src/play/AndroidManifest.xml")
+    }
+
     buildTypes {
         release {
             // No debug fallback: a debug-signed release (like v2.0.0) breaks updates in Obtainium.
@@ -86,4 +91,5 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    implementation("androidx.core:core:1.19.0")
 }

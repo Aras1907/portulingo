@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../update_check.dart';
+import '../widgets/update_sheet.dart';
 import '../state/app_state.dart';
 import '../state/notifier.dart';
 import '../theme.dart';
@@ -91,6 +93,7 @@ class SettingsScreen extends StatelessWidget {
               ),
               ],
               _h('ABOUT'),
+              if (!kIsWeb) _link('Check for updates (version $appVersion)', () => checkForUpdates(context)),
               _link('Privacy policy', () => openLink(privacyUrl)),
               _link('Delete account on the web', () => openLink(deleteAccountUrl)),
               _link('Open-source licences', () => showLicensePage(context: context, applicationName: 'Portulingo')),

@@ -11,6 +11,7 @@ import '../state/app_state.dart';
 import '../sfx.dart';
 import '../theme.dart';
 import '../update_check.dart';
+import '../widgets/update_sheet.dart';
 import '../widgets/icons.dart';
 import '../widgets/mascot_slot.dart';
 import '../widgets/chunky.dart';
@@ -67,23 +68,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     try {
       final p = await SharedPreferences.getInstance();
       if (!updateNoticeDue(p, DateTime.now())) return;
-      final r = await newerRelease();
       // Wait for a quiet moment: not over a lesson or another popup.
-      if (r == null || !mounted || ModalRoute.of(context)?.isCurrent != true) return;
-      markUpdateNoticeShown(p, DateTime.now());
-      await showSheet(context, (ctx) => Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('A new version is here!', style: ts(22)),
-            const SizedBox(height: 8),
-            Text('Portulingo ${r.version} is out. You have $appVersion.', textAlign: TextAlign.center, style: ts(15, color: C.sub, w: FontWeight.w700)),
-            const SizedBox(height: 4),
-            Text('Installed with Obtainium? Update it there.', textAlign: TextAlign.center, style: ts(13, color: C.sub, w: FontWeight.w600)),
-            const SizedBox(height: 16),
-            BigButton('UPDATE', onTap: () {
-              Navigator.pop(ctx);
-              openLink(r.url);
-            }),
-            TextButton(onPressed: () => Navigator.pop(ctx), child: Text('LATER', style: ts(14, color: C.blue))),
-          ]));
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      if (await checkForUpdates(context, quiet: true)) markUpdateNoticeShown(p, DateTime.now());
     } catch (_) {} // an update notice must never break the app
   }
 

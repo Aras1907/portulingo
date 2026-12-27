@@ -12,7 +12,7 @@ Built with Flutter. Android APKs are on the [Releases](../../releases) page, and
 https://github.com/Aras1907/portulingo
 ```
 
-Every release has one signed APK, so Obtainium needs no extra settings. The app also tells you, at most once a week, when a newer release is out.
+Every release has one signed APK, so Obtainium needs no extra settings. The app can also update itself: it tells you, at most once a week, when a newer release is out (or check in Settings), downloads the APK, and Android asks you to confirm the install. The first time, Android also asks you to allow Portulingo to install apps. Copies installed from Google Play update through Play instead, and the Play bundle is built without the install permission.
 
 **Updating from 2.4.0 or older: reinstall once.** 2.5.0 is signed with a new key, and Android never updates an app across keys ("signature mismatch"). In the old app, sign in to an account so your progress is saved (without one it is lost on uninstall). Then uninstall it, install the new release, and sign in again. Every later update installs in place.
 
