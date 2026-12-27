@@ -42,6 +42,11 @@ void main() {
       for (final e in all) {
         final why = '${e.type} ${e.key} ${e.display}';
         expect(known.contains(e.key), isFalse, reason: why);
+        // not even inside a sentence or a chat line
+        final shown = ' ${normalize([e.sentence, e.display, ...e.answers].nonNulls.join(' | '))} ';
+        for (final w in known) {
+          if (e.prompt != typeEnPrompt && e.type != ExType.bank) expect(shown.contains(' ${normalize(coreWord(w))} '), isFalse, reason: '$why shows $w');
+        }
         expect(known.contains(e.word), isFalse, reason: why);
         expect(e.pairs.any((p) => known.contains(p.$1)), isFalse, reason: why);
         // nor offered as a wrong choice
@@ -77,6 +82,34 @@ void main() {
     }
   });
 
+  test('a lesson or unit of known words is completed, and old marks count too', () async {
+    await _init();
+    final first = units.first.lessons.first;
+    app.markKnown(first.vocab.map((v) => v.pt));
+    expect(app.isDone(first.id), isTrue);
+    expect(app.currentId, units.first.lessons[1].id);
+    expect(generateLesson(first, Random(1)), isEmpty);
+    app.markKnown([for (final l in units.first.lessons) for (final v in l.vocab) v.pt]);
+    expect(app.unitDone(0), isTrue);
+    expect(app.checkpointsDone, contains(0));
+    expect(app.currentId, units[1].lessons.first.id);
+    expect(generateUnitReview(0, Random(1)), isEmpty);
+    // marked with an older version of the app: completed when the app loads
+    final p = await SharedPreferences.getInstance();
+    await p.setStringList('done', []);
+    app.reload();
+    expect(app.unitDone(0), isTrue);
+  });
+
+  testWidgets('a session with nothing left to learn says so', (t) async {
+    await _init();
+    await t.pumpWidget(MaterialApp(theme: buildTheme(false), home: const LessonScreen(exercises: [], lessonId: null, title: 'x')));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Já sabes tudo!'), findsOneWidget);
+    expect(t.takeException(), isNull);
+    app.dispose();
+  });
+
   test('known words persist', () async {
     await _init();
     app.markKnown(['olá', 'adeus']);
@@ -102,8 +135,7 @@ void main() {
       app.markKnown(lesson.vocab.map((v) => v.pt));
       for (var s = 0; s < 4; s++) {
         final exs = generateLesson(lesson, Random(s));
-        expect(exs.where((e) => e.intro), isEmpty);
-        expect(exs.length, inInclusiveRange(1, 5), reason: lesson.id);
+        expect(exs, isEmpty, reason: lesson.id);
         for (var i = 2; i < exs.length; i++) {
           expect(exs[i].type == exs[i - 1].type && exs[i].type == exs[i - 2].type, false, reason: lesson.id);
         }

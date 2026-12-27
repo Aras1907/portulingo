@@ -509,9 +509,16 @@ class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMix
   void initState() {
     super.initState();
     scroll.addListener(_track);
+  }
+
+  String? _shown; // the lesson the path last scrolled to
+
+  /// Opens the path at the current lesson, and follows it when lessons get completed or skipped.
+  void _follow(String? cur) {
+    if (cur == _shown) return;
+    _shown = cur;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !scroll.hasClients) return;
-      final cur = app.currentId, rows = _rows();
+      final rows = _rows();
       _open(rows.indexWhere((r) => r.kind == _Kind.node && units[r.u].lessons[r.j].id == cur));
     });
   }
@@ -578,6 +585,7 @@ class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMix
         listenable: app,
         builder: (_, _) {
           final cur = app.currentId, rows = _rows();
+          _follow(cur);
           final path = Stack(children: [
             ListView.builder(
               key: _listKey,
@@ -719,8 +727,7 @@ class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMix
 
   Future<void> _known(int u) async {
     final all = await Navigator.push<bool>(context, slideUp(KnownWordsScreen(unit: units[u], unitIndex: u)));
-    if (all != true || !mounted || u + 1 >= units.length || app.unitDone(u)) return;
-    _jump(u + 1); // every word known: offer the placement test instead of marking lessons done untested
+    if (all == true && mounted) toast(context, 'You know this whole unit. Done!');
   }
 
   void _jump(int u) => showModalBottomSheet<void>(

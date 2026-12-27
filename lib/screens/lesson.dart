@@ -12,6 +12,7 @@ import '../state/app_state.dart';
 import '../state/srs.dart' show Grade;
 import '../theme.dart';
 import '../widgets/chunky.dart';
+import '../widgets/common.dart';
 import '../widgets/exercise_views.dart';
 import '../widgets/icons.dart';
 import 'complete.dart';
@@ -201,6 +202,8 @@ class _LessonScreenState extends State<LessonScreen> {
     final key = ex.key;
     app.markKnown([key]);
     Sfx.tap();
+    final phrase = ' ${normalize(coreWord(key))} ';
+    bool uses(String? text) => text != null && ' ${normalize(text)} '.contains(phrase);
     // Everything that asks for this word goes, and matching games lose its pair.
     final tail = <Exercise>[
       for (final e in queue.sublist(idx))
@@ -211,12 +214,19 @@ class _LessonScreenState extends State<LessonScreen> {
             Exercise(type: e.type, prompt: e.prompt, key: e.pairs.firstWhere((p) => p.$1 != key).$1, pairs: [for (final p in e.pairs) if (p.$1 != key) p], answers: e.answers, display: e.display)
           else
             ...[]
-        else if (e.key != key && e.word != key)
+        else if (e.key != key && e.word != key && !uses(e.sentence) && !uses(e.display))
           e
     ];
+    // A lesson with no word left to learn is over.
+    if (lessonWords.isNotEmpty && lessonWords.every(app.known.contains)) tail.clear();
     totalEx = max(1, totalEx - (queue.length - idx - tail.length));
     queue.replaceRange(idx, queue.length, tail);
     if (idx >= queue.length) {
+      // Nothing answered: the lesson is already marked done, so there is nothing to score.
+      if (solved == 0 && widget.mode == LessonMode.normal) {
+        toast(context, 'You know all these words. Done!');
+        return Navigator.pop(context);
+      }
       idx = queue.length;
       _finish();
       return;
@@ -284,6 +294,7 @@ class _LessonScreenState extends State<LessonScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (queue.isEmpty) return const _NothingNew();
     final progress = (solved / (totalEx + extra)).clamp(0.0, 1.0);
     return PopScope(
       canPop: false,
@@ -523,5 +534,25 @@ class _Sheet extends StatelessWidget {
             TextButton(onPressed: () => Navigator.pop(context, true), child: Text(secondary!, style: ts(16, color: C.red))),
           ],
         ]),
+      );
+}
+
+/// Shown when every word of a session is already known.
+class _NothingNew extends StatelessWidget {
+  const _NothingNew();
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text('Já sabes tudo!', style: ts(28, color: C.green)),
+              const SizedBox(height: 8),
+              Text('You already know every word here.', textAlign: TextAlign.center, style: ts(16, color: C.sub)),
+              const SizedBox(height: 28),
+              BigButton('CONTINUE', onTap: () => Navigator.pop(context)),
+            ]),
+          ),
+        ),
       );
 }

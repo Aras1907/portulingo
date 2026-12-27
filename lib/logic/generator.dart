@@ -23,10 +23,10 @@ Set<String> _known() {
   }
 }
 
-/// The words the user has not marked as known; [keepOne] falls back to all of them rather than leaving nothing.
-List<Vocab> _unknown(Iterable<Vocab> words, {bool keepOne = false}) {
-  final k = _known(), l = [for (final v in words) if (!k.contains(v.pt)) v];
-  return l.isEmpty && keepOne ? words.toList() : l;
+/// The words the user has not marked as known. Known words are never brought back, even if nothing is left.
+List<Vocab> _unknown(Iterable<Vocab> words) {
+  final k = _known();
+  return [for (final v in words) if (!k.contains(v.pt)) v];
 }
 
 /// Wrong choices come from unknown words too; early in the course, upcoming words fill the gap.
@@ -42,30 +42,30 @@ List<Vocab> _choices(List<Vocab> pool) {
   return l;
 }
 
-/// Sentences that still teach something: not only made of words marked as known.
-List<Sentence> _worth(List<Sentence> sentences, {bool keepOne = false}) {
-  final k = [for (final w in _known()) normalize(coreWord(w))]..sort((a, b) => b.length - a.length);
-  bool hasNew(Sentence s) {
-    var left = ' ${normalize(s.pt.first)} ';
-    for (final w in k) {
-      left = left.replaceAll(' $w ', ' ');
-    }
-    return left.trim().isNotEmpty;
-  }
-
-  final l = k.isEmpty ? sentences : sentences.where(hasNew).toList();
-  return l.isEmpty && keepOne ? sentences : l;
+/// A test for whether Portuguese text contains a word or phrase marked as known.
+bool Function(String) _usesKnown() {
+  final k = [for (final w in _known()) ' ${normalize(coreWord(w))} '];
+  if (k.isEmpty) return (_) => false;
+  return (text) {
+    final padded = ' ${normalize(text)} ';
+    return k.any(padded.contains);
+  };
 }
 
-/// Words the user marked known are never asked again; a lesson of only known words is a 5-exercise review.
+/// Sentences made only of words the user still has to learn.
+List<Sentence> _worth(List<Sentence> sentences) {
+  final known = _usesKnown();
+  return [for (final s in sentences) if (!known(s.pt.first)) s];
+}
+
+/// Words the user marked known are never shown. A lesson with no word left to learn is empty.
 List<Exercise> generateLesson(Lesson lesson, [Random? rng]) {
   final (pv, ps) = poolUpTo(lesson);
   final fresh = _unknown(lesson.vocab);
+  if (fresh.isEmpty) return const [];
   final before = _unknown(pv.where((x) => !lesson.vocab.contains(x)));
-  final out = generate(
-      newVocab: fresh, sentences: _worth(lesson.sentences, keepOne: true), review: _dueFirst(before, rng ?? Random()), allVocab: _choices(pv), allSentences: ps, rng: rng, badge: true, ordered: true);
-  // prefix of a valid list stays valid
-  return fresh.isEmpty && out.length > 5 ? out.sublist(0, 5) : out;
+  return generate(
+      newVocab: fresh, sentences: _worth(lesson.sentences), review: _dueFirst(before, rng ?? Random()), allVocab: _choices(pv), allSentences: ps, rng: rng, badge: true, ordered: true);
 }
 
 /// Shuffled, but the words closest to being forgotten lead, so a new lesson also refreshes them.
@@ -107,7 +107,7 @@ List<Exercise> generate({
     med.add(_bank(sent(0), allSentences, true, r));
     med.add(_blank(sent(3), allSentences, r));
     med.add(_bank(sent(1), allSentences, false, r));
-    if (r.nextInt(3) == 0) med.add(_chat(r));
+    if (r.nextInt(3) == 0) med.addAll([?_chat(r)]);
     med.add(_bank(sent(2), allSentences, true, r));
     hard.add(_listenType(sent(2)));
     hard.add(_tapHear(sent(1), allSentences, r));
@@ -355,8 +355,9 @@ Exercise _blank(Sentence s, List<Sentence> pool, Random r, {String? word}) {
 /// Practice session from item keys (mistakes) or random completed items.
 List<Exercise> generatePractice(List<String> keys, List<Vocab> pv, List<Sentence> ps, [Random? rng]) {
   final r = rng ?? Random();
-  pv = _unknown(pv, keepOne: true);
-  ps = _worth(ps, keepOne: true);
+  pv = _unknown(pv);
+  ps = _worth(ps);
+  if (pv.isEmpty && ps.isEmpty) return const [];
   final v = <Vocab>[], s = <Sentence>[];
   for (final k in keys) {
     final a = pv.where((x) => x.pt == k);
@@ -421,9 +422,12 @@ const _chats = [
   ('Onde fica a estação?', 'Where is the station?', 'Fica ali, à direita.', "It's over there, on the right."),
 ];
 
-Exercise _chat(Random r) {
-  final c = _chats[r.nextInt(_chats.length)];
-  final others = [for (final x in _chats) if (x.$3 != c.$3) x.$3]..shuffle(r);
+Exercise? _chat(Random r) {
+  final known = _usesKnown();
+  final open = [for (final c in _chats) if (!known(c.$1) && !known(c.$3)) c];
+  if (open.isEmpty) return null;
+  final c = open[r.nextInt(open.length)];
+  final others = [for (final x in _chats) if (x.$3 != c.$3 && !known(x.$3)) x.$3]..shuffle(r);
   return Exercise(
       type: ExType.chat,
       prompt: 'Complete the chat',
@@ -438,7 +442,8 @@ Exercise _chat(Random r) {
 
 /// Builds exercises following [plan] (type tokens), cycling through the given items.
 List<Exercise> _mix(List<String> plan, List<Vocab> uv, List<Sentence> us, List<Vocab> allV, List<Sentence> allS, Random r) {
-  final v = _unknown(uv, keepOne: true)..shuffle(r), s = [..._worth(us, keepOne: true)]..shuffle(r);
+  final v = _unknown(uv)..shuffle(r), s = _worth(us)..shuffle(r);
+  if (v.isEmpty && s.isEmpty) return [];
   allV = _choices(allV);
   var vi = 0, si = 0;
   Vocab nv() => v[vi++ % v.length];
@@ -472,7 +477,7 @@ List<Exercise> _mix(List<String> plan, List<Vocab> uv, List<Sentence> us, List<V
       case 'tapHear':
         out.add(_tapHear(ns(), allS, r));
       case 'chat':
-        out.add(_chat(r));
+        out.addAll([?_chat(r)]);
     }
   }
   return out;
@@ -523,7 +528,7 @@ List<Exercise> generateSpeakingPractice([Random? rng]) {
 
 List<Exercise> speakingFrom(List<Sentence> s, [Random? rng]) {
   final r = rng ?? Random();
-  final l = [..._worth(s, keepOne: true)]..shuffle(r);
+  final l = _worth(s)..shuffle(r);
   return [for (var i = 0; i < 8 && l.isNotEmpty; i++) _speak(l[i % l.length])];
 }
 
@@ -547,6 +552,7 @@ List<Exercise> generateReview(List<Vocab> words, List<Vocab> pool, List<Sentence
     {required double Function(Vocab) stability, bool listening = true, Random? rng}) {
   final r = rng ?? Random();
   pool = _choices(pool);
+  sentences = _worth(sentences);
   final said = [for (final s in sentences) ' ${normalize(s.pt.first)} '];
   final out = <Exercise>[];
   for (final v in [...words]..shuffle(r)) {
@@ -600,7 +606,7 @@ List<Exercise> generateListenTypeSession(LTMode mode, String level, [Random? rng
       if (!s.any((y) => y.pt.first == t.pt.first)) s.add(t);
     }
   }
-  final unknown = _unknown(v, keepOne: true), worth = [..._worth(s, keepOne: true)];
+  final unknown = _unknown(v), worth = _worth(s);
   v
     ..clear()
     ..addAll(unknown)

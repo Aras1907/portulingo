@@ -136,6 +136,7 @@ class AppState extends ChangeNotifier {
     lessonLevel = ints('lessonLevel');
     checkpointsDone = (p.getStringList('cpDone') ?? []).map(int.parse).toSet();
     legendaryUnits = (p.getStringList('legendary') ?? []).map(int.parse).toSet();
+    _completeKnown(); // words marked by an earlier version
     speakSkipUntil = p.getInt('speakSkipUntil') ?? 0;
     lostStreak = p.getInt('lostStreak') ?? 0;
     lostOn = p.getString('lostOn') ?? '';
@@ -486,8 +487,19 @@ class AppState extends ChangeNotifier {
   void markKnown(Iterable<String> pts) => update(() {
         known.addAll(pts);
         mistakes.removeWhere(known.contains);
+        _completeKnown();
       });
   void unmarkKnown(Iterable<String> pts) => update(() => known.removeAll(pts));
+
+  /// Nothing left to learn in a lesson or unit counts as having done it.
+  void _completeKnown() {
+    if (known.isEmpty) return;
+    bool knows(Lesson l) => l.vocab.every((v) => known.contains(v.pt));
+    completed.addAll([for (final l in allLessons) if (knows(l)) l.id]);
+    for (var u = 0; u < units.length; u++) {
+      if (units[u].lessons.every(knows)) checkpointsDone.add(u);
+    }
+  }
 
   /// Placement: marks every lesson of the first [n] units complete.
   void placeAhead(int n) {
