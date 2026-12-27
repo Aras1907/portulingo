@@ -23,14 +23,47 @@ Set<String> _known() {
   }
 }
 
-/// Words the user marked known get no intro and no repeats; a lesson of only known words is a 5-exercise review.
+/// The words the user has not marked as known; [keepOne] falls back to all of them rather than leaving nothing.
+List<Vocab> _unknown(Iterable<Vocab> words, {bool keepOne = false}) {
+  final k = _known(), l = [for (final v in words) if (!k.contains(v.pt)) v];
+  return l.isEmpty && keepOne ? words.toList() : l;
+}
+
+/// Wrong choices come from unknown words too; early in the course, upcoming words fill the gap.
+List<Vocab> _choices(List<Vocab> pool) {
+  if (_known().isEmpty) return pool;
+  final l = _unknown(pool);
+  if (l.length >= 8) return l;
+  final have = {for (final v in l) v.pt};
+  for (final v in _unknown([for (final x in allLessons) ...x.vocab])) {
+    if (l.length >= 8) break;
+    if (have.add(v.pt)) l.add(v);
+  }
+  return l;
+}
+
+/// Sentences that still teach something: not only made of words marked as known.
+List<Sentence> _worth(List<Sentence> sentences, {bool keepOne = false}) {
+  final k = [for (final w in _known()) normalize(coreWord(w))]..sort((a, b) => b.length - a.length);
+  bool hasNew(Sentence s) {
+    var left = ' ${normalize(s.pt.first)} ';
+    for (final w in k) {
+      left = left.replaceAll(' $w ', ' ');
+    }
+    return left.trim().isNotEmpty;
+  }
+
+  final l = k.isEmpty ? sentences : sentences.where(hasNew).toList();
+  return l.isEmpty && keepOne ? sentences : l;
+}
+
+/// Words the user marked known are never asked again; a lesson of only known words is a 5-exercise review.
 List<Exercise> generateLesson(Lesson lesson, [Random? rng]) {
   final (pv, ps) = poolUpTo(lesson);
-  final k = _known();
-  final fresh = [for (final v in lesson.vocab) if (!k.contains(v.pt)) v];
-  final before = [...pv.where((x) => !lesson.vocab.contains(x)), ...lesson.vocab.where((v) => k.contains(v.pt))];
+  final fresh = _unknown(lesson.vocab);
+  final before = _unknown(pv.where((x) => !lesson.vocab.contains(x)));
   final out = generate(
-      newVocab: fresh, sentences: lesson.sentences, review: _dueFirst(before, rng ?? Random()), allVocab: pv, allSentences: ps, rng: rng, badge: true, ordered: true);
+      newVocab: fresh, sentences: _worth(lesson.sentences, keepOne: true), review: _dueFirst(before, rng ?? Random()), allVocab: _choices(pv), allSentences: ps, rng: rng, badge: true, ordered: true);
   // prefix of a valid list stays valid
   return fresh.isEmpty && out.length > 5 ? out.sublist(0, 5) : out;
 }
@@ -241,15 +274,24 @@ Exercise _match(List<Vocab> src, Random r) {
       display: pairs.map((p) => '${p.$1} = ${p.$2}').join(', '));
 }
 
+/// Single words that must not come back as spare tiles: known words, or their English meanings.
+Set<String> _knownTiles({bool english = false}) {
+  final k = _known();
+  if (k.isEmpty) return const {};
+  if (!english) return {for (final w in k) normalize(w)};
+  return {for (final l in allLessons) for (final v in l.vocab) if (k.contains(v.pt)) for (final m in v.en) normalize(m)};
+}
+
 Exercise _bank(Sentence s, List<Sentence> pool, bool ptToEn, Random r) {
   final from = ptToEn ? s.pt.first : s.en.first;
   final to = ptToEn ? s.en : s.pt;
   final ans = tokens(to.first);
   final have = ans.map((t) => normalize(t)).toSet();
   final words = <String>{};
+  final skip = _knownTiles(english: ptToEn);
   for (final p in pool) {
     for (final t in tokens(ptToEn ? p.en.first : p.pt.first)) {
-      if (!have.contains(normalize(t))) words.add(t.toLowerCase());
+      if (!have.contains(normalize(t)) && !skip.contains(normalize(t))) words.add(t.toLowerCase());
     }
   }
   final extra = (words.toList()..shuffle(r)).take(3).toList();
@@ -283,15 +325,18 @@ Exercise _type(Sentence s) => Exercise(
 Exercise _blank(Sentence s, List<Sentence> pool, Random r, {String? word}) {
   final raw = s.pt.first.split(RegExp(r'\s+'));
   var idx = word == null ? -1 : raw.indexWhere((w) => normalize(w) == normalize(word));
+  final skip = {for (final w in _known()) normalize(coreWord(w))};
+  if (idx < 0) idx = raw.indexWhere((w) => w.replaceAll(_edge, '').length >= 3 && !skip.contains(normalize(w)));
   if (idx < 0) idx = raw.indexWhere((w) => w.replaceAll(_edge, '').length >= 3);
   if (idx < 0) idx = 0;
   final w = raw[idx];
   final core = w.replaceAll(_edge, '');
   final shown = [...raw]..[idx] = w.replaceFirst(core, '_____');
   final d = <String>{};
+  final spare = _knownTiles();
   for (final p in ([...pool]..shuffle(r))) {
     for (final t in tokens(p.pt.first)) {
-      if (t.length >= 3 && normalize(t) != normalize(core)) d.add(t.toLowerCase());
+      if (t.length >= 3 && normalize(t) != normalize(core) && !spare.contains(normalize(t))) d.add(t.toLowerCase());
     }
     if (d.length >= 6) break;
   }
@@ -310,6 +355,8 @@ Exercise _blank(Sentence s, List<Sentence> pool, Random r, {String? word}) {
 /// Practice session from item keys (mistakes) or random completed items.
 List<Exercise> generatePractice(List<String> keys, List<Vocab> pv, List<Sentence> ps, [Random? rng]) {
   final r = rng ?? Random();
+  pv = _unknown(pv, keepOne: true);
+  ps = _worth(ps, keepOne: true);
   final v = <Vocab>[], s = <Sentence>[];
   for (final k in keys) {
     final a = pv.where((x) => x.pt == k);
@@ -321,7 +368,8 @@ List<Exercise> generatePractice(List<String> keys, List<Vocab> pv, List<Sentence
   final fs = [...ps]..shuffle(r);
   final vv = [...v, ...fill.where((x) => !v.contains(x))].take(5).toList();
   final ss = [...s, ...fs.where((x) => !s.contains(x))].take(4).toList();
-  return generate(newVocab: vv, sentences: ss, review: fill.take(5).toList(), allVocab: pv, allSentences: ps, rng: r);
+  // wrong choices need more words than there may be left to practise
+  return generate(newVocab: vv, sentences: ss, review: fill.take(5).toList(), allVocab: _choices(pv), allSentences: ps, rng: r);
 }
 
 // ---------- new exercise types ----------
@@ -390,7 +438,8 @@ Exercise _chat(Random r) {
 
 /// Builds exercises following [plan] (type tokens), cycling through the given items.
 List<Exercise> _mix(List<String> plan, List<Vocab> uv, List<Sentence> us, List<Vocab> allV, List<Sentence> allS, Random r) {
-  final v = [...uv]..shuffle(r), s = [...us]..shuffle(r);
+  final v = _unknown(uv, keepOne: true)..shuffle(r), s = [..._worth(us, keepOne: true)]..shuffle(r);
+  allV = _choices(allV);
   var vi = 0, si = 0;
   Vocab nv() => v[vi++ % v.length];
   Sentence ns() => s[si++ % s.length];
@@ -474,7 +523,7 @@ List<Exercise> generateSpeakingPractice([Random? rng]) {
 
 List<Exercise> speakingFrom(List<Sentence> s, [Random? rng]) {
   final r = rng ?? Random();
-  final l = [...s]..shuffle(r);
+  final l = [..._worth(s, keepOne: true)]..shuffle(r);
   return [for (var i = 0; i < 8 && l.isNotEmpty; i++) _speak(l[i % l.length])];
 }
 
@@ -497,6 +546,7 @@ Exercise _recallWord(Vocab v, List<Vocab> pool) {
 List<Exercise> generateReview(List<Vocab> words, List<Vocab> pool, List<Sentence> sentences,
     {required double Function(Vocab) stability, bool listening = true, Random? rng}) {
   final r = rng ?? Random();
+  pool = _choices(pool);
   final said = [for (final s in sentences) ' ${normalize(s.pt.first)} '];
   final out = <Exercise>[];
   for (final v in [...words]..shuffle(r)) {
@@ -550,8 +600,15 @@ List<Exercise> generateListenTypeSession(LTMode mode, String level, [Random? rng
       if (!s.any((y) => y.pt.first == t.pt.first)) s.add(t);
     }
   }
-  v.shuffle(r);
-  s.shuffle(r);
+  final unknown = _unknown(v, keepOne: true), worth = [..._worth(s, keepOne: true)];
+  v
+    ..clear()
+    ..addAll(unknown)
+    ..shuffle(r);
+  s
+    ..clear()
+    ..addAll(worth)
+    ..shuffle(r);
   const n = 12;
   switch (mode) {
     case LTMode.dictation:

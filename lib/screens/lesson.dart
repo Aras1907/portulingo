@@ -201,7 +201,19 @@ class _LessonScreenState extends State<LessonScreen> {
     final key = ex.key;
     app.markKnown([key]);
     Sfx.tap();
-    final tail = [for (final e in queue.sublist(idx)) if (e.key != key || e.type == ExType.match) e];
+    // Everything that asks for this word goes, and matching games lose its pair.
+    final tail = <Exercise>[
+      for (final e in queue.sublist(idx))
+        if (e.type == ExType.match)
+          if (e.pairs.every((p) => p.$1 != key))
+            e
+          else if (e.pairs.length > 3)
+            Exercise(type: e.type, prompt: e.prompt, key: e.pairs.firstWhere((p) => p.$1 != key).$1, pairs: [for (final p in e.pairs) if (p.$1 != key) p], answers: e.answers, display: e.display)
+          else
+            ...[]
+        else if (e.key != key && e.word != key)
+          e
+    ];
     totalEx = max(1, totalEx - (queue.length - idx - tail.length));
     queue.replaceRange(idx, queue.length, tail);
     if (idx >= queue.length) {

@@ -21,6 +21,69 @@ void main() {
     expect(ear.add(second(.001)), isTrue);
   });
 
+  test('hears someone who speaks softly, further from the phone', () {
+    // a voice at about -40 dB over a quiet room
+    Float32List tenth(double v) => Float32List.fromList(List.filled(sampleRate ~/ 10, v));
+    final ear = SilenceDetector();
+    for (var i = 0; i < 3; i++) {
+      ear.add(tenth(.001));
+    }
+    expect(ear.spoke, isFalse);
+    for (var i = 0; i < 10; i++) {
+      ear.add(tenth(.009));
+    }
+    expect(ear.spoke, isTrue);
+    var done = false;
+    for (var i = 0; i < 20 && !done; i++) {
+      done = ear.add(tenth(.001));
+    }
+    expect(done, isTrue);
+  });
+
+  test('a quiet room alone is not speech', () {
+    final ear = SilenceDetector();
+    for (var i = 0; i < 60; i++) {
+      ear.add(Float32List.fromList(List.filled(sampleRate ~/ 10, i.isEven ? .002 : .003)));
+    }
+    expect(ear.spoke, isFalse);
+  });
+
+  test('a noisy room is not speech either, a voice above it is', () {
+    Float32List tenth(double v) => Float32List.fromList(List.filled(sampleRate ~/ 10, v));
+    final ear = SilenceDetector();
+    for (var i = 0; i < 30; i++) {
+      ear.add(tenth(.012));
+    }
+    expect(ear.spoke, isFalse);
+    for (var i = 0; i < 4; i++) {
+      ear.add(tenth(.06));
+    }
+    expect(ear.spoke, isTrue);
+  });
+
+  Uint8List pcm(List<int> v) => (ByteData(v.length * 2)..let((b) {
+        for (var i = 0; i < v.length; i++) {
+          b.setInt16(i * 2, v[i], Endian.little);
+        }
+      }))
+      .buffer
+      .asUint8List();
+  List<int> ints(Uint8List b) => [for (var i = 0; i < b.length; i += 2) ByteData.sublistView(b).getInt16(i, Endian.little)];
+
+  test('takes the microphone that hears better', () {
+    expect(ints(louderChannel(pcm([1, 100, -2, -300]))), [100, -300]);
+    expect(ints(louderChannel(pcm([500, 1, -500, 2]))), [500, -500]);
+  });
+
+  test('turns quiet recordings up, leaves loud and silent ones', () {
+    final quiet = pcm([for (var i = 0; i < 100; i++) i.isEven ? 1000 : -1000]);
+    expect(ints(boosted(quiet)).first, closeTo(22937, 2));
+    expect(ints(boosted(pcm(List.filled(100, 100)))).first, 3000); // no more than 30 times
+    final loud = pcm(List.filled(100, 30000));
+    expect(boosted(loud), loud);
+    expect(ints(boosted(pcm([0, 0]))), [0, 0]);
+  });
+
   test('tells a dead microphone apart', () {
     final ear = SilenceDetector();
     expect(ear.add(Float32List(sampleRate * 6)), isTrue);
@@ -33,4 +96,8 @@ void main() {
     expect(String.fromCharCodes(wav.sublist(0, 4)), 'RIFF');
     expect(samplesFromPcm16(wav.sublist(44)), [.5, -.5]);
   });
+}
+
+extension<T> on T {
+  void let(void Function(T) f) => f(this);
 }

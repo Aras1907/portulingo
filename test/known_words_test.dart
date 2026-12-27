@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portulingo/data/course.dart';
+import 'package:portulingo/logic/checker.dart';
 import 'package:portulingo/logic/generator.dart';
+import 'package:portulingo/models.dart';
 import 'package:portulingo/screens/lesson.dart';
 import 'package:portulingo/sfx.dart';
 import 'package:portulingo/state/app_state.dart';
@@ -17,6 +19,63 @@ Future<void> _init() async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('a known word is never asked again, in any kind of session', () async {
+    await _init();
+    final known = units.first.lessons.first.vocab.take(3).map((v) => v.pt).toSet();
+    app.completed.addAll(units.take(3).expand((u) => u.lessons).map((l) => l.id));
+    app.mistakes = [...known];
+    app.markKnown(known);
+    final knownMeanings = {for (final v in units.first.lessons.first.vocab) if (known.contains(v.pt)) v.en.first};
+    expect(app.mistakes, isEmpty);
+    for (var seed = 0; seed < 12; seed++) {
+      final r = Random(seed);
+      final all = [
+        for (final l in units.take(3).expand((u) => u.lessons)) ...generateLesson(l, r),
+        ...generateUnitReview(0, r),
+        ...generateUnitReview(1, r, true),
+        ...generateJumpTest(2, r),
+        ...generatePractice(known.toList(), [for (final l in units.first.lessons) ...l.vocab], [for (final l in units.first.lessons) ...l.sentences], r),
+        ...generateListeningPractice(r),
+        for (final m in LTMode.values) ...generateListenTypeSession(m, 'A1', r),
+      ];
+      for (final e in all) {
+        final why = '${e.type} ${e.key} ${e.display}';
+        expect(known.contains(e.key), isFalse, reason: why);
+        expect(known.contains(e.word), isFalse, reason: why);
+        expect(e.pairs.any((p) => known.contains(p.$1)), isFalse, reason: why);
+        // nor offered as a wrong choice
+        // nor as a spare word tile (one that is not part of the answer)
+        if (e.type == ExType.bank || e.type == ExType.tapHear || e.type == ExType.blank) {
+          final needed = tokens(e.answers.join(' ')).map(normalize).toSet();
+          final spare = e.options.map(normalize).where((o) => !needed.contains(o));
+          expect(spare.where(known.contains), isEmpty, reason: why);
+        }
+        // and there is always a real choice to make
+        if (e.type == ExType.pick || e.type == ExType.listenPick) expect(e.options.length, greaterThanOrEqualTo(3), reason: why);
+        if (e.type == ExType.listenPick) expect(e.options.any(known.contains), isFalse, reason: why);
+        if (e.emojiOptions) expect(e.labels.any(knownMeanings.contains), isFalse, reason: why);
+      }
+      expect(app.reviewWords(early: true).where(known.contains), isEmpty);
+    }
+  });
+
+  test('after one lesson with most words known, every question still has choices', () async {
+    await _init();
+    final l = units.first.lessons.first;
+    app.completed.add(l.id);
+    app.markKnown(l.vocab.take(3).map((v) => v.pt));
+    for (var seed = 0; seed < 20; seed++) {
+      final r = Random(seed);
+      final words = [for (final k in app.reviewWords(early: true)) app.deck[k]!];
+      for (final e in [
+        ...generatePractice(const [], l.vocab, l.sentences, r),
+        ...generateReview(words, app.deck.values.toList(), l.sentences, stability: (_) => 0, rng: r),
+      ]) {
+        if (e.type == ExType.pick || e.type == ExType.listenPick) expect(e.options.length, greaterThanOrEqualTo(3), reason: '${e.type} ${e.key}');
+      }
+    }
+  });
 
   test('known words persist', () async {
     await _init();

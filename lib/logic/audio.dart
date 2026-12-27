@@ -9,6 +9,43 @@ Float32List samplesFromPcm16(Uint8List bytes) {
   return Float32List.fromList([for (var i = 0; i + 1 < bytes.length; i += 2) data.getInt16(i, Endian.little) / 32768]);
 }
 
+/// Stereo 16-bit PCM to mono, taking the channel that hears better. Adding the two would cancel parts of the
+/// voice, because the microphones sit apart.
+Uint8List louderChannel(Uint8List stereo) {
+  final n = stereo.length ~/ 4;
+  final data = ByteData.sublistView(stereo);
+  var left = 0, right = 0;
+  for (var i = 0; i < n; i++) {
+    final l = data.getInt16(i * 4, Endian.little), r = data.getInt16(i * 4 + 2, Endian.little);
+    left += l * l;
+    right += r * r;
+  }
+  final from = right > left ? 2 : 0;
+  final out = Uint8List(n * 2);
+  for (var i = 0; i < n; i++) {
+    out[i * 2] = stereo[i * 4 + from];
+    out[i * 2 + 1] = stereo[i * 4 + from + 1];
+  }
+  return out;
+}
+
+/// Turns a quiet recording up to a normal level, at most [maxGain] times. Loud ones stay as they are.
+Uint8List boosted(Uint8List pcm, {double maxGain = 30}) {
+  final data = ByteData.sublistView(pcm);
+  final n = pcm.length ~/ 2;
+  if (n == 0) return pcm;
+  final levels = [for (var i = 0; i < n; i++) data.getInt16(i * 2, Endian.little).abs()]..sort();
+  final peak = levels[(n - 1) * 999 ~/ 1000]; // ignores a few clicks
+  if (peak == 0) return pcm;
+  final gain = min(maxGain, .7 * 32767 / peak);
+  if (gain <= 1) return pcm;
+  final out = ByteData(n * 2);
+  for (var i = 0; i < n; i++) {
+    out.setInt16(i * 2, (data.getInt16(i * 2, Endian.little) * gain).round().clamp(-32768, 32767), Endian.little);
+  }
+  return out.buffer.asUint8List();
+}
+
 Uint8List wavFromPcm16(Uint8List pcm) {
   final h = ByteData(44);
   void tag(int at, String s) {
@@ -36,7 +73,8 @@ Uint8List wavFromPcm16(Uint8List pcm) {
 /// Decides when the speaker has finished, from loudness alone.
 class SilenceDetector {
   double rms = 0;
-  double _floor = .01, _peak = 0;
+  double? _floor; // the loudness of the room, learnt from the first sound and every pause
+  double _peak = 0;
   int _total = 0, _quiet = 0, _loud = 0;
 
   bool get spoke => _loud >= sampleRate ~/ 5;
@@ -54,13 +92,17 @@ class SilenceDetector {
     }
     rms = sqrt(sum / samples.length);
     _total += samples.length;
-    if (rms > max(_floor * 3, .015)) {
+    var floor = _floor ?? min(rms, .008);
+    // Speech from arm's length can be very quiet, so it only has to stand out from the room.
+    if (rms > max(floor * 2, .004)) {
       _loud += samples.length;
       _quiet = 0;
     } else {
       _quiet += samples.length;
-      _floor = _floor * .9 + min(rms, .03) * .1;
+      // falls quickly to a quieter room, rises slowly so that soft speech is not mistaken for noise
+      floor = rms < floor ? rms : floor * .95 + rms * .05;
     }
+    if (rms > 0) _floor = floor;
     if (spoke && _quiet >= sampleRate * 1.3) return true;
     if (!spoke && _total >= sampleRate * 6) return true;
     return _total >= sampleRate * 12;

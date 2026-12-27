@@ -68,7 +68,15 @@ class SpeechInput {
       if (session != _session) return;
       _rec ??= AudioRecorder();
       if (!await _rec!.hasPermission()) return end('error_permission');
-      final stream = await _rec!.startStream(const RecordConfig(encoder: AudioEncoder.pcm16bits, sampleRate: sampleRate, numChannels: 1));
+      // On phones: the far-field recording mode, automatic gain, and both microphones where there are two.
+      const phone = !kIsWeb;
+      final stream = await _rec!.startStream(const RecordConfig(
+        encoder: AudioEncoder.pcm16bits,
+        sampleRate: sampleRate,
+        numChannels: phone ? 2 : 1,
+        autoGain: true,
+        androidConfig: AndroidRecordConfig(audioSource: AndroidAudioSource.camcorder),
+      ));
       if (session != _session) {
         await _rec!.stop();
         return;
@@ -86,7 +94,8 @@ class SpeechInput {
           await _rec?.stop();
           if (session != _session) return;
           if (!ear.spoke) return end(ear.silentInput ? 'error_silent_mic' : 'error_no_match');
-          final bytes = pcm.takeBytes();
+          final raw = pcm.takeBytes();
+          final bytes = boosted(phone ? louderChannel(raw) : raw);
           recording = wavFromPcm16(bytes);
           status.value = 'Checking your pronunciation…';
           final (text, lang) = await SpeechEngine.recognize(samplesFromPcm16(bytes));
@@ -103,9 +112,9 @@ class SpeechInput {
       _sub = stream.listen(
         (chunk) {
           pcm.add(chunk);
-          final samples = samplesFromPcm16(chunk);
+          final samples = samplesFromPcm16(phone ? louderChannel(chunk) : chunk);
           final done = ear.add(samples);
-          level.value = min(1, ear.rms * 8);
+          level.value = min(1, sqrt(ear.rms) * 2.5); // shows soft speech too
           if (done) _finish?.call();
         },
         onError: (_) => _finish?.call(),

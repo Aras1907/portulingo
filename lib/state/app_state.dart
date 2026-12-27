@@ -483,7 +483,10 @@ class AppState extends ChangeNotifier {
   }
 
   bool isKnown(String pt) => known.contains(pt);
-  void markKnown(Iterable<String> pts) => update(() => known.addAll(pts));
+  void markKnown(Iterable<String> pts) => update(() {
+        known.addAll(pts);
+        mistakes.removeWhere(known.contains);
+      });
   void unmarkKnown(Iterable<String> pts) => update(() => known.removeAll(pts));
 
   /// Placement: marks every lesson of the first [n] units complete.
