@@ -126,6 +126,36 @@ void main() {
     expect(String.fromCharCodes(wav.sublist(0, 4)), 'RIFF');
     expect(samplesFromPcm16(wav.sublist(44)), [.5, -.5]);
   });
+
+  test('in a noisy place it still notices the end of speech', () {
+    Float32List tenth(double v) => Float32List.fromList(List.filled(sampleRate ~/ 10, v));
+    final ear = SilenceDetector();
+    for (var i = 0; i < 8; i++) {
+      ear.add(tenth(i.isEven ? .02 : .026));
+    }
+    for (var i = 0; i < 12; i++) {
+      ear.add(tenth(.09));
+    }
+    expect(ear.spoke, isTrue);
+    expect(ear.noisy, isTrue);
+    var waited = 0;
+    while (!ear.add(tenth(waited.isEven ? .02 : .026))) {
+      waited++;
+    }
+    expect(waited, lessThan(15));
+  });
+
+  test('one listen is filtered when it is loud, or always, or never', () {
+    int filtered(NoiseFilter f, bool noisy) => listens(f, noisy: noisy).where((l) => l.$2).length;
+    expect(filtered(NoiseFilter.auto, false), 0);
+    expect(filtered(NoiseFilter.auto, true), 1);
+    expect(filtered(NoiseFilter.always, false), 1);
+    expect(filtered(NoiseFilter.off, true), 0);
+    for (final f in NoiseFilter.values) {
+      expect(listens(f, noisy: true).first, (0, false));
+    }
+    expect(softened(Float32List.fromList([1]), Float32List.fromList([.4, .4])), [closeTo(.85, 1e-6), closeTo(.1, 1e-6)]);
+  });
 }
 
 extension<T> on T {

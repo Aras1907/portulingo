@@ -10,6 +10,7 @@ import '../state/story_progress.dart';
 import '../widgets/icons.dart';
 import 'sounds.dart';
 import 'stories.dart';
+import 'tenses.dart';
 import '../theme.dart';
 import '../widgets/chunky.dart';
 import '../widgets/common.dart';
@@ -46,6 +47,11 @@ void startPractice(BuildContext context) {
 
 class PracticePage extends StatelessWidget {
   const PracticePage({super.key});
+
+  Widget _head(String text) => Padding(
+        padding: const EdgeInsets.only(top: 6, bottom: 10),
+        child: Text(text, style: ts(18, color: C.sub)),
+      );
 
   /// Grey when there is nothing to do ([onTap] is null), or nothing new ([read]). [done] adds a check mark.
   Widget _card(Ic icon, String title, String sub, Color c, Color d, VoidCallback? onTap, {bool done = false, bool read = false}) {
@@ -90,27 +96,33 @@ class PracticePage extends StatelessWidget {
             Text('Practice', style: ts(30)),
             const SizedBox(height: 14),
             if (any) const MemoryCard(),
+            _head('Review'),
             _card(Ic.brain, 'Daily review', sub(reviewOpen, ready == 1 ? '1 word ready, mixed from all topics' : app.dueCount > ready ? '${app.dueCount} words due, $ready at a time' : '$ready words ready, mixed from all topics', 'Done for now. Nothing to review yet'),
                 C.green, C.greenD, reviewOpen ? () => startReview(context) : null, done: any),
-            _card(Ic.target, 'Review mistakes', n == 0 ? 'No mistakes to review' : n == 1 ? '1 item to strengthen' : '$n items to strengthen', C.red, C.redD,
-                n == 0 ? null : () => _go(context, toFix.take(9).toList(), mistakesTitle), done: any),
             _card(Ic.cards, 'Cartões', sub(reviewOpen, ready == 1 ? '1 card ready, swipe or type' : '$ready cards ready, swipe or type', 'Done for now. No cards waiting'), C.yellowD, _amberD,
                 reviewOpen ? () => Navigator.push(context, slideUp(const FlashcardsScreen())) : null, done: any),
+            _card(Ic.target, 'Review mistakes', n == 0 ? 'No mistakes to review' : n == 1 ? '1 item to strengthen' : '$n items to strengthen', C.red, C.redD,
+                n == 0 ? null : () => _go(context, toFix.take(9).toList(), mistakesTitle), done: any),
+            _card(Ic.shuffle, 'Random review', sub(wordsOpen, 'Mix of everything you learned'), C.blue, C.blueD,
+                wordsOpen ? () => _go(context, const [], 'Review') : null, done: any),
+            _card(Ic.books, 'Words learned', any ? '${app.wordsLearned} words, tap to hear them' : first, C.green, C.greenD,
+                any ? () => Navigator.push(context, slideUp(const WordsScreen())) : null),
+            _head('Grammar'),
+            _card(Ic.bulb, 'Tempos verbais', 'Everyday tenses and verbs, with practice', C.red, C.redD,
+                () => Navigator.push(context, slideUp(const TensesScreen()))),
+            _head('Listen and speak'),
             if (app.speakingEnabled)
               _card(Ic.mic, 'Speaking practice', sub(speakOpen, 'Say it out loud', 'No sentences left to say'), C.red, C.redD,
                   speakOpen ? () => _session(context, generateSpeakingPractice(), 'Speaking') : null, done: any),
             _card(Ic.headphones, 'Listening practice', sub(wordsOpen, 'Train your ear'), C.blue, C.blueD,
                 wordsOpen ? () => _session(context, generateListeningPractice(), 'Listening') : null, done: any),
+            _card(Ic.sound, 'Sons', 'Pronunciation guide and sound quiz', C.blueD, const Color(0xFF0F3C7A),
+                () => Navigator.push(context, slideUp(const SoundsScreen()))),
+            _head('Read and write'),
             _card(Ic.story, 'Histórias', storiesRead ? 'All open stories read. Tap to read again' : 'Short stories with your favourite characters', C.yellowD, _amberD,
                 () => Navigator.push(context, slideUp(const StoriesScreen())), done: storiesRead, read: storiesRead),
             _card(Ic.review, 'Ouvir e Escrever', 'Dictation, spelling and comprehension', C.green, C.greenD,
                 () => Navigator.push(context, slideUp(const ListenTypeScreen()))),
-            _card(Ic.sound, 'Sons', 'Pronunciation guide and sound quiz', C.blueD, const Color(0xFF0F3C7A),
-                () => Navigator.push(context, slideUp(const SoundsScreen()))),
-            _card(Ic.books, 'Words learned', any ? '${app.wordsLearned} words, tap to hear them' : first, C.green, C.greenD,
-                any ? () => Navigator.push(context, slideUp(const WordsScreen())) : null),
-            _card(Ic.shuffle, 'Random review', sub(wordsOpen, 'Mix of everything you learned'), C.blue, C.blueD,
-                wordsOpen ? () => _go(context, const [], 'Review') : null, done: any),
           ]);
         },
       );

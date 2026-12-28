@@ -70,44 +70,74 @@ Uint8List wavFromPcm16(Uint8List pcm) {
   return Uint8List.fromList([...h.buffer.asUint8List(), ...pcm]);
 }
 
-/// Decides when the speaker has finished, from loudness alone.
+/// Decides when the speaker has finished, from loudness alone. It keeps learning how loud the place is, so that
+/// traffic or people talking nearby do not count as the learner still speaking.
 class SilenceDetector {
+  static const _slot = sampleRate ~/ 10; // one level every 0.1 s
+  final _levels = <double>[];
   double rms = 0;
-  double? _floor; // the loudness of the room, learnt from the first sound and every pause
-  double _peak = 0;
-  int _total = 0, _quiet = 0, _loud = 0;
+  double _sum = 0, _peak = 0;
+  int _filled = 0, _quiet = 0, _loud = 0;
 
-  bool get spoke => _loud >= sampleRate ~/ 5;
+  bool get spoke => _loud >= 2;
 
   /// Nothing but digital zero: the microphone is not connected.
   bool get silentInput => _peak < .0005;
 
+  Iterable<double> _last(int n) => _levels.skip(max(0, _levels.length - n));
+
+  /// The loudness of the place itself: the quietest moment of the last seconds, since speech is full of short gaps.
+  double get room => _levels.length < 5 ? min(_levels.fold(.008, min), .008) : _last(30).reduce(min);
+
+  /// Loud enough around the learner to disturb recognition.
+  bool get noisy => _levels.length >= 5 && room > .01;
+
   /// True once recording should stop: a pause after speech, no speech at all, or too long.
   bool add(Float32List samples) {
-    if (samples.isEmpty) return false;
-    var sum = 0.0;
+    var done = false, sum = 0.0;
     for (final s in samples) {
       sum += s * s;
+      _sum += s * s;
       _peak = max(_peak, s.abs());
+      if (++_filled == _slot) {
+        done = _judge(sqrt(_sum / _slot)) || done;
+        _sum = 0;
+        _filled = 0;
+      }
     }
-    rms = sqrt(sum / samples.length);
-    _total += samples.length;
-    var floor = _floor ?? min(rms, .008);
-    // Speech from arm's length can be very quiet, so it only has to stand out from the room.
-    if (rms > max(floor * 2, .004)) {
-      _loud += samples.length;
-      _quiet = 0;
-    } else {
-      _quiet += samples.length;
-      // falls quickly to a quieter room, rises slowly so that soft speech is not mistaken for noise
-      floor = rms < floor ? rms : floor * .95 + rms * .05;
-    }
-    if (rms > 0) _floor = floor;
-    if (spoke && _quiet >= sampleRate * 1.3) return true;
-    if (!spoke && _total >= sampleRate * 6) return true;
-    return _total >= sampleRate * 12;
+    if (samples.isNotEmpty) rms = sqrt(sum / samples.length);
+    return done;
+  }
+
+  bool _judge(double level) {
+    _levels.add(level);
+    final floor = room, voice = _last(40).reduce(max);
+    // Soft speech in a quiet room only has to stand out a little. In a noisy place other voices do that too, so
+    // there the line lies between the place and the learner, who is nearest to the phone.
+    final line = floor < .003 ? max(.004, max(floor * 2, floor + .2 * (voice - floor))) : max(floor * 1.7, floor + .3 * (voice - floor));
+    // Judged again from the start each time: the first sounds only make sense once the place is known.
+    _loud = _levels.where((l) => l > line).length;
+    _quiet = _levels.length - 1 - _levels.lastIndexWhere((l) => l > line);
+    if (_levels.length < 5) return false;
+    if (spoke && _quiet >= 13) return true;
+    if (!spoke && _levels.length >= 60) return true;
+    return _levels.length >= 120;
   }
 }
+
+/// When to listen to the recording again with the background noise filtered out.
+enum NoiseFilter { off, auto, always }
+
+/// The listens to try, in order: which [hearing], and whether of the filtered recording. The filter also takes a
+/// little of the voice away, so the plain recording is always tried too.
+List<(int, bool)> listens(NoiseFilter filter, {required bool noisy}) {
+  final clean = filter == NoiseFilter.always || filter == NoiseFilter.auto && noisy;
+  return [for (var n = 0; n < hearings; n++) (n, clean && n == 1)];
+}
+
+/// The filtered recording with a quarter of the original mixed back in, which keeps soft sounds the filter removed.
+Float32List softened(Float32List filtered, Float32List original) =>
+    Float32List.fromList([for (var i = 0; i < original.length; i++) .75 * (i < filtered.length ? filtered[i] : 0) + .25 * original[i]]);
 
 /// How many ways [hearing] can prepare the same recording.
 const hearings = 3;

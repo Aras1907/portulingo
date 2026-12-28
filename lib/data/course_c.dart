@@ -77,8 +77,7 @@ final List<Unit> unitsC = [
       '• Pronunciation: the stress in "falávamos" and "comíamos" falls on the accented syllable; the final "-am" is nasal and short.',
       const Color(0xFF3FA796), const Color(0xFF2C7D70), [
     Lesson('u21l1', 'Quando era pequeno', [
-      v('a infância', 'the childhood|childhood'), v('pequeno', 'small|little'), v('dantes', 'in the old days|back then|before'),
-      v('antigamente', 'in the past|in the old days|formerly'), v('os avós', 'the grandparents|grandparents'), v('a brincadeira', 'the game|game|the play|play'),
+      v('era', 'I was (used to be)|I was|he was|she was|it was'), v('eras', 'you were (used to be)|you were'), v('tinha', 'I used to have|I had|he used to have|she used to have|he had|she had'), v('morava', 'I used to live|I lived|he used to live|she used to live'), v('brincava', 'I used to play|I played|he used to play|she used to play'), v('viviam', 'they used to live|they lived'),
     ], [
       s('Quando era pequeno, morava em Coimbra.|Quando era pequena, morava em Coimbra.', 'When I was little, I lived in Coimbra.|When I was small, I lived in Coimbra.|When I was little, I used to live in Coimbra.|When I was small, I used to live in Coimbra.'),
       s('Dantes tudo era diferente.|Antigamente tudo era diferente.', 'In the old days everything was different.|Back then everything was different.|Everything used to be different.'),
@@ -87,9 +86,8 @@ final List<Unit> unitsC = [
       s('Tu eras muito tímido?|Eras muito tímido?', 'Were you very shy?'),
       s('Eu tinha um cão que se chamava Rex.|Tinha um cão que se chamava Rex.', 'I had a dog called Rex.|I had a dog named Rex.|I had a dog that was called Rex.|I had a dog who was called Rex.'),
     ]),
-    Lesson('u21l2', 'Costumava...', [
-      v('costumar', 'to be used to|to usually do'), v('o verão', 'the summer|summer'), v('a escola', 'the school|school'),
-      v('a aldeia', 'the village|village'), v('o recreio', 'the playground|playground|the break|break'), v('às vezes', 'sometimes'),
+    Lesson('u21l2', 'Costumava, ia, jogava', [
+      v('costumava', 'I used to|he used to|she used to'), v('costumavas', 'you used to'), v('ia', 'I used to go|I was going|he used to go|she used to go'), v('íamos', 'we used to go|we were going'), v('jogávamos', 'we used to play|we played'), v('dantes', 'in the old days|back then|before'),
     ], [
       s('Costumava ir à praia todos os verões.|Eu costumava ir à praia todos os verões.', 'I used to go to the beach every summer.'),
       s('O que costumavas fazer ao fim de semana?|O que é que costumavas fazer ao fim de semana?', 'What did you use to do at the weekend?|What did you used to do at the weekend?|What did you usually do at the weekend?|What did you use to do on the weekend?'),
@@ -99,8 +97,7 @@ final List<Unit> unitsC = [
       s('Já não costumo comer doces.|Já não como doces.', 'I do not usually eat sweets any more.|I don\'t usually eat sweets any more.|I do not usually eat sweets anymore.|I don\'t usually eat sweets anymore.|I no longer eat sweets.'),
     ]),
     Lesson('u21l3', 'Descrever o passado', [
-      v('fazia sol', 'it was sunny'), v('estava a chover', 'it was raining'), v('o mar', 'the sea|sea'),
-      v('calmo', 'calm'), v('a casa', 'the house|house|the home|home'), v('o jardim', 'the garden|garden'),
+      v('estava', 'I was (at that moment)|I was|he was|she was|it was'), v('havia', 'there was|there were'), v('fazia sol', 'it was sunny'), v('estava a chover', 'it was raining'), v('estava a dormir', 'I was sleeping|he was sleeping|she was sleeping'),
     ], [
       s('Fazia sol e o mar estava calmo.', 'It was sunny and the sea was calm.'),
       s('Estava a chover quando saí de casa.', 'It was raining when I left the house.|It was raining when I left home.'),
@@ -110,8 +107,7 @@ final List<Unit> unitsC = [
       s('Havia muita gente na rua.', 'There were a lot of people in the street.|There were many people in the street.|There were lots of people in the street.|There were a lot of people on the street.'),
     ]),
     Lesson('u21l4', 'Perfeito ou imperfeito?', [
-      v('de repente', 'suddenly'), v('naquele dia', 'that day|on that day'), v('ontem', 'yesterday'),
-      v('a primeira vez', 'the first time|first time'), v('lembrar-se', 'to remember'), v('esquecer-se', 'to forget'),
+      v('queria', 'I wanted|I would like|he wanted|she wanted'), v('chovia', 'it was raining (scene)|it was raining|it used to rain'), v('fiquei', 'I stayed'), v('tocou', 'it rang|he played|she played'), v('de repente', 'suddenly'), v('naquele dia', 'that day|on that day'),
     ], [
       s('Naquele dia, chovia e eu fiquei em casa.|Naquele dia chovia e eu fiquei em casa.', 'That day it was raining and I stayed at home.|That day it was raining and I stayed home.|On that day it was raining and I stayed at home.'),
       s('De repente, o telemóvel tocou.|De repente o telemóvel tocou.', 'Suddenly, the mobile phone rang.|Suddenly the mobile phone rang.|Suddenly, the phone rang.|Suddenly the phone rang.|Suddenly, the cell phone rang.'),
@@ -121,8 +117,7 @@ final List<Unit> unitsC = [
       s('Eu queria sair, mas estava muito cansado.|Queria sair, mas estava muito cansado.', 'I wanted to go out, but I was very tired.'),
     ]),
     Lesson('u21l5', 'Revisão: memórias', [
-      v('a memória', 'the memory|memory'), v('feliz', 'happy'), v('a família', 'the family|family'),
-      v('o bairro', 'the neighbourhood|neighbourhood|the neighborhood|neighborhood'), v('crescer', 'to grow up'), v('mudar', 'to change|to move'),
+      v('a memória', 'the memory|memory'), v('a criança', 'the child|child|the kid'), v('cresci', 'I grew up'), v('passava', 'I used to spend|he used to spend|she used to spend|I spent'), v('mudou', 'it changed|he changed|she changed|it has changed'),
     ], [
       s('Cresci num bairro pequeno em Lisboa.|Eu cresci num bairro pequeno em Lisboa.', 'I grew up in a small neighbourhood in Lisbon.|I grew up in a small neighborhood in Lisbon.'),
       s('Onde é que moravas quando eras criança?|Onde moravas quando eras criança?', 'Where did you live when you were a child?|Where did you live when you were a kid?'),
@@ -205,19 +200,18 @@ final List<Unit> unitsC = [
       '• Brazilian Portuguese often uses "você" with "me ajuda?"; in Portugal say "Ajuda-me?" (tu) or "Pode ajudar-me?" (formal).',
       const Color(0xFFF08C38), const Color(0xFFC06A20), [
     Lesson('u23l1', 'Imperativo com tu', [
-      v('esperar', 'to wait'), v('entrar', 'to enter|to come in'), v('abrir', 'to open'),
-      v('fechar', 'to close|to shut'), v('passar', 'to pass|to hand'), v('devagar', 'slowly|slow'),
+      v('espera', 'wait'), v('entra', 'come in|enter'), v('fala', 'speak|talk'), v('passa-me', 'pass me|hand me'), v('abre', 'open (tu)|open'), v('fecha', 'close|shut'),
     ], [
       s('Espera um momento, por favor.|Espera um bocadinho, por favor.', 'Wait a moment, please.|Wait a minute, please.|Wait a second, please.'),
       s('Entra, a porta está aberta!|Entra, a porta está aberta.', 'Come in, the door is open!|Come in, the door is open.|Enter, the door is open!|Enter, the door is open.'),
       s('Fala mais devagar, por favor.', 'Speak more slowly, please.|Speak more slowly please.|Talk more slowly, please.|Please speak more slowly.'),
       s('Passa-me o sal, por favor.', 'Pass me the salt, please.|Pass me the salt please.|Hand me the salt, please.'),
       s('Abre a janela, que está calor.|Abre a janela, está calor.', 'Open the window, it is hot.|Open the window, it\'s hot.|Open the window, because it is hot.|Open the window, because it\'s hot.'),
+      s('Fecha a porta, por favor.', 'Close the door, please.|Please close the door.|Shut the door, please.'),
       s('Não feches a porta!', 'Do not close the door!|Don\'t close the door!|Do not shut the door!|Don\'t shut the door!'),
     ]),
     Lesson('u23l2', 'Imperativo formal', [
-      v('sentar-se', 'to sit down'), v('assinar', 'to sign'), v('preencher', 'to fill in|to fill out'),
-      v('seguir', 'to follow'), v('virar', 'to turn'), v('em frente', 'straight ahead|ahead'),
+      v('sente-se', 'sit down (formal)|sit down'), v('assine', 'sign (formal)|sign'), v('siga', 'go on (formal)|follow|go on|continue'), v('vire', 'turn (formal)|turn'), v('diga-me', 'tell me (formal)|tell me'), v('venha', 'come (formal)|come'),
     ], [
       s('Sente-se, por favor.', 'Sit down, please.|Please sit down.|Have a seat, please.|Please have a seat.'),
       s('Assine aqui, se faz favor.|Assine aqui, por favor.', 'Sign here, please.|Please sign here.'),
@@ -313,9 +307,8 @@ final List<Unit> unitsC = [
       s('Podes fazê-lo hoje?|Pode fazê-lo hoje?', 'Can you do it today?|Could you do it today?'),
       s('Dá-lhe o meu número, por favor.|Dê-lhe o meu número, por favor.', 'Give him my number, please.|Give her my number, please.|Please give him my number.|Please give her my number.'),
     ]),
-    Lesson('u24l5', 'Revisão: uma chamada', [
-      v('o médico', 'the doctor|doctor'), v('a secretária', 'the secretary|secretary|the receptionist|receptionist'), v('urgente', 'urgent'),
-      v('o dentista', 'the dentist|dentist'), v('confirmar', 'to confirm'), v('a semana', 'the week|week'),
+    Lesson('u24l5', 'Marcar uma consulta', [
+      v('o médico', 'the doctor|doctor'), v('o dentista', 'the dentist|dentist'), v('a secretária', 'the secretary|secretary|the receptionist|receptionist'), v('urgente', 'urgent'), v('confirmar', 'to confirm'),
     ], [
       s('Bom dia, queria marcar uma consulta com o médico.|Bom dia, eu queria marcar uma consulta com o médico.', 'Good morning, I would like to book an appointment with the doctor.|Good morning, I\'d like to book an appointment with the doctor.|Good morning, I would like to make an appointment with the doctor.|Good morning, I\'d like to make an appointment with the doctor.'),
       s('Pode ser na próxima semana?|Pode ser para a semana que vem?', 'Can it be next week?|Could it be next week?|Is next week okay?|Is next week OK?'),

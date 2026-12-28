@@ -274,7 +274,7 @@ final List<Unit> unitsE = [
       '• Fixed expressions worth memorising: por favor, por isso (so), por exemplo, por enquanto (for now), por vezes (sometimes), para sempre, para a semana (next week), para quê? (what for?).\n\n'
       '• Do not mix up "por que" (why, in a question), "porque" (because) and "porquê" (why, at the end): "Porque estás triste?" / "Estás triste porquê?".',
       const Color(0xFFC7782E), const Color(0xFF9C5A1C), [
-    Lesson('u34l1', 'Para', [
+    Lesson('u34l1', 'Para: destino e objetivo', [
       v('o prazo', 'the deadline|deadline'), v('o destino', 'the destination|destination|the destiny'), v('a prenda', 'the gift|gift|the present|present'),
       v('o objetivo', 'the goal|goal|the aim|aim|the objective|objective'), v('a data', 'the date|date'),
     ], [
@@ -285,7 +285,7 @@ final List<Unit> unitsE = [
       s('Para mim, o melhor é esperar.', 'For me, the best thing is to wait.|For me, the best is to wait.|To me, the best thing is to wait.|In my view, the best thing is to wait.'),
       s('Para um principiante, falas muito bem.', 'For a beginner, you speak very well.|For a beginner, you speak really well.|For a beginner, you speak very well indeed.'),
     ]),
-    Lesson('u34l2', 'Por', [
+    Lesson('u34l2', 'Por: causa e caminho', [
       v('a causa', 'the cause|cause'), v('o motivo', 'the reason|reason|the motive'), v('a estrada', 'the road|road'),
       v('a janela', 'the window|window'), v('a troca', 'the exchange|exchange|the swap|swap'),
     ], [

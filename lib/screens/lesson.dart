@@ -6,6 +6,7 @@ import '../logic/checker.dart';
 import '../logic/feedback.dart';
 import '../logic/generator.dart';
 import '../logic/speech_input.dart';
+import '../logic/verb_drill.dart' show verbKey;
 import '../models.dart';
 import '../sfx.dart';
 import '../state/app_state.dart';
@@ -154,7 +155,7 @@ class _LessonScreenState extends State<LessonScreen> {
         missedItems.add(ex);
         rechecked.remove(ex);
         queue.insert(min(idx + 4, queue.length), ex);
-        app.addMistake(ex.key);
+        if (!ex.key.startsWith(verbKey)) app.addMistake(ex.key);
       }
     } else {
       app.haptic();

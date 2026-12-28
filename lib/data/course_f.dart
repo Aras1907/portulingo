@@ -120,8 +120,7 @@ final List<Unit> unitsF = [
       s("Se eu não atender, deixa uma mensagem.", "If I do not answer, leave a message.|If I don't answer, leave a message.|If I do not pick up, leave a message.|If I don't pick up, leave a message."),
     ]),
     Lesson("u36l5", "Conversa: combinar", [
-      v("a data", "the date|date"), v("a dúvida", "the doubt|doubt|the question"), v("o castelo", "the castle|castle"),
-      v("o frigorífico", "the fridge|fridge|the refrigerator"), v("voltar já", "to be right back"),
+      v('voltar já', 'to be right back'), v('a data', 'the date|date'), v('a hora', 'the time|time|the hour|hour'), v('o encontro', 'the meeting (friends)|the date|the meeting|the get-together'), v('a dúvida', 'the doubt|doubt|the question'),
     ], [
       s("Quando fores a Lisboa, visita o castelo.", "When you go to Lisbon, visit the castle.|When you go to Lisbon, go see the castle."),
       s("Se tiveres fome, há sopa no frigorífico.", "If you are hungry, there is soup in the fridge.|If you're hungry, there's soup in the fridge.|If you are hungry, there is soup in the refrigerator.|If you're hungry, there's soup in the refrigerator."),
@@ -184,7 +183,7 @@ final List<Unit> unitsF = [
       s("Acho bom estudarmos juntos.|Eu acho bom estudarmos juntos.", "I think it is good for us to study together.|I think it's good for us to study together.|I think it is good that we study together.|I think it's good that we study together."),
       s("Não é fácil fazerem tudo sozinhos.", "It is not easy to do everything on their own.|It's not easy to do everything on their own.|It is not easy for them to do everything alone.|It's not easy for them to do everything alone.|It isn't easy for them to do everything by themselves."),
     ]),
-    Lesson("u37l5", "Conversa: misturar", [
+    Lesson("u37l5", 'Conversa: um encontro', [
       v("arranjar lugar", "to find a seat|to get a seat"), v("telefonar", "to phone|to call"), v("a horas", "on time"),
       v("ir-se embora", "to leave|to go away"), v("pagar", "to pay"),
     ], [

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'screens/home.dart';
 import 'screens/onboarding.dart';
 import 'demo.dart';
+import 'logic/audio.dart';
 import 'logic/speech_input.dart';
 import 'firebase_options.dart';
 import 'sfx.dart';
@@ -28,6 +29,7 @@ Future<void> main() async {
   void settings() {
     Sfx.enabled = app.soundEnabled;
     Speech.varied = app.variedVoices;
+    SpeechInput.filter = NoiseFilter.values[app.noiseFilter];
   }
 
   settings();

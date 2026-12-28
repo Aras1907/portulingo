@@ -167,7 +167,7 @@ final List<Unit> unitsG = [
     ]),
     Lesson('u42l3', 'Situações do dia a dia', [
       v('pagar o pato', 'to take the blame|to carry the can'), v('dar nas vistas', 'to stand out|to attract attention'), v('estar de rastos', 'to be exhausted|to be shattered'),
-      v('pôr água na fervura', 'to calm things down|to cool things down'), v('tirar o cavalinho da chuva', 'to forget the idea|to drop the idea|to think again'), v('o cavalinho', 'the little horse|little horse'),
+      v('pôr água na fervura', 'to calm things down|to cool things down'), v('tirar o cavalinho da chuva', 'to forget the idea|to drop the idea|to think again'), v('dar uma mãozinha', 'to lend a hand|to give a hand'),
     ], [
       s('Fui eu quem pagou o pato, como sempre.|Fui eu que paguei o pato, como sempre.', "I was the one who took the blame, as always.|It was me who took the blame, as always.|I was the one who carried the can, as always."),
       s('Ela veste-se sempre de maneira a dar nas vistas.|Ela veste-se de forma a dar nas vistas.', "She always dresses to stand out.|She always dresses so as to be noticed.|She always dresses in a way that attracts attention."),

@@ -71,28 +71,28 @@ final List<Unit> unitsB = [
       s('A Bolacha tem fome.', 'Bolacha is hungry.'),
       s('Não tenho medo.|Eu não tenho medo.', 'I am not afraid.|I am not scared.|I\'m not afraid.|I\'m not scared.'),
     ]),
-    Lesson('u15l3', 'Gostos', [
-      v('gostar de', 'to like'), v('adorar', 'to love'), v('detestar', 'to hate'), v('preferir', 'to prefer'), v('achar', 'to think'),
+    Lesson('u15l3', 'Gostos e preferências', [
+      v('gostar de', 'to like'), v('adorar', 'to love'), v('detestar', 'to hate'), v('preferir', 'to prefer'), v('querer', 'to want'),
     ], [
       s('Adoro pastéis de nata.|Eu adoro pastéis de nata.', 'I love custard tarts.'),
       s('Detesto acordar cedo.|Eu detesto acordar cedo.', 'I hate waking up early.|I hate getting up early.'),
       s('Prefiro o chá ao café.|Eu prefiro chá a café.', 'I prefer tea to coffee.'),
-      s('Acho que o fado é lindo.', 'I think fado is beautiful.|I think that fado is beautiful.'),
+      s('Queres ir ao cinema?|Tu queres ir ao cinema?', 'Do you want to go to the cinema?|Do you want to go to the movies?'),
     ]),
     Lesson('u15l4', 'Opiniões', [
-      v('concordar', 'to agree'), v('ter razão', 'to be right'), v('interessante', 'interesting'),
-      v('aborrecido', 'boring'), v('giro', 'cute|nice|fun|cool'),
+      v('achar', 'to think'), v('concordar', 'to agree'), v('ter razão', 'to be right'), v('interessante', 'interesting'), v('aborrecido', 'boring'), v('giro', 'cute|nice|fun|cool'),
     ], [
+      s('Acho que o fado é lindo.', 'I think fado is beautiful.|I think that fado is beautiful.'),
       s('Concordo contigo.|Eu concordo contigo.', 'I agree with you.'),
       s('Tens razão!|Tu tens razão!', 'You are right!|You\'re right!'),
       s('Este livro é aborrecido.', 'This book is boring.'),
       s('A ideia é interessante.', 'The idea is interesting.'),
     ]),
   ]),
-  Unit('Natureza e animais', 'Animals, seasons, months and landscapes',
+  Unit('Natureza e animais', 'Animals, seasons and landscapes',
       '• Seasons: "a primavera, o verão, o outono, o inverno". Use "em" + article: "no verão", "no inverno".\n\n'
       '• Weather in pt-PT: "Está sol", "Está frio", "Está a chover", "Faz calor" (hot), "Há nevoeiro" (fog). Not "tá".\n\n'
-      '• Months are not capitalised: "janeiro", "março", "agosto". Say "em março" (in March).\n\n'
+      '• On the farm: "a vaca", "o porco", "a galinha", "a ovelha". "A quinta" is a farm, and also part of "quinta-feira" (Thursday).\n\n'
       '• Animals have gender: "o gato / a gata", "o cão / a cadela". Add "-inho / -inha" to make things small and cute: "gatinho", "casinha".\n\n'
       '• Say "o cão" (dog) with the nasal ão: the mouth moves from "a" to "u" through the nose.',
       const Color(0xFF8A8F1E), const Color(0xFF666A12), [
@@ -114,22 +114,21 @@ final List<Unit> unitsB = [
       s('Há golfinhos no rio Sado.', 'There are dolphins in the Sado river.|There are dolphins in the river Sado.'),
       s('O lobo vive na serra.', 'The wolf lives in the mountains.|The wolf lives in the mountain range.'),
     ]),
-    Lesson('u16l3', 'As estações', [
-      v('a primavera', 'the spring|spring'), v('o verão', 'the summer|summer'), v('o outono', 'the autumn|autumn|the fall|fall'),
-      v('o inverno', 'the winter|winter'), v('o ano', 'the year|year'),
+    Lesson('u16l3', 'Estações do ano', [
+      v('a primavera', 'the spring|spring'), v('o verão', 'the summer|summer'), v('o outono', 'the autumn|autumn|the fall|fall'), v('o inverno', 'the winter|winter'), v('a neve', 'the snow|snow'),
     ], [
       s('No verão faz muito calor.', 'In summer it is very hot.|In the summer it is very hot.'),
       s('No inverno chove muito.', 'In winter it rains a lot.|In the winter it rains a lot.'),
       s('O outono é a minha estação favorita.', 'Autumn is my favourite season.|Autumn is my favorite season.|Fall is my favorite season.'),
-      s('A primavera começa em março.', 'Spring begins in March.|Spring starts in March.'),
+      s('Há neve na Serra da Estrela.', 'There is snow in the Serra da Estrela.|There\'s snow in the Serra da Estrela.'),
     ]),
-    Lesson('u16l4', 'Os meses', [
-      v('janeiro', 'January'), v('março', 'March'), v('junho', 'June'), v('agosto', 'August'), v('dezembro', 'December'),
+    Lesson('u16l4', 'Animais da quinta', [
+      v('a vaca', 'the cow|cow'), v('o porco', 'the pig|pig'), v('a galinha', 'the hen|hen|the chicken|chicken'), v('a ovelha', 'the sheep|sheep'), v('o pato', 'the duck|duck'),
     ], [
-      s('O meu aniversário é em março.', 'My birthday is in March.'),
-      s('Em agosto vou de férias.', 'In August I am going on holiday.|In August I go on holiday.|In August I am going on vacation.|In August I\'m going on holiday.|In August I\'m going on vacation.'),
-      s('O Natal é em dezembro.|Em dezembro é Natal.', 'Christmas is in December.|In December it is Christmas.'),
-      s('Janeiro é o primeiro mês do ano.', 'January is the first month of the year.'),
+      s('A vaca dá leite.', 'The cow gives milk.'),
+      s('As galinhas põem ovos.', 'The hens lay eggs.|Hens lay eggs.|Chickens lay eggs.|The chickens lay eggs.'),
+      s('A quinta tem muitas ovelhas.', 'The farm has many sheep.|The farm has a lot of sheep.|The farm has lots of sheep.'),
+      s('Os patos nadam no rio.', 'The ducks swim in the river.|Ducks swim in the river.'),
     ]),
     Lesson('u16l5', 'Paisagem', [
       v('a montanha', 'the mountain|mountain'), v('o rio', 'the river|river'), v('a floresta', 'the forest|forest'),
@@ -149,8 +148,7 @@ final List<Unit> unitsB = [
       '• Clitics: "Vi-o ontem" (I saw him yesterday). Never "Eu o vi".',
       const Color(0xFF00A3C4), const Color(0xFF007A94), [
     Lesson('u17l1', 'Verbos em -ar', [
-      v('ontem', 'yesterday'), v('falei', 'i spoke|i talked'), v('comprei', 'i bought'),
-      v('chegou', 'he arrived|she arrived|it arrived|you arrived'), v('jantámos', 'we had dinner|we ate dinner'),
+      v('falei', 'i spoke|i talked'), v('comprei', 'i bought'), v('trabalhei', 'I worked'), v('chegou', 'he arrived|she arrived|it arrived|you arrived'), v('jantámos', 'we had dinner|we ate dinner'),
     ], [
       s('Ontem falei com a minha avó.', 'Yesterday I spoke with my grandmother.|Yesterday I talked to my grandma.|Yesterday I spoke to my grandmother.'),
       s('Comprei um bilhete de comboio.', 'I bought a train ticket.'),
@@ -158,13 +156,12 @@ final List<Unit> unitsB = [
       s('Jantámos num restaurante.', 'We had dinner at a restaurant.|We had dinner in a restaurant.|We ate dinner at a restaurant.'),
     ]),
     Lesson('u17l2', 'Verbos em -er e -ir', [
-      v('comi', 'i ate'), v('bebeste', 'you drank'), v('escreveu', 'he wrote|she wrote|it wrote'),
-      v('abri', 'i opened'), v('partiram', 'they left|they departed|they broke'),
+      v('comi', 'i ate'), v('bebeste', 'you drank'), v('escreveu', 'he wrote|she wrote|it wrote'), v('abri', 'i opened'), v('saíram', 'they left|they went out'),
     ], [
       s('Comi um pastel de nata.|Eu comi um pastel de nata.', 'I ate a custard tart.'),
       s('Bebeste o café todo?|Bebeste todo o café?', 'Did you drink all the coffee?|Did you drink the whole coffee?'),
       s('Ela escreveu uma carta à avó.', 'She wrote a letter to her grandmother.|She wrote her grandmother a letter.|She wrote a letter to her grandma.'),
-      s('Eles partiram cedo.', 'They left early.|They departed early.'),
+      s('Eles saíram cedo.', 'They left early.|They went out early.'),
     ]),
     Lesson('u17l3', 'Fui, foste, foi', [
       v('fui', 'i went|i was'), v('foste', 'you went|you were'), v('foi', 'he went|she went|he was|she was|it was'),
@@ -184,8 +181,7 @@ final List<Unit> unitsB = [
       s('Vi o Tiago no elétrico.|Eu vi o Tiago no elétrico.', 'I saw Tiago on the tram.'),
     ]),
     Lesson('u17l5', 'Quando foi?', [
-      v('ontem à noite', 'last night|yesterday evening'), v('na semana passada', 'last week'), v('há dois dias', 'two days ago'),
-      v('no ano passado', 'last year'), v('agora', 'now'),
+      v('ontem', 'yesterday'), v('ontem à noite', 'last night|yesterday evening'), v('há dois dias', 'two days ago'), v('na semana passada', 'last week'), v('no ano passado', 'last year'),
     ], [
       s('Na semana passada fui ao Porto.', 'Last week I went to Porto.'),
       s('Há dois dias choveu muito.', 'Two days ago it rained a lot.|It rained a lot two days ago.'),
@@ -227,9 +223,8 @@ final List<Unit> unitsB = [
       s('Podemos combinar para as oito.', 'We can arrange it for eight.|We can meet at eight.'),
       s('Gostava de ir, mas não posso.', 'I would like to go, but I cannot.|I would love to go, but I cannot.|I would like to go, but I can\'t.|I\'d like to go, but I can\'t.|I\'d love to go, but I can\'t.'),
     ]),
-    Lesson('u18l4', 'Sonhos', [
-      v('o futuro', 'the future|future'), v('o sonho', 'the dream|dream'), v('aprender', 'to learn'),
-      v('viajar', 'to travel'), v('ficar', 'to stay|to remain'),
+    Lesson('u18l4', 'Sonhos e planos', [
+      v('o futuro', 'the future|future'), v('o sonho', 'the dream|dream'), v('o plano', 'the plan|plan'), v('aprender', 'to learn'), v('viajar', 'to travel'),
     ], [
       s('Quero aprender a cozinhar.|Eu quero aprender a cozinhar.', 'I want to learn to cook.|I want to learn how to cook.'),
       s('No futuro vou viver no Porto.', 'In the future I am going to live in Porto.|In the future I will live in Porto.|In the future I\'m going to live in Porto.|In the future I\'ll live in Porto.'),

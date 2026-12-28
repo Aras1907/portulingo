@@ -99,7 +99,7 @@ List<Exercise> generate({
   final sn = [...sentences];
   Sentence sent(int i) => sn[i % sn.length];
 
-  final intro = [for (var i = 0; i < nv.length && i < 5; i++) _pick(nv[i], allVocab, r, text: i >= 3, intro: badge)];
+  final intro = [for (var i = 0; i < nv.length && i < 7; i++) _pick(nv[i], allVocab, r, text: i >= 3, intro: badge)];
   final med = <Exercise>[], hard = <Exercise>[];
   if (nv.length > 3) hard.add(_listenPick(nv[3], allVocab, r));
   final pairSrc = [...nv, ...rv.take(5)];
@@ -117,8 +117,9 @@ List<Exercise> generate({
     hard.add(_speak(sent(3)));
   }
   if (rv.isNotEmpty) hard.insert(0, _listenPick(rv.first, allVocab, r));
-  if (rv.length > 1) med.add(_pick(rv[1], allVocab, r));
-  if (rv.length > 7) hard.add(_recallWord(rv[2], allVocab)); // one older word from memory
+  final full = intro.length > 5; // many new words: fewer old ones, so that a lesson stays within 20 steps
+  if (rv.length > 1 && !full) med.add(_pick(rv[1], allVocab, r));
+  if (rv.length > 7 && !full) hard.add(_recallWord(rv[2], allVocab)); // one older word from memory
 
   final out = <Exercise>[];
   var m = 0;
@@ -164,7 +165,7 @@ List<Exercise> _spread(List<Exercise> l) {
 
 // Emoji that look alike must not share a question.
 const _alike = [
-  ['☀', '🌤', '🌞', '🌅', '🌙', '🌃', '⭐', '🌧', '🌬', '❄', '🕛', ':tarde'],
+  ['☀', '🌤', '🌞', '🌅', '🌙', '🌃', '⭐', '🌧', '🌬', '❄', '⛄', '🕛', ':tarde'],
   ['👨', '👩', '👦', '👧', '🧔', '🎩', '👵', '👴', '👶', '🤵', '👰', '🙋', '👫', '🧑‍🤝‍🧑', '👨‍👩‍👧', '👨‍👦', '👩‍👦', '👥', '🧒', '🧑', '🧍', '👨‍🏫', '🧑‍🏫', '👷', '👨‍🔧', '👨‍🍳', '🧑‍💼', '👨‍💼', '👩‍💼', '👨‍⚕', '🧑‍🎓', '🧑‍💻', '🕵', '🚶', '🏃', '🏊', '🧗', '🤷', '🙅', ':alto', ':baixo', ':fila', ':tio', ':tia', ':primo', ':cabeca', ':cabelo', ':garganta'],
   ['🙂', '😊', '😎', '😢', '😠', '😰', '😨', '😴', '🥱', '😖', '🥶', '🥵', '🤧', '🤒', '🧐', '🥺', '😋', '🤗', '😄', '😫', '😍', '😡', '🤔', '😒', '🤤', '😛', '😇', '😌', '🤣', '😳', '😤', '😱', '🤩', '😞', '😲', '🤨', '🥳', '😵', '😮', '😟', '😷', '🗣'],
   ['👋', '✋', '🤲', '🙏', '🤝', '👍', '👎', '💪', '🦵', '🦶', '👉', '👇', '☝', '🤏', '🤞'],
@@ -181,7 +182,7 @@ const _alike = [
   ['🌼', '🌷', '🌳', '🌲', '🍂', '🌶', '🍀', '🌱', ':manjerico'],
   ['🍎', '🍊', '🍌', '🍅', '🥔', '🍛', '🥣', '🥗', '🍽', '🍚', '🥩', '🐟', '🍲', '🌰', '🧅', ':bacalhau', ':sardinha'],
   ['📞', '📱', '💻', '🖥', '🔌', '🔋', '🌐', '🔑', '🔐', '☎'],
-  ['🐱', '🐶', '🐦', '🐰', '🐴', '🐓', '🐺', '🐬', '🐇', '🐢', '🐜', '🦥', ':cegonha'],
+  ['🐱', '🐶', '🐦', '🐰', '🐴', '🐓', '🐺', '🐬', '🐇', '🐢', '🐜', '🦥', '🐔', '🦆', '🐄', '🐖', '🐑', ':cegonha'],
   ['🏖', '🌊', '⛱', '🏞', '⛰', '🌉', ':algarve', ':acores', ':madeira', ':lisboa', ':porto', ':areia'],
   ['💬', '📤', '📧', '📨'],
 ];

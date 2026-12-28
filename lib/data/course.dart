@@ -8,21 +8,21 @@ import 'course_d.dart';
 import 'course_e.dart';
 import 'course_f.dart';
 import 'course_g.dart';
+import 'course_h.dart';
 
 final List<Unit> _baseUnits = [
-  Unit('Básico', 'Say hello, be polite, say goodbye',
+  Unit('Primeiras palavras', 'Say hello, be polite, say goodbye',
       '• "Obrigado" is said by men and "obrigada" by women: the word agrees with the speaker, not with the listener.\n\n'
       '• Greetings follow the clock: "bom dia" (until lunch), "boa tarde" (afternoon), "boa noite" (evening and bedtime).\n\n'
       '• "Tchau" is casual; "adeus" is a more final goodbye; "até logo" and "até amanhã" mean see you later / tomorrow.\n\n'
       '• "Pois" means "right / I see" and is everywhere. "Fixe" means cool.\n\n'
       '• Pronunciation: unstressed vowels are swallowed, so "bom dia" sounds like "bõ DI-a" and "obrigado" like "oobri-GA-doo".',
       const Color(0xFF1F6FDB), const Color(0xFF1654A8), [
-    Lesson('u1l1', 'Olá!', [
-      v('olá', 'hello|hi'), v('bom dia', 'good morning'), v('boa tarde', 'good afternoon'),
-      v('boa noite', 'good night|good evening'), v('adeus', 'goodbye'),
+    Lesson('u1l1', 'Cumprimentos', [
+      v('olá', 'hello|hi'), v('bom dia', 'good morning'), v('boa tarde', 'good afternoon'), v('boa noite', 'good night|good evening'), v('tudo bem?', 'all good?|how are you?'),
     ], [
       s('Olá, bom dia!', 'Hello, good morning!|Hi, good morning!'), s('Boa tarde!', 'Good afternoon!'),
-      s('Adeus, boa noite!', 'Goodbye, good night!'), s('Olá, boa tarde!', 'Hello, good afternoon!|Hi, good afternoon!'),
+      s('Olá, tudo bem?', 'Hello, how are you?|Hi, how are you?|Hello, all good?|Hi, all good?'), s('Olá, boa tarde!', 'Hello, good afternoon!|Hi, good afternoon!'),
     ]),
     Lesson('u1l2', 'Cortesia', [
       v('obrigado', 'thank you (man)|thank you'), v('obrigada', 'thank you (woman)|thank you'),
@@ -32,21 +32,20 @@ final List<Unit> _baseUnits = [
       s('De nada, boa tarde!', "You're welcome, good afternoon!|You are welcome, good afternoon!"),
       s('Com licença, por favor.', 'Excuse me, please.'),
     ]),
-    Lesson('u1l3', 'Sim e não', [
+    Lesson('u1l3', 'Respostas curtas', [
       v('sim', 'yes'), v('não', 'no'), v('talvez', 'maybe'), v('pois', 'right|yeah|exactly'), v('fixe', 'cool'),
     ], [
       s('Sim, obrigado.', 'Yes, thank you.'), s('Não, obrigada.', 'No, thank you.'),
       s('Fixe! Obrigado.', 'Cool! Thank you.'), s('Talvez, por favor.', 'Maybe, please.'),
     ]),
     Lesson('u1l4', 'Despedidas', [
-      v('até logo', 'see you later'), v('até amanhã', 'see you tomorrow'), v('até já', 'see you soon'),
-      v('tudo bem?', 'all good?|how are you?'), v('tchau', 'bye'),
+      v('adeus', 'goodbye'), v('tchau', 'bye'), v('até logo', 'see you later'), v('até já', 'see you soon'), v('até amanhã', 'see you tomorrow'),
     ], [
-      s('Tudo bem? Sim, tudo bem.', 'All good? Yes, all good.|How are you? Yes, I am fine.|How are you? Yes, I\'m fine.'),
+      s('Adeus, boa noite!', 'Goodbye, good night!'),
       s('Até amanhã, boa noite!', 'See you tomorrow, good night!'), s('Tchau, até logo!', 'Bye, see you later!'),
       s('Adeus, até já!', 'Goodbye, see you soon!'),
     ]),
-    Lesson('u1l5', 'Revisão básica', [
+    Lesson('u1l5', 'Palavras úteis', [
       v('bem', 'well|good'), v('mal', 'badly|bad'), v('muito', 'very|a lot'), v('e', 'and'), v('mas', 'but'),
     ], [
       s('Bom dia! Tudo bem?', 'Good morning! All good?|Good morning! How are you?'), s('Muito bem, obrigado!', 'Very well, thank you!'),
@@ -67,18 +66,17 @@ final List<Unit> _baseUnits = [
       s('Ele é português.', 'He is Portuguese.|He\'s Portuguese.'), s('Ela é portuguesa.', 'She is Portuguese.|She\'s Portuguese.'),
     ]),
     Lesson('u2l2', 'Pessoas', [
-      v('o rapaz', 'the boy'), v('a rapariga', 'the girl'), v('o homem', 'the man'),
-      v('o senhor', 'the gentleman|the man|sir'), v('a senhora', 'the lady|the woman|madam'),
+      v('o homem', 'the man'), v('a mulher', 'the woman'), v('o rapaz', 'the boy'), v('a rapariga', 'the girl'), v('o senhor', 'the gentleman|the man|sir'), v('a senhora', 'the lady|the woman|madam'), v('o amigo', 'the friend'),
     ], [
-      s('O rapaz é simpático.', 'The boy is nice.'), s('A rapariga é alta.', 'The girl is tall.'),
+      s('O rapaz é simpático.', 'The boy is nice.'), s('A rapariga é alta.', 'The girl is tall.'), s('Ele é o meu amigo.', 'He is my friend.|He\'s my friend.'),
       s('O senhor é de Lisboa.', 'The gentleman is from Lisbon.|The man is from Lisbon.'), s('A senhora é simpática.', 'The lady is nice.'),
     ]),
     Lesson('u2l3', 'Apresentações', [
       v('chamo-me', 'my name is|i am called'), v('como te chamas?', "what's your name?|what is your name?"),
-      v('prazer', 'pleasure|nice to meet you'), v('muito gosto', 'nice to meet you|pleased to meet you'), v('o amigo', 'the friend'),
+      v('o nome', 'the name|name'), v('prazer', 'pleasure|nice to meet you'), v('muito gosto', 'nice to meet you|pleased to meet you'),
     ], [
       s('Chamo-me Ana.|Eu chamo-me Ana.', 'My name is Ana.|I am called Ana.|I\'m called Ana.'), s('Como te chamas?', 'What is your name?|What\'s your name?'),
-      s('Prazer em conhecer-te.', 'Nice to meet you.|Pleased to meet you.'), s('Ele é o meu amigo.', 'He is my friend.|He\'s my friend.'),
+      s('Prazer em conhecer-te.', 'Nice to meet you.|Pleased to meet you.'), s('Qual é o teu nome?', 'What is your name?|What\'s your name?'),
     ]),
     Lesson('u2l4', 'Nacionalidades', [
       v('português', 'Portuguese (man)|Portuguese'), v('portuguesa', 'Portuguese (woman)|Portuguese'),
@@ -103,21 +101,20 @@ final List<Unit> _baseUnits = [
       s('Queria um café, por favor.', 'I would like a coffee, please.|I would like a coffee please.|I\'d like a coffee, please.'), s('O pão é fresco.', 'The bread is fresh.'),
       s('Gosto de leite.|Eu gosto de leite.', 'I like milk.'), s('O pequeno-almoço é bom.', 'The breakfast is good.'),
     ]),
-    Lesson('u3l2', 'No café', [
+    Lesson('u3l2', 'Bebidas', [
       v('a bica', 'the espresso|espresso'), v('o galão', 'the milky coffee|milky coffee'), v('a água', 'the water|water'),
       v('o sumo', 'the juice|juice'), v('a cerveja', 'the beer|beer'),
     ], [
       s('Uma bica, por favor.', 'An espresso, please.|One espresso, please.'), s('Queria um galão e um sumo.', 'I would like a milky coffee and a juice.|I\'d like a milky coffee and a juice.'),
       s('Queria uma água sem gás.', 'I would like a still water.|I would like a water without gas.|I\'d like a still water.|I\'d like a water without gas.'), s('A cerveja é fresca.', 'The beer is cold.|The beer is fresh.'),
     ]),
-    Lesson('u3l3', 'Pastelaria', [
-      v('o pastel de nata', 'the custard tart'), v('a torrada', 'the toast|toast'), v('o queijo', 'the cheese|cheese'),
-      v('o presunto', 'the cured ham|cured ham|ham'), v('a sandes', 'the sandwich|sandwich'),
+    Lesson('u3l3', 'Lanche', [
+      v('o pastel de nata', 'the custard tart'), v('a torrada', 'the toast|toast'), v('a sandes', 'the sandwich|sandwich'), v('o queijo', 'the cheese|cheese'), v('o fiambre', 'the ham|ham'),
     ], [
       s('Queria dois pastéis de nata.', 'I would like two custard tarts.|I\'d like two custard tarts.'), s('A sandes de queijo é boa.', 'The cheese sandwich is good.'),
       s('Quanto é?', 'How much is it?'), s('A conta, por favor.', 'The bill, please.|The check, please.'),
     ]),
-    Lesson('u3l4', 'Restaurante', [
+    Lesson('u3l4', 'Almoço e jantar', [
       v('o peixe', 'the fish|fish'), v('a carne', 'the meat|meat'), v('o arroz', 'the rice|rice'),
       v('a sopa', 'the soup|soup'), v('a sobremesa', 'the dessert|dessert'),
     ], [
@@ -140,11 +137,10 @@ final List<Unit> _baseUnits = [
       s('O elétrico de Lisboa é amarelo.', 'The Lisbon tram is yellow.'), s('Apanho o metro.|Eu apanho o metro.', 'I take the metro.|I catch the metro.'),
     ]),
     Lesson('u4l2', 'Na estação', [
-      v('a paragem', 'the stop|stop'), v('a estação', 'the station|station'), v('o bilhete', 'the ticket|ticket'),
-      v('a rua', 'the street|street'), v('a praça', 'the square|square'),
+      v('a estação', 'the station|station'), v('a paragem', 'the stop|stop'), v('o bilhete', 'the ticket|ticket'), v('a linha', 'the line|line'), v('a saída', 'the exit|exit'),
     ], [
       s('Um bilhete, por favor.', 'A ticket, please.|One ticket, please.'), s('A estação fica na rua principal.', 'The station is on the main street.'),
-      s('Onde é a paragem?', 'Where is the stop?|Where\'s the stop?'), s('A praça é grande.', 'The square is big.|The square is large.'),
+      s('Onde é a paragem?', 'Where is the stop?|Where\'s the stop?'), s('A saída é por ali.', 'The exit is that way.|The exit is over there.'),
     ]),
     Lesson('u4l3', 'Direções', [
       v('à esquerda', 'to the left|on the left'), v('à direita', 'to the right|on the right'), v('em frente', 'straight ahead|ahead'),
@@ -153,12 +149,11 @@ final List<Unit> _baseUnits = [
       s('Onde fica a casa de banho?', 'Where is the bathroom?|Where is the toilet?|Where\'s the bathroom?|Where\'s the toilet?'), s('Fica à direita.', 'It is on the right.|It is to the right.|It\'s on the right.|It\'s to the right.'),
       s('O hotel fica perto da estação.', 'The hotel is near the station.'), s('Siga em frente.', 'Go straight ahead.|Go straight on.'),
     ]),
-    Lesson('u4l4', 'Lugares', [
-      v('a casa de banho', 'the bathroom|bathroom|the toilet'), v('o hotel', 'the hotel|hotel'), v('o banco', 'the bank|bank'),
-      v('a farmácia', 'the pharmacy|pharmacy'), v('o supermercado', 'the supermarket|supermarket'),
+    Lesson('u4l4', 'Lugares na cidade', [
+      v('a rua', 'the street|street'), v('a praça', 'the square|square'), v('o supermercado', 'the supermarket|supermarket'), v('a farmácia', 'the pharmacy|pharmacy'), v('o banco', 'the bank|bank'), v('o hotel', 'the hotel|hotel'),
     ], [
       s('A farmácia está fechada.', 'The pharmacy is closed.'), s('Onde há um supermercado?', 'Where is there a supermarket?|Is there a supermarket?|Where\'s there a supermarket?'),
-      s('O hotel é muito bonito.', 'The hotel is very beautiful.|The hotel is very pretty.'), s('A casa de banho é ali.', 'The bathroom is over there.|The bathroom is there.'),
+      s('O hotel é muito bonito.', 'The hotel is very beautiful.|The hotel is very pretty.'), s('A praça é grande.', 'The square is big.|The square is large.'),
     ]),
   ]),
   Unit('Família', 'Talk about the people you love',
@@ -189,7 +184,7 @@ final List<Unit> _baseUnits = [
       s('Tens filhos?|Tu tens filhos?', 'Do you have children?|Do you have kids?'), s('Tenho uma filha.|Eu tenho uma filha.', 'I have a daughter.'),
       s('O meu marido é médico.', 'My husband is a doctor.'), s('O meu primo tem dez anos.', 'My cousin is ten years old.|My cousin is ten.'),
     ]),
-    Lesson('u5l4', 'Descrições', [
+    Lesson('u5l4', 'Descrever pessoas', [
       v('alto', 'tall'), v('baixo', 'short|low'), v('velho', 'old'), v('novo', 'young|new'), v('simpático', 'nice|friendly'),
     ], [
       s('O meu irmão é alto.', 'My brother is tall.'), s('A avó é velha, mas é muito simpática.', 'The grandmother is old, but she is very nice.'),
@@ -204,27 +199,25 @@ final List<Unit> _baseUnits = [
       '• "Estar" is for location and temporary states: "O telemóvel está na mesa".',
       const Color(0xFFD6477A), const Color(0xFFA82F5B), [
     Lesson('u6l1', 'A casa', [
-      v('a casa', 'the house|house|home'), v('a cozinha', 'the kitchen|kitchen'), v('o quarto', 'the bedroom|bedroom'),
-      v('a sala', 'the living room|living room'), v('o frigorífico', 'the fridge|fridge'),
+      v('a casa', 'the house|house|home'), v('o quarto', 'the bedroom|bedroom'), v('a sala', 'the living room|living room'), v('a cozinha', 'the kitchen|kitchen'), v('a casa de banho', 'the bathroom|bathroom|the toilet'),
     ], [
-      s('A casa é pequena.', 'The house is small.'), s('O frigorífico está na cozinha.', 'The fridge is in the kitchen.'),
+      s('A casa é pequena.', 'The house is small.'), s('Onde é a casa de banho?', 'Where is the bathroom?|Where\'s the bathroom?|Where is the toilet?'), s('O frigorífico está na cozinha.', 'The fridge is in the kitchen.'),
       s('O quarto é grande.', 'The bedroom is big.|The bedroom is large.'), s('Estou na sala.|Eu estou na sala.', 'I am in the living room.|I\'m in the living room.'),
     ]),
-    Lesson('u6l2', 'Estar a + infinitivo', [
+    Lesson('u6l2', 'O que estou a fazer', [
       v('estou a comer', 'i am eating|i\'m eating'), v('estou a beber', 'i am drinking|i\'m drinking'), v('estou a dormir', 'i am sleeping|i\'m sleeping'),
       v('estou a trabalhar', 'i am working|i\'m working'), v('estou a estudar', 'i am studying|i\'m studying'),
     ], [
       s('Estou a comer pão.|Eu estou a comer pão.', 'I am eating bread.|I\'m eating bread.'), s('Ela está a dormir.', 'She is sleeping.|She\'s sleeping.'),
       s('Estamos a beber café.', 'We are drinking coffee.|We\'re drinking coffee.'), s('Tu estás a trabalhar?', 'Are you working?'),
     ]),
-    Lesson('u6l3', 'Objetos', [
-      v('o telemóvel', 'the mobile phone|mobile phone|the phone|phone|the cell phone'), v('o ecrã', 'the screen|screen'),
-      v('o computador', 'the computer|computer'), v('a chave', 'the key|key'), v('a mesa', 'the table|table'),
+    Lesson('u6l3', 'Objetos da casa', [
+      v('a mesa', 'the table|table'), v('a cadeira', 'the chair|chair'), v('o frigorífico', 'the fridge|fridge'), v('a chave', 'the key|key'), v('o telemóvel', 'the mobile phone|mobile phone|the phone|phone|the cell phone'), v('o computador', 'the computer|computer'),
     ], [
-      s('O telemóvel está na mesa.', 'The phone is on the table.|The mobile phone is on the table.'), s('O ecrã é novo.', 'The screen is new.'),
-      s('Onde está a chave?', 'Where is the key?|Where\'s the key?'), s('Estou a ver o ecrã.|Eu estou a ver o ecrã.', 'I am looking at the screen.|I am watching the screen.|I\'m looking at the screen.|I\'m watching the screen.'),
+      s('O telemóvel está na mesa.', 'The phone is on the table.|The mobile phone is on the table.'), s('A cadeira é nova.', 'The chair is new.'),
+      s('Onde está a chave?', 'Where is the key?|Where\'s the key?'), s('Estou no computador.|Eu estou no computador.', 'I am on the computer.|I\'m on the computer.|I am at the computer.|I\'m at the computer.'),
     ]),
-    Lesson('u6l4', 'Rotina', [
+    Lesson('u6l4', 'Rotina diária', [
       v('acordar', 'to wake up'), v('tomar banho', 'to take a shower|to shower'), v('almoçar', 'to have lunch'),
       v('jantar', 'to have dinner'), v('ir para o trabalho', 'to go to work'),
     ], [
@@ -232,7 +225,7 @@ final List<Unit> _baseUnits = [
       s('Almoço à uma hora.|Eu almoço à uma hora.', 'I have lunch at one o\'clock.|I have lunch at one.'), s('Janto com a família.|Eu janto com a família.', 'I have dinner with my family.|I have dinner with the family.'),
     ]),
   ]),
-  Unit('Tempo e números', 'Numbers, days and weather',
+  Unit('Números, dias e tempo', 'Count to ten, days of the week and the weather',
       '• Numbers: um/uma, dois/duas, três, quatro, cinco... "Um" and "dois" have feminine forms: "uma hora", "duas horas".\n\n'
       '• Time uses "são" for plural hours: "São três horas", but "É uma hora" and "É meio-dia".\n\n'
       '• Days of the week end in "-feira" (segunda-feira, terça-feira...) except sábado and domingo. Not capitalised.\n\n'
@@ -252,7 +245,7 @@ final List<Unit> _baseUnits = [
       s('A casa tem seis quartos.', 'The house has six bedrooms.'), s('São nove horas.', 'It is nine o\'clock.|It is nine.|It\'s nine o\'clock.|It\'s nine.'),
     ]),
     Lesson('u7l3', 'Dias da semana', [
-      v('segunda-feira', 'Monday'), v('terça-feira', 'Tuesday'), v('sábado', 'Saturday'), v('domingo', 'Sunday'), v('hoje', 'today'),
+      v('segunda-feira', 'Monday'), v('terça-feira', 'Tuesday'), v('quarta-feira', 'Wednesday'), v('quinta-feira', 'Thursday'), v('sexta-feira', 'Friday'), v('sábado', 'Saturday'), v('domingo', 'Sunday'),
     ], [
       s('Hoje é segunda-feira.', 'Today is Monday.'), s('Amanhã é terça-feira.', 'Tomorrow is Tuesday.'),
       s('No sábado vou à praia.', 'On Saturday I go to the beach.|On Saturday I am going to the beach.|On Saturday I\'m going to the beach.'), s('No domingo estou em casa.|Domingo estou em casa.', 'On Sunday I am at home.|Sunday I am at home.|On Sunday I\'m at home.|Sunday I\'m at home.'),
@@ -303,16 +296,37 @@ final List<Unit> _baseUnits = [
   ]),
 ];
 
-final List<Unit> units = [..._baseUnits, ...unitsA, ...unitsB, ...unitsC, ...unitsD, ...unitsE, ...unitsF, ...unitsG];
+/// [list] with extra units put after the unit of the given number (its place in the first version of the course).
+List<Unit> _with(List<Unit> list, Map<int, List<Unit>> after) => [
+      for (final u in list) ...[u, ...?after[u.number]],
+    ];
+
+final _a1 = _with(_baseUnits, {
+  2: [unitPresentBasics],
+  6: [unitPresentDaily],
+  7: [unitNumbers, unitDates],
+});
+final _a2 = _with([...unitsA, ...unitsB, ...unitsC], {
+  17: [unitPastCommon],
+  21: [unitTensesTogether],
+});
+final _b1 = _with([...unitsD, ...unitsE], {
+  25: [unitHadDone],
+});
+
+final List<Unit> units = [..._a1, ..._a2, ..._b1, ...unitsF, ...unitsG];
 
 /// CEFR sections as (level, first unit index, end unit index exclusive).
 final List<(String, int, int)> cefrSections = [
-  ('A1', 0, _baseUnits.length),
-  ('A2', _baseUnits.length, _baseUnits.length + unitsA.length + unitsB.length + unitsC.length),
-  ('B1', _baseUnits.length + unitsA.length + unitsB.length + unitsC.length,
-      _baseUnits.length + unitsA.length + unitsB.length + unitsC.length + unitsD.length + unitsE.length),
-  ('B2', units.length - unitsF.length - unitsG.length, units.length),
+  ('A1', 0, _a1.length),
+  ('A2', _a1.length, _a1.length + _a2.length),
+  ('B1', _a1.length + _a2.length, _a1.length + _a2.length + _b1.length),
+  ('B2', _a1.length + _a2.length + _b1.length, units.length),
 ];
+
+/// Units move when new ones are added, so everything saved about a unit uses its number, which never changes.
+final Map<int, int> _placeOf = {for (var i = 0; i < units.length; i++) units[i].number: i};
+int unitPlace(int number) => _placeOf[number] ?? -1;
 
 /// CEFR level of a unit index.
 String cefrOf(int unitIndex) => cefrSections.firstWhere((s) => unitIndex >= s.$2 && unitIndex < s.$3, orElse: () => cefrSections.last).$1;

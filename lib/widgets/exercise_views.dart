@@ -846,6 +846,7 @@ class _SpeakState extends State<_Speak> with SingleTickerProviderStateMixin {
         });
       } else {
         miss = switch (error) {
+          'error_no_match' || 'error_speech_timeout' || null when SpeechInput.noisy => "It's loud here. Hold the phone closer and tap the mic to try again.",
           'error_no_match' || 'error_speech_timeout' || null => "I didn't catch that. Tap the mic and speak a little louder.",
           'error_download' => "The speech model isn't ready. Check your connection and free space, then tap again.",
           'error_retry_ready' => 'Speech model ready. Tap the mic and say it.',

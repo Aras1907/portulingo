@@ -48,6 +48,7 @@ class SpeechEngine {
       for (final e in _files.entries) {
         await _channel.invokeMethod<void>('copy', {'asset': 'assets/speech/${e.key}', 'path': '${dir.path}/${e.key}', 'bytes': e.value});
       }
+      await _channel.invokeMethod<void>('copy', {'asset': 'assets/noise/dpdfnet2.onnx', 'path': '${dir.path}/dpdfnet2.onnx', 'bytes': 10249356});
     } finally {
       status(null);
     }
@@ -60,16 +61,19 @@ class SpeechEngine {
     _worker = null;
   }
 
-  static Future<String> recognize(Float32List samples) => _send(samples);
+  static Future<String> recognize(Float32List samples) async => await _send(samples) as String;
+
+  /// [samples] with the background noise removed.
+  static Future<Float32List> clean(Float32List samples) async => await _send(samples, clean: true) as Float32List;
 
   /// Null samples only load the model.
-  static Future<String> _send(Float32List? samples) async {
+  static Future<Object> _send(Float32List? samples, {bool clean = false}) async {
     final worker = await (_worker ??= _spawn());
     final reply = ReceivePort();
-    worker.send((samples, reply.sendPort));
+    worker.send((samples, clean, reply.sendPort));
     try {
       final r = await reply.first.timeout(const Duration(seconds: 60));
-      if (r case (final String text,)) return text;
+      if (r case (final Object result,)) return result;
       release();
       throw StateError('$r');
     } finally {
@@ -89,6 +93,7 @@ class SpeechEngine {
     final inbox = ReceivePort();
     ready.send(inbox.sendPort);
     sherpa.OnlineRecognizer? recognizer;
+    sherpa.OfflineSpeechDenoiser? filter;
 
     String run(Float32List samples) {
       final r = recognizer!, stream = recognizer.createStream();
@@ -106,8 +111,16 @@ class SpeechEngine {
 
     await for (final message in inbox) {
       if (message == null) break;
-      final (samples, reply) = message as (Float32List?, SendPort);
+      final (samples, clean, reply) = message as (Float32List?, bool, SendPort);
       try {
+        if (clean) {
+          sherpa.initBindings();
+          filter ??= sherpa.OfflineSpeechDenoiser(sherpa.OfflineSpeechDenoiserConfig(
+            model: sherpa.OfflineSpeechDenoiserModelConfig(dpdfnet: sherpa.OfflineSpeechDenoiserDpdfNetModelConfig(model: '$dir/dpdfnet2.onnx'), numThreads: 2, debug: false),
+          ));
+          reply.send((filter.run(samples: samples!, sampleRate: sampleRate).samples,));
+          continue;
+        }
         if (recognizer == null) {
           sherpa.initBindings();
           recognizer = sherpa.OnlineRecognizer(sherpa.OnlineRecognizerConfig(
@@ -126,6 +139,7 @@ class SpeechEngine {
       }
     }
     recognizer?.free();
+    filter?.free();
     inbox.close();
   }
 }

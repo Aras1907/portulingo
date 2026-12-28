@@ -3,8 +3,25 @@ import 'course_d.dart';
 import 'course_e.dart';
 import 'course_f.dart';
 import 'course_g.dart';
+import 'course_h.dart';
+import 'verbs.dart';
 
-String? _h(String t) => hints[t] ?? hintsC[t] ?? hintsD[t] ?? hintsE[t] ?? hintsF[t] ?? hintsG[t];
+String? _h(String t) => hints[t] ?? hintsC[t] ?? hintsD[t] ?? hintsE[t] ?? hintsF[t] ?? hintsG[t] ?? hintsH[t] ?? _verbForms[t];
+
+/// Every form of the everyday verbs, for the verb drills: "comíamos" -> "to eat (nós, imperfeito)".
+final Map<String, String> _verbForms = () {
+  final m = <String, String>{};
+  for (final v in verbs) {
+    m[v.pt] = 'to ${v.en}';
+    for (final t in const [Tense.present, Tense.past, Tense.imperfect, Tense.subjunctive]) {
+      final forms = v.forms(t);
+      for (var i = 0; i < forms.length; i++) {
+        m.putIfAbsent(forms[i], () => 'to ${v.en} (${persons[i]}, ${t.name.split(' ').last.toLowerCase()})');
+      }
+    }
+  }
+  return m;
+}();
 
 final _edge = RegExp(r'^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$', unicode: true);
 

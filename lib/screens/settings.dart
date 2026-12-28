@@ -50,6 +50,24 @@ class SettingsScreen extends StatelessWidget {
               _sw('Speaking exercises', 'Use the microphone', app.speakingEnabled, (b) => app.speakingEnabled = b),
               _sw('Listening exercises', 'Audio-based questions', app.listeningEnabled, (b) => app.listeningEnabled = b),
               if (Speech.voices > 1) _sw('Varied voices', 'Hear different speakers, to train your ear', app.variedVoices, (b) => app.variedVoices = b),
+              if (app.speakingEnabled) ...[
+                const SizedBox(height: 8),
+                Text('Background noise filter', style: ts(16)),
+                Text(
+                  switch (app.noiseFilter) {
+                    0 => 'Never filters. Quickest, for quiet rooms',
+                    1 => 'Filters when the place around you is loud',
+                    _ => 'Filters every hard-to-hear try. Best for cafés and streets, a little slower',
+                  },
+                  style: ts(13, color: C.sub, w: FontWeight.w600),
+                ),
+                const SizedBox(height: 8),
+                SegmentedButton<int>(
+                  segments: const [ButtonSegment(value: 0, label: Text('Off')), ButtonSegment(value: 1, label: Text('Auto')), ButtonSegment(value: 2, label: Text('Always'))],
+                  selected: {app.noiseFilter},
+                  onSelectionChanged: (s) => app.update(() => app.noiseFilter = s.first),
+                ),
+              ],
               _h('MOTIVATION'),
               _sw('Weekly leagues', 'Compare your XP with other learners. Turn off to study at your own pace', app.leaguesOn, (b) => app.leaguesOn = b),
               _h('APPEARANCE'),

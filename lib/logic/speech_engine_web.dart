@@ -9,6 +9,7 @@ extension type _Reply._(JSObject _) implements JSObject {
   external bool? get downloaded;
   external bool? get ready;
   external String? get text;
+  external JSFloat32Array? get clean;
   external String? get error;
 }
 
@@ -86,5 +87,12 @@ class SpeechEngine {
         _Request(type: 'run', samples: samples.toJS),
         (r) => r.text,
         timeout: const Duration(seconds: 90),
+      );
+
+  /// [samples] with the background noise removed.
+  static Future<Float32List> clean(Float32List samples) => _ask(
+        _Request(type: 'clean', samples: samples.toJS),
+        (r) => r.clean?.toDart,
+        timeout: const Duration(seconds: 30),
       );
 }

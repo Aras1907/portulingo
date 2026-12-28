@@ -1,3 +1,4 @@
+import 'course.dart';
 import 'course_c.dart';
 import 'course_d.dart';
 import 'course_e.dart';
@@ -23,11 +24,14 @@ class StoryQuestion {
 
 class Story {
   final String id, title, titleEn, emoji;
-  final int unlockAfterUnit; // 0-based unit that must be completed; -1 = open
+  final int _after; // number of the unit that must be completed, minus one; -1 = open
   final List<String> cast;
   final List<StoryLine> lines;
   final List<StoryQuestion> questions;
-  const Story(this.id, this.title, this.titleEn, this.emoji, this.unlockAfterUnit, this.cast, this.lines, this.questions);
+
+  /// Where that unit stands on the path now.
+  int get unlockAfterUnit => _after < 0 ? -1 : unitPlace(_after + 1);
+  const Story(this.id, this.title, this.titleEn, this.emoji, this._after, this.cast, this.lines, this.questions);
 }
 
 const List<Story> _baseStories = [

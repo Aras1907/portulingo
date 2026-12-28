@@ -20,6 +20,11 @@ class SpeechInput {
   /// The last try as a WAV file, so the learner can compare it with the model voice.
   static Uint8List? recording;
 
+  static NoiseFilter filter = NoiseFilter.auto;
+
+  /// Whether the last try was made in a noisy place.
+  static bool noisy = false;
+
   static bool? _ok;
   static bool get unavailable => _ok == false;
   static bool get listening => _sub != null;
@@ -50,7 +55,7 @@ class SpeechInput {
   }
 
   /// [onEnd] gets an `error_*` code, or null when it simply finished. The first call may only download.
-  /// The words come as one line per listen; it listens again until [enough] is satisfied, at most [hearings] times.
+  /// The words come as one line per listen; it listens again until [enough] is satisfied or [listens] runs out.
   static Future<void> listen(void Function(String words, bool done) onResult, {required bool Function(String words) enough, void Function(String? error)? onEnd}) async {
     final session = ++_session;
     var ended = false;
@@ -62,6 +67,7 @@ class SpeechInput {
     }
 
     recording = null;
+    noisy = false;
     try {
       try {
         if (await SpeechEngine.prepare((s) => status.value = s)) return end('error_retry_ready');
@@ -96,6 +102,7 @@ class SpeechInput {
         try {
           await _rec?.stop();
           if (session != _session) return;
+          noisy = ear.noisy;
           if (!ear.spoke) return end(ear.silentInput ? 'error_silent_mic' : 'error_no_match');
           final raw = pcm.takeBytes();
           final bytes = boosted(phone ? louderChannel(raw) : raw);
@@ -103,8 +110,19 @@ class SpeechInput {
           status.value = 'Checking your pronunciation…';
           final samples = samplesFromPcm16(bytes);
           var text = '';
-          for (var n = 0; n < hearings && !enough(text); n++) {
-            final words = await SpeechEngine.recognize(hearing(samples, n));
+          Float32List? filtered;
+          for (final (n, clean) in listens(filter, noisy: noisy)) {
+            if (enough(text)) break;
+            if (clean) {
+              status.value = 'Filtering out the noise…';
+              try {
+                filtered = softened(await SpeechEngine.clean(samples), samples);
+              } catch (_) {
+                // the plain recording still counts
+              }
+              if (session != _session) return;
+            }
+            final words = await SpeechEngine.recognize(hearing(filtered != null && clean ? filtered : samples, n));
             if (session != _session) return;
             if (words.isNotEmpty) text = text.isEmpty ? words : '$text\n$words';
           }

@@ -9,7 +9,7 @@ const FILES = [
   ['tokens.txt', 6239, 'ff7e774b59714285d211a524223885fd9884cb878af97635d10042f56dbc56cd'],
 ];
 const TOTAL = FILES.reduce((a, f) => a + f[1], 0);
-let engine, recognizer;
+let engine, recognizer, filter;
 
 // Returns the file's bytes, from the browser cache when it is there.
 async function file([name, size, sha], done) {
@@ -70,6 +70,18 @@ function run(samples) {
   }
 }
 
+// Removes background noise. The filter (10 MB) ships with the app and loads when it is first needed.
+async function clean(samples) {
+  if (!filter) {
+    const res = await fetch('assets/assets/noise/dpdfnet2.onnx');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    engine.FS_createDataFile('/', 'dpdfnet2.onnx', new Uint8Array(await res.arrayBuffer()), true, false, true);
+    importScripts(ENGINE + 'sherpa-onnx-speech-enhancement.js');
+    filter = createOfflineSpeechDenoiser(engine, { model: { dpdfnet: { model: './dpdfnet2.onnx' }, numThreads: 1, debug: 0 } });
+  }
+  return filter.run(samples, 16000).samples;
+}
+
 onmessage = async ({ data }) => {
   try {
     if (data.type === 'fetch') {
@@ -81,6 +93,8 @@ onmessage = async ({ data }) => {
       await load(true);
       recognizer = createOnlineRecognizer(engine, config);
       postMessage({ ready: true });
+    } else if (data.type === 'clean') {
+      postMessage({ clean: await clean(data.samples) });
     } else {
       postMessage({ text: run(data.samples).trim() });
     }

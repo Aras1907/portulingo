@@ -66,7 +66,8 @@ void main() {
       switch (ex.type) {
         case ExType.pick || ExType.listenPick || ExType.blank || ExType.chat:
           final o = ex.options.firstWhere((o) => ex.answers.any((a) => a.toLowerCase() == o.toLowerCase()));
-          await t.tap(find.text(o));
+          final shown = o.startsWith(':') ? ex.labels[ex.options.indexOf(o)] : o; // ":name" is a drawn picture
+          await t.tap(find.text(shown).last);
         case ExType.bank || ExType.tapHear:
           final used = <int>{};
           for (final tok in tokens(ex.answers.first)) {

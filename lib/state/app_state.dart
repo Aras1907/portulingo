@@ -76,6 +76,7 @@ class AppState extends ChangeNotifier {
   bool useMascotAvatar = true;
   // settings
   bool soundEnabled = true, hapticsEnabled = true, speakingEnabled = true, listeningEnabled = true, variedVoices = true;
+  int noiseFilter = 1; // an index of NoiseFilter
   bool reminderOn = true;
   int reminderMinutes = 19 * 60;
   int themeMode = 0; // 0 system, 1 light, 2 dark
@@ -135,8 +136,13 @@ class AppState extends ChangeNotifier {
     daily = ints('daily');
     frozen = (p.getStringList('frozen') ?? []).toSet();
     lessonLevel = ints('lessonLevel');
-    checkpointsDone = (p.getStringList('cpDone') ?? []).map(int.parse).toSet();
-    legendaryUnits = (p.getStringList('legendary') ?? []).map(int.parse).toSet();
+    // Saved as the unit's number minus one, which is where units stood before new ones were put in between.
+    Set<int> places(String key) => {
+          for (final x in p.getStringList(key) ?? const <String>[])
+            if (unitPlace((int.tryParse(x) ?? -1) + 1) case final i when i >= 0) i,
+        };
+    checkpointsDone = places('cpDone');
+    legendaryUnits = places('legendary');
     _completeKnown(); // words marked by an earlier version
     speakSkipUntil = p.getInt('speakSkipUntil') ?? 0;
     lostStreak = p.getInt('lostStreak') ?? 0;
@@ -155,6 +161,7 @@ class AppState extends ChangeNotifier {
     speakingEnabled = p.getBool('speakingEnabled') ?? true;
     listeningEnabled = p.getBool('listeningEnabled') ?? true;
     variedVoices = p.getBool('variedVoices') ?? true;
+    noiseFilter = (p.getInt('noiseFilter') ?? 1).clamp(0, 2);
     reminderOn = p.getBool('reminderOn') ?? true;
     reminderMinutes = p.getInt('reminderMinutes') ?? 19 * 60;
     themeMode = p.getInt('themeMode') ?? 0;
@@ -209,8 +216,8 @@ class AppState extends ChangeNotifier {
     put('daily', jsonEncode(daily));
     put('frozen', frozen.toList());
     put('lessonLevel', jsonEncode(lessonLevel));
-    put('cpDone', [for (final u in checkpointsDone) '$u']);
-    put('legendary', [for (final u in legendaryUnits) '$u']);
+    put('cpDone', [for (final u in checkpointsDone) '${units[u].number - 1}']);
+    put('legendary', [for (final u in legendaryUnits) '${units[u].number - 1}']);
     put('speakSkipUntil', speakSkipUntil);
     put('lostStreak', lostStreak);
     put('lostOn', lostOn);
@@ -228,6 +235,7 @@ class AppState extends ChangeNotifier {
     put('speakingEnabled', speakingEnabled);
     put('listeningEnabled', listeningEnabled);
     put('variedVoices', variedVoices);
+    put('noiseFilter', noiseFilter);
     put('reminderOn', reminderOn);
     put('reminderMinutes', reminderMinutes);
     put('themeMode', themeMode);
@@ -385,7 +393,8 @@ class AppState extends ChangeNotifier {
   bool isDone(String id) => completed.contains(id);
   bool isUnlocked(String id) {
     final i = lessonIndex[id] ?? 0;
-    return i == 0 || completed.contains(allLessons[i - 1].id);
+    // a finished lesson stays open when a new one is put before it
+    return i == 0 || completed.contains(id) || completed.contains(allLessons[i - 1].id);
   }
 
   String? get currentId {

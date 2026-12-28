@@ -24,6 +24,9 @@ class Unit {
   final Color color, dark;
   final List<Lesson> lessons;
   const Unit(this.title, this.desc, this.tips, this.color, this.dark, this.lessons);
+
+  /// 7 for the unit with lessons u7l1, u7l2... Stays the same wherever the unit stands on the path.
+  int get number => int.parse(RegExp(r'\d+').stringMatch(lessons.first.id)!);
 }
 
 enum ExType { pick, listenPick, bank, match, listenType, blank, type, speak, tapHear, chat }

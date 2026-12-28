@@ -20,12 +20,13 @@ Every release has one signed APK, so Obtainium needs no extra settings. The app 
 
 ## What's inside
 
-- **44 units, 209 lessons in four CEFR sections**
+- **51 units, 242 lessons in four CEFR sections**
   - **A1:** greetings, people, food, the city, family, home, numbers and weather.
   - **A2:** shopping, the restaurant, health, work, travel, services, the past and future, daily routine, the imperfect tense, comparisons, requests and phone calls.
   - **B1:** telling stories, the conditional, the subjunctive, renting a flat, job interviews, the SNS (national health service), opinions, travel problems, *por* and *para*.
   - **B2:** the imperfect and future subjunctives, the personal infinitive, reported speech, the passive and the news, bureaucracy, meetings, idioms, argumentation and current affairs.
 - **Grammar guidebooks** for every unit, with pt-PT specifics such as pronoun placement, *tu* and *o senhor*, and how pt-PT differs from Brazilian Portuguese.
+- **Verb tenses:** a guide to the seven tenses used most in everyday European Portuguese, with 39 common verbs, when to use each tense, example sentences and a drill.
 - **10 exercise types:** picture choice, translation word bank, matching pairs, tap what you hear, listen and type, fill in the blank, typing, speaking (speech recognition), complete the chat, and new-word intros. Every Portuguese word has a tap-to-translate hint.
 - **Ouvir e Escrever (listening and typing)** has five modes for each level (A1, A2, B1, B2):
   - dictation
@@ -73,13 +74,14 @@ The app itself has not been tested in a study. "You probably still know about 86
 
 ### Speaking exercises
 
-- Speech is recognised on the device by [Kroko-ASR](https://huggingface.co/Banafo/Kroko-ASR)'s Portuguese community model (CC BY-SA) through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). No audio leaves the device.
+- Speech is recognised on the device by [Kroko-ASR](https://huggingface.co/Banafo/Kroko-ASR)'s Portuguese community model (CC BY-SA) through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). In noisy places [DPDFNet](https://github.com/ceva-ip/DPDFNet) (Apache 2.0) filters the background. No audio leaves the device.
 - **Android:** the model is inside the APK, so it works offline from the start.
 - **Web:** the app downloads the model (about 160 MB) from Hugging Face once and keeps it in the browser.
 - After each try you see which words were heard, can tap a missed word to hear it slowly, and can play back your own recording.
 - For a missed word the app shows what it sounded like, what that means ("pau" is a stick, "pão" is bread), and how to make the sound that differed. The tips follow spelling rules for Lisbon Portuguese; they are not measured from your voice. Meanings of words outside the course come from [Wiktionary](https://en.wiktionary.org) (CC BY-SA 4.0), prepared by `tool/make-glosses.py`.
 - The score says whether your words were **understood**. It does not grade accent, and the model does not tell European from Brazilian Portuguese. Words are compared by sound, so small slips pass, but another real word (galo for gato) does not.
 - Measured on 224 Common Voice 19 clips from 32 speakers who gave Portugal as their accent: 15% word error rate, against 56% for the Whisper base model used before 2.8. The app's check accepts 94% of those sentences, against 33% before. On 120 lesson sentences read by a synthetic European Portuguese voice it accepts 84%, and it catches 99% of wrong words and 85% of wrong words that sound similar. It was not measured on learners.
+- **Noise filter:** when the place around you is loud, one of the listens uses a recording with the background removed. Settings has Off, Auto and Always. On 40 of those Portugal clips mixed with noise as loud as the voice (engines, trains, horns, laughter), sentences passed rose from 62% to 70%; over people talking 10 dB below the voice, from 75% to 78%. When other voices are as loud as yours it still fails most of the time.
 - Each try is listened to up to three times, and a word counts if any listen heard it.
 
 On an Android emulator, start it with `tool/run-emulator.sh`: the microphone is off if the emulator runs with `-no-audio` or without host audio.
