@@ -20,8 +20,8 @@ Every release has one signed APK, so Obtainium needs no extra settings. The app 
 
 ## What's inside
 
-- **51 units, 242 lessons in four CEFR sections**
-  - **A1:** greetings, people, food, the city, family, home, numbers and weather.
+- **55 units, 261 lessons in four CEFR sections**
+  - **A1:** greetings, people, food, the city, family, home, question words, places, numbers and weather.
   - **A2:** shopping, the restaurant, health, work, travel, services, the past and future, daily routine, the imperfect tense, comparisons, requests and phone calls.
   - **B1:** telling stories, the conditional, the subjunctive, renting a flat, job interviews, the SNS (national health service), opinions, travel problems, *por* and *para*.
   - **B2:** the imperfect and future subjunctives, the personal infinitive, reported speech, the passive and the news, bureaucracy, meetings, idioms, argumentation and current affairs.

@@ -35,6 +35,7 @@ void main() {
       {'a prenda', 'o presente'}, {'a chamada', 'vou ligar'}, {'concordar', 'estar de acordo'}, {'abri', 'abrir'}, {'disse', 'dizer'}, {'o sonho', 'sonhar com'}, //
       {'vestir-se', 'usar'}, {'esperar=to wait', 'aguardar'}, {'ligar', 'telefonar'}, {'resolver', 'a solução'}, {'duvidar', 'a dúvida'}, //
       {'preocupado', 'preocupar-se'}, {'prometer', 'a promessa'}, {'perguntar', 'a pergunta'}, {'emigrar', 'a emigração'}, //
+      {'a batata', 'as batatas'}, {'o sal', 'salgado'}, {'a faca', 'cortar'}, //
     ];
     final by = <String, Set<String>>{};
     pictures.forEach((w, p) => (by[p] ??= {}).add(w));

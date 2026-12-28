@@ -13,7 +13,7 @@ import '../widgets/mascot_slot.dart';
 import 'auth.dart';
 
 const _reasons = [('✈️', 'Travel'), ('👨‍👩‍👧', 'Family and friends'), ('🎭', 'Culture'), ('💼', 'Work'), ('🧠', 'Brain training'), ('✨', 'Other')];
-const _levels = [('🌱', 'New to Portuguese', 0), ('🔤', 'I know some words', 1), ('💬', 'I can have basic conversations', 4), ('🎓', 'I am intermediate', 7)];
+const _levels = [('🌱', 'New to Portuguese', 0), ('🔤', 'I know some words', 1), ('💬', 'I can have basic conversations', 5), ('🎓', 'I am intermediate', 8)];
 const _goals = [(10, 'Casual', '5 min a day'), (20, 'Regular', '10 min a day'), (30, 'Serious', '15 min a day'), (50, 'Intense', '25 min a day')];
 
 class OnboardingFlow extends StatefulWidget {

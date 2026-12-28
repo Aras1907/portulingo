@@ -4,9 +4,10 @@ import 'course_e.dart';
 import 'course_f.dart';
 import 'course_g.dart';
 import 'course_h.dart';
+import 'course_i.dart';
 import 'verbs.dart';
 
-String? _h(String t) => hints[t] ?? hintsC[t] ?? hintsD[t] ?? hintsE[t] ?? hintsF[t] ?? hintsG[t] ?? hintsH[t] ?? _verbForms[t];
+String? _h(String t) => hints[t] ?? hintsC[t] ?? hintsD[t] ?? hintsE[t] ?? hintsF[t] ?? hintsG[t] ?? hintsH[t] ?? hintsI[t] ?? _verbForms[t];
 
 /// Every form of the everyday verbs, for the verb drills: "comíamos" -> "to eat (nós, imperfeito)".
 final Map<String, String> _verbForms = () {

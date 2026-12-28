@@ -9,6 +9,7 @@ import 'course_e.dart';
 import 'course_f.dart';
 import 'course_g.dart';
 import 'course_h.dart';
+import 'course_i.dart';
 
 final List<Unit> _baseUnits = [
   Unit('Primeiras palavras', 'Say hello, be polite, say goodbye',
@@ -303,10 +304,12 @@ List<Unit> _with(List<Unit> list, Map<int, List<Unit>> after) => [
 
 final _a1 = _with(_baseUnits, {
   2: [unitPresentBasics],
-  6: [unitPresentDaily],
-  7: [unitNumbers, unitDates],
+  3: [unitGroceries],
+  6: [unitWhereHowMuch, unitPresentDaily],
+  7: [unitAroundMe, unitNumbers, unitDates],
 });
 final _a2 = _with([...unitsA, ...unitsB, ...unitsC], {
+  9: [unitDescribe],
   17: [unitPastCommon],
   21: [unitTensesTogether],
 });

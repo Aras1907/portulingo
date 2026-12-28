@@ -43,6 +43,17 @@ void main() {
     expect(colors.toSet().length, colors.length);
   });
 
+  test('the most common everyday words are taught', () {
+    final taught = {for (final l in allLessons) for (final v in l.vocab) v.pt};
+    const common = [
+      'quem', 'o que', 'onde', 'quando', 'porquê', 'quanto', 'aqui', 'ali', 'também', 'só', 'tudo', 'nada', 'alguém', 'ninguém', //
+      'grande', 'pequeno', 'bom', 'mau', 'bonito', 'caro', 'barato', 'fácil', 'difícil', 'branco', 'preto', 'vermelho', 'azul', //
+      'a casa', 'a porta', 'a janela', 'a mesa', 'a cama', 'o carro', 'o autocarro', 'a rua', 'a pessoa', 'o homem', 'a mulher', 'a criança', //
+      'a água', 'o pão', 'o ovo', 'o frango', 'o copo', 'hoje', 'ontem', 'amanhã', 'agora', 'sempre', 'nunca', //
+    ];
+    expect(common.where((w) => !taught.contains(w)), isEmpty);
+  });
+
   test('no gerund progressive in pt text', () {
     final re = RegExp(r'\b(estou|está|estás|estamos|estão|estava)\s+\w+(ando|endo|indo)\b', caseSensitive: false);
     final all = [..._courseText(), for (final s in stories) for (final l in s.lines) l.pt, for (final u in units) u.tips];

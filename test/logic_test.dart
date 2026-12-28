@@ -138,7 +138,7 @@ void main() {
           valid(generateJumpTest(u, Random(seed)), 'jump $u');
         }
       }
-      expect(units.length, 51);
+      expect(units.length, 55);
     });
     test('listening and speaking practice', () {
       final v = [for (final l in units.first.lessons) ...l.vocab], s = [for (final l in units.first.lessons) ...l.sentences];
