@@ -418,6 +418,7 @@ class ReviewBar extends StatelessWidget {
   }
 }
 
+const _greyInk = Color(0xFF5E6D88); // on the white buttons of a grey card
 const _legend = Color(0xFF8E4DDB), _legendD = Color(0xFF6A2FB3);
 const _pathCast = [Cast.lurdes, Cast.tiago, Cast.ines, Cast.manuel, Cast.rita, Cast.bolacha, Cast.galo];
 
@@ -622,25 +623,25 @@ class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMix
 
   Widget _sticky(int u) {
     final unit = units[u];
-    final leg = app.isLegendary(u);
+    final leg = app.isLegendary(u), over = _over(u);
     return Container(
       color: C.bg,
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
       child: Chunky(
-        color: leg ? _legend : unit.color,
-        edge: leg ? _legendD : unit.dark,
+        color: over ? C.locked : leg ? _legend : unit.color,
+        edge: over ? C.lineD : leg ? _legendD : unit.dark,
         width: double.infinity,
         depth: 4,
         padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text('${cefrOf(u)} · UNIT ${u + 1}', style: ts(12, color: leg ? C.yellow : Colors.white70)),
-              Text(unit.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(18, color: Colors.white)),
+              Text('${cefrOf(u)} · UNIT ${u + 1}', style: ts(12, color: over ? C.sub : leg ? C.yellow : Colors.white70)),
+              Text(unit.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(18, color: over ? C.sub : Colors.white)),
             ]),
           ),
           Chunky(
-            color: leg ? _legendD : unit.dark,
+            color: over ? C.lineD : leg ? _legendD : unit.dark,
             edge: Colors.black26,
             depth: 3,
             radius: 12,
@@ -655,10 +656,13 @@ class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMix
 
   bool _locked(int u) => u > 0 && !app.isUnlocked(units[u].lessons.first.id);
 
+  /// Every word of the unit is known: it turns grey, and only JÁ SEI and the guidebook stay open.
+  bool _over(int u) => app.knowsUnit(u);
+
   Widget _banner(int u) {
     final unit = units[u];
-    final leg = app.isLegendary(u);
-    final color = leg ? _legend : unit.color, dark = leg ? _legendD : unit.dark;
+    final leg = app.isLegendary(u), over = _over(u);
+    final color = over ? C.locked : leg ? _legend : unit.color, dark = over ? C.lineD : leg ? _legendD : unit.dark;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Chunky(
@@ -669,9 +673,9 @@ class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMix
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(leg ? 'UNIT ${u + 1}  ·  LEGENDARY' : '${cefrOf(u)} · UNIT ${u + 1}', style: ts(13, color: leg ? C.yellow : Colors.white70)),
-              Text(unit.title, style: ts(22, color: Colors.white)),
-              Text(unit.desc, style: ts(14, color: Colors.white, w: FontWeight.w600)),
+              Text(leg ? 'UNIT ${u + 1}  ·  LEGENDARY' : '${cefrOf(u)} · UNIT ${u + 1}', style: ts(13, color: over ? C.sub : leg ? C.yellow : Colors.white70)),
+              Text(unit.title, style: ts(22, color: over ? C.sub : Colors.white)),
+              Text(over ? 'You know every word here' : unit.desc, style: ts(14, color: over ? C.sub : Colors.white, w: FontWeight.w600)),
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Wrap(spacing: 8, runSpacing: 8, children: [
@@ -682,7 +686,7 @@ class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMix
                     radius: 12,
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                     onTap: () => _known(u),
-                    child: Text('JÁ SEI', style: ts(13, color: unit.color)),
+                    child: Text('JÁ SEI', style: ts(13, color: over ? _greyInk : unit.color)),
                   ),
                   if (_locked(u)) Chunky(
                     color: Colors.white,
@@ -794,16 +798,17 @@ class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMix
     final edge = legendary ? (cleared ? C.yellowD : _legendD) : (cleared ? C.yellowD : (done ? unit.dark : C.lineD));
     final open = legendary ? app.canLegendary(u) : done;
     final sel = selected == id;
+    final known = _over(u), over = cleared || known; // grey: finished, or nothing to ask
     final node = Chunky(
       circle: true,
       width: 78,
       height: 78,
       depth: 7,
-      color: color,
-      edge: edge,
+      color: over ? C.locked : color,
+      edge: over ? C.lineD : edge,
       padding: EdgeInsets.zero,
       onTap: () => setState(() => selected = sel ? null : id),
-      child: Opacity(opacity: done ? 1 : .45, child: IconTile(legendary ? Ic.star : Ic.trophy, size: 50)),
+      child: over ? Icon(Icons.check_rounded, size: 38, color: C.sub) : Opacity(opacity: done ? 1 : .45, child: IconTile(legendary ? Ic.star : Ic.trophy, size: 50)),
     );
     final mode = legendary ? LessonMode.legendary : LessonMode.checkpoint;
     return Padding(
@@ -811,21 +816,25 @@ class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMix
       child: Column(children: [
         Transform.translate(offset: Offset(legendary ? 50 : -50, 0), child: node),
         const SizedBox(height: 4),
-        Text(legendary ? 'LEGENDARY' : 'UNIT REVIEW', style: ts(12, color: legendary ? _legend : C.sub)),
+        Text(legendary ? 'LEGENDARY' : 'UNIT REVIEW', style: ts(12, color: legendary && !over ? _legend : C.sub)),
         AnimatedSize(
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeOutCubic,
           alignment: Alignment.topCenter,
           child: sel
-              ? _card(legendary ? _legend : (done ? unit.color : C.locked), [
-                  Text(legendary ? 'Legendary challenge' : 'Unit review', style: ts(20, color: done ? Colors.white : C.sub)),
+              ? _card(over ? C.locked : legendary ? _legend : (done ? unit.color : C.locked), [
+                  Text(legendary ? 'Legendary challenge' : 'Unit review', style: ts(20, color: done && !over ? Colors.white : C.sub)),
                   Text(
-                    legendary
+                    known
+                        ? 'You know every word here. Nothing left to learn.'
+                        : cleared
+                        ? 'Done! You can play it again whenever you like.'
+                        : legendary
                         ? 'Harder questions, no hints, $maxMistakes mistakes at most. Costs nothing.'
                         : done ? '15 exercises from this whole unit.' : 'Finish every lesson in this unit first.',
-                    style: ts(14, color: done ? Colors.white70 : C.sub, w: FontWeight.w700),
+                    style: ts(14, color: done && !over ? Colors.white70 : C.sub, w: FontWeight.w700),
                   ),
-                  if (open) ...[
+                  if (open && !known) ...[
                     const SizedBox(height: 12),
                     Chunky(
                       color: Colors.white,
@@ -844,10 +853,10 @@ class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMix
                           )),
                         );
                       },
-                      child: Text(cleared ? 'PLAY AGAIN' : legendary ? 'GO LEGENDARY' : 'START REVIEW', style: ts(16, color: legendary ? _legend : unit.color)),
+                      child: Text(cleared ? 'PLAY AGAIN' : legendary ? 'GO LEGENDARY' : 'START REVIEW', style: ts(16, color: over ? _greyInk : legendary ? _legend : unit.color)),
                     ),
                   ],
-                ], border: legendary ? C.yellow : null)
+                ], border: legendary && !over ? C.yellow : null)
               : const SizedBox(width: double.infinity),
         ),
       ]),
@@ -857,10 +866,11 @@ class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMix
   Widget _node(Unit unit, Lesson l, int u, int j, String? cur) {
     final done = app.isDone(l.id), isCur = l.id == cur, open = app.isUnlocked(l.id);
     final level = app.levelOf(l.id);
+    final known = done && app.knowsLesson(l), over = known || (done && level >= 5); // grey: nothing left to learn or to earn
     final dx = sin(j * pi / 2) * 70;
-    final color = done ? C.yellow : (open ? unit.color : C.locked);
-    final edge = done ? C.yellowD : (open ? unit.dark : C.lineD);
-    final icon = done ? (level >= 5 ? Icons.workspace_premium_rounded : Icons.check_rounded) : (open ? Icons.star_rounded : Icons.lock_rounded);
+    final color = over ? C.locked : done ? C.yellow : (open ? unit.color : C.locked);
+    final edge = over ? C.lineD : done ? C.yellowD : (open ? unit.dark : C.lineD);
+    final icon = done ? (level >= 5 && !known ? Icons.workspace_premium_rounded : Icons.check_rounded) : (open ? Icons.star_rounded : Icons.lock_rounded);
     Widget node = Chunky(
       circle: true,
       width: 78,
@@ -870,22 +880,22 @@ class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMix
       edge: edge,
       padding: EdgeInsets.zero,
       onTap: () => setState(() => selected = selected == l.id ? null : l.id),
-      child: Icon(icon, size: 38, color: open ? Colors.white : C.lineD),
+      child: Icon(icon, size: 38, color: over ? C.sub : open ? Colors.white : C.lineD),
     );
-    if (level > 0) {
+    if (level > 0 && !known) {
       node = SizedBox(
         width: 96,
         height: 96,
         child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-          Positioned(top: 0, left: 0, right: 0, bottom: 0, child: CustomPaint(painter: _RingPainter(level, level >= 5 ? C.yellowD : C.yellow, C.line))),
+          Positioned(top: 0, left: 0, right: 0, bottom: 0, child: CustomPaint(painter: _RingPainter(level, over ? C.lineD : C.yellow, C.line))),
           Padding(padding: const EdgeInsets.only(bottom: 4), child: node),
           Positioned(
             right: -2,
             bottom: 2,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(color: C.card, border: Border.all(color: C.yellowD, width: 2), borderRadius: BorderRadius.circular(10)),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [const AppIcon(Ic.crown, size: 13), const SizedBox(width: 2), Text('$level', style: ts(11, color: C.yellowD))]),
+              decoration: BoxDecoration(color: C.card, border: Border.all(color: over ? C.lineD : C.yellowD, width: 2), borderRadius: BorderRadius.circular(10)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [const AppIcon(Ic.crown, size: 13), const SizedBox(width: 2), Text('$level', style: ts(11, color: over ? C.sub : C.yellowD))]),
             ),
           ),
         ]),
@@ -923,14 +933,18 @@ class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMix
           curve: Curves.easeOutCubic,
           alignment: Alignment.topCenter,
           child: sel
-              ? _card(open ? unit.color : C.locked, [
-                  Text(l.name, style: ts(20, color: open ? Colors.white : C.sub)),
+              ? _card(open && !over ? unit.color : C.locked, [
+                  Text(l.name, style: ts(20, color: open && !over ? Colors.white : C.sub)),
                   Text(
-                      open
+                      known
+                          ? 'You know every word here. Nothing left to learn.'
+                          : over
+                          ? 'Level 5 of 5. Done! You can still practise it.'
+                          : open
                           ? (done ? 'Level $level of 5. Practise again to level up (+10 XP)' : 'Lesson ${j + 1} of ${unit.lessons.length}')
                           : 'Complete the previous lesson to unlock',
-                      style: ts(14, color: open ? Colors.white70 : C.sub, w: FontWeight.w700)),
-                  if (open) ...[
+                      style: ts(14, color: open && !over ? Colors.white70 : C.sub, w: FontWeight.w700)),
+                  if ((open || over) && !known) ...[
                     const SizedBox(height: 12),
                     Chunky(
                       color: Colors.white,
@@ -940,7 +954,7 @@ class _LearnPageState extends State<LearnPage> with SingleTickerProviderStateMix
                         setState(() => selected = null);
                         startLesson(context, l);
                       },
-                      child: Text(done ? (level >= 5 ? 'PRACTISE AGAIN' : 'LEVEL UP') : 'START +10 XP', style: ts(16, color: unit.color)),
+                      child: Text(done ? (level >= 5 ? 'PRACTISE AGAIN' : 'LEVEL UP') : 'START +10 XP', style: ts(16, color: over ? _greyInk : unit.color)),
                     ),
                   ],
                 ])

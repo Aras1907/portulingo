@@ -130,6 +130,7 @@ class AppState extends ChangeNotifier {
     freezes = p.getInt('freezes') ?? 0;
     completed = (p.getStringList('done') ?? []).toSet();
     known = (p.getStringList('known') ?? []).toSet();
+    _marks++;
     mistakes = p.getStringList('mistakes') ?? [];
     daily = ints('daily');
     frozen = (p.getStringList('frozen') ?? []).toSet();
@@ -424,13 +425,16 @@ class AppState extends ChangeNotifier {
 
   // ---------- memory ----------
   Map<String, Vocab>? _deck;
-  int _deckDone = -1, _deckKnown = -1;
+  (int, int, int)? _deckAt;
+  int _marks = 0;
+
+  /// Changes whenever a lesson is finished or a word is marked or unmarked as known.
+  (int, int, int) get courseState => (completed.length, known.length, _marks);
 
   /// Words to keep alive: everything from finished lessons except what the user marked as known.
   Map<String, Vocab> get deck {
-    if (_deck == null || _deckDone != completed.length || _deckKnown != known.length) {
-      _deckDone = completed.length;
-      _deckKnown = known.length;
+    if (_deck == null || _deckAt != courseState) {
+      _deckAt = courseState;
       _deck = {
         for (final l in allLessons)
           if (completed.contains(l.id))
@@ -485,11 +489,19 @@ class AppState extends ChangeNotifier {
 
   bool isKnown(String pt) => known.contains(pt);
   void markKnown(Iterable<String> pts) => update(() {
+        _marks++;
         known.addAll(pts);
         mistakes.removeWhere(known.contains);
         _completeKnown();
       });
-  void unmarkKnown(Iterable<String> pts) => update(() => known.removeAll(pts));
+  void unmarkKnown(Iterable<String> pts) => update(() {
+        _marks++;
+        known.removeAll(pts);
+      });
+
+  /// Every word is marked as known, so there is nothing left to learn.
+  bool knowsLesson(Lesson l) => l.vocab.isNotEmpty && l.vocab.every((v) => known.contains(v.pt));
+  bool knowsUnit(int u) => units[u].lessons.every(knowsLesson);
 
   /// Nothing left to learn in a lesson or unit counts as having done it.
   void _completeKnown() {

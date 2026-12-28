@@ -32,8 +32,18 @@ String expandContractions(String s) => s
     .replaceAllMapped(RegExp(r"\b(\w+)'d\b"), (m) => '${m[1]} would')
     .replaceAllMapped(RegExp(r"\b(it|he|she|that|there|what|here|who|where|how)'s\b"), (m) => '${m[1]} is');
 
+final _normalized = <String, String>{};
+
 /// Lowercase, expand contractions, drop punctuation (hyphens become spaces), collapse spaces.
-String normalize(String s) => expandContractions(s)
+/// Remembered, because building one lesson asks for every course word several times.
+String normalize(String s) {
+  final seen = _normalized[s];
+  if (seen != null) return seen;
+  if (_normalized.length > 20000) _normalized.clear();
+  return _normalized[s] = _normalize(s);
+}
+
+String _normalize(String s) => expandContractions(s)
     .replaceAll("'", '')
     .replaceAll('`', '')
     .replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), ' ')

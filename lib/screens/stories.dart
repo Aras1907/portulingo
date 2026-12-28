@@ -32,16 +32,16 @@ class StoriesScreen extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 14),
       child: Chunky.outline(
         width: double.infinity,
-        fill: open ? null : C.locked,
-        line: done ? C.green : C.line,
-        edge: done ? C.greenD : C.line,
+        fill: open && !done ? null : C.locked, // a story already read is grey, and can be read again
+        line: C.line,
+        edge: C.line,
         onTap: open ? () => Navigator.push(context, slideUp(StoryPlayer(story: s))) : () => toast(context, 'Finish "$unit" to unlock this story'),
         child: Row(children: [
-          Opacity(opacity: open ? 1 : .4, child: open ? Text(s.emoji, style: const TextStyle(fontSize: 38)) : const Icon(Icons.lock_rounded, size: 38)),
+          Opacity(opacity: !open ? .4 : done ? .55 : 1, child: open ? Text(s.emoji, style: const TextStyle(fontSize: 38)) : const Icon(Icons.lock_rounded, size: 38)),
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(s.title, style: ts(17, color: open ? C.text : C.sub)),
+              Text(s.title, style: ts(17, color: open && !done ? C.text : C.sub)),
               Text(s.titleEn, style: ts(13, color: C.sub, w: FontWeight.w700)),
               const SizedBox(height: 6),
               if (open)
@@ -52,7 +52,7 @@ class StoriesScreen extends StatelessWidget {
                 Text('Finish unit ${s.unlockAfterUnit + 1} to unlock', style: ts(12, color: C.sub)),
             ]),
           ),
-          if (done) Column(children: [const Icon(Icons.check_circle_rounded, color: C.green, size: 26), Text('+$storyXp XP', style: ts(11, color: C.green))])
+          if (done) Column(children: [Icon(Icons.check_circle_rounded, color: C.sub, size: 26), Text('READ', style: ts(11, color: C.sub))])
           else if (open) Text('+$storyXp XP', style: ts(12, color: C.blue)),
         ]),
       ),

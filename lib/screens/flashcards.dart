@@ -48,10 +48,10 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: ts(20, color: Colors.white)),
+                Text(title, style: ts(20, color: onTap == null ? C.sub : Colors.white)),
                 Text(
                   sub,
-                  style: ts(14, color: Colors.white70, w: FontWeight.w700),
+                  style: ts(14, color: onTap == null ? C.sub : Colors.white70, w: FontWeight.w700),
                 ),
               ],
             ),

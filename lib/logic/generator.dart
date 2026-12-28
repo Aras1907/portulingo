@@ -356,6 +356,26 @@ Exercise _blank(Sentence s, List<Sentence> pool, Random r, {String? word}) {
       display: s.pt.first);
 }
 
+/// What the finished lessons still have to practise: words and sentences without anything marked as known.
+class LeftToLearn {
+  final Set<String> words, sentences;
+  const LeftToLearn(this.words, this.sentences);
+
+  /// Mistakes that can really be asked again.
+  List<String> mistakes(List<String> all) => [for (final m in all) if (words.contains(m) || sentences.contains(m)) m];
+}
+
+LeftToLearn? _left;
+Object? _leftAt;
+LeftToLearn leftToLearn() {
+  final at = (app, app.courseState);
+  if (_left == null || _leftAt != at) {
+    _leftAt = at;
+    _left = LeftToLearn(app.deck.keys.toSet(), {for (final s in _worth([for (final l in allLessons) if (app.isDone(l.id)) ...l.sentences])) s.pt.first});
+  }
+  return _left!;
+}
+
 /// Practice session from item keys (mistakes) or random completed items.
 List<Exercise> generatePractice(List<String> keys, List<Vocab> pv, List<Sentence> ps, [Random? rng]) {
   final r = rng ?? Random();
@@ -595,6 +615,14 @@ List<Lesson> lessonsOfLevel(String level) {
   if (sec.isEmpty) return [];
   final (_, a, b) = sec.first;
   return [for (var i = a; i < b && i < units.length; i++) ...units[i].lessons];
+}
+
+/// Which listening and writing sessions still have something to ask at [level].
+Set<LTMode> listenTypeModesLeft(String level) {
+  final ls = lessonsOfLevel(level);
+  if (_unknown([for (final l in ls) ...l.vocab]).isEmpty) return const {};
+  final sentences = _worth([for (final l in ls) ...l.sentences]).isNotEmpty;
+  return {for (final m in LTMode.values) if (sentences || (m != LTMode.dictation && m != LTMode.writing)) m};
 }
 
 /// ~12 exercises for [mode] drawn from the lessons of CEFR [level].

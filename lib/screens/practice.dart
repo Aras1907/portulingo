@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import '../data/course.dart';
+import '../data/stories.dart';
 import '../logic/generator.dart';
 import '../state/app_state.dart';
 import '../tts.dart';
 import '../models.dart';
 import '../state/srs.dart' show Strength;
+import '../state/story_progress.dart';
 import '../widgets/icons.dart';
 import 'sounds.dart';
 import 'stories.dart';
@@ -45,59 +47,70 @@ void startPractice(BuildContext context) {
 class PracticePage extends StatelessWidget {
   const PracticePage({super.key});
 
-  Widget _card(Ic icon, String title, String sub, Color c, Color d, VoidCallback? onTap) => Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: Chunky(
-          color: onTap == null ? C.locked : c,
-          edge: onTap == null ? C.lineD : d,
-          onTap: onTap,
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          child: Row(children: [
-            IconTile(icon, size: 52, dim: onTap == null),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: ts(20, color: onTap == null ? C.sub : Colors.white)),
-                Text(sub, style: ts(14, color: onTap == null ? C.sub : Colors.white70, w: FontWeight.w700)),
-              ]),
-            ),
-          ]),
-        ),
-      );
+  /// Grey when there is nothing to do ([onTap] is null), or nothing new ([read]). [done] adds a check mark.
+  Widget _card(Ic icon, String title, String sub, Color c, Color d, VoidCallback? onTap, {bool done = false, bool read = false}) {
+    final grey = onTap == null || read;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Chunky(
+        color: grey ? C.locked : c,
+        edge: grey ? C.lineD : d,
+        onTap: onTap,
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        child: Row(children: [
+          IconTile(icon, size: 52, dim: grey),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: ts(20, color: grey ? C.sub : Colors.white)),
+              Text(sub, style: ts(14, color: grey ? C.sub : Colors.white70, w: FontWeight.w700)),
+            ]),
+          ),
+          if (grey && done) Icon(Icons.check_circle_rounded, color: C.sub, size: 26),
+        ]),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: app,
+        listenable: Listenable.merge([app, storyProgress]),
         builder: (_, _) {
           final any = allLessons.any((l) => app.isDone(l.id));
-          final n = app.mistakes.length, ready = app.reviewWords().length;
-          const first = 'Finish a lesson first';
+          final left = leftToLearn(), toFix = left.mistakes(app.mistakes);
+          final n = toFix.length, ready = app.reviewWords().length;
+          final words = left.words.isNotEmpty, storiesOpen = stories.where((s) => storyUnlocked(s, app.completed)).toList();
+          final storiesRead = storiesOpen.isNotEmpty && storiesOpen.every((s) => storyProgress.isDone(s.id));
+          const first = 'Finish a lesson first', known = 'Nothing left: you know all these words';
+          // Only a choice with nothing in it turns grey; the others stay open.
+          String sub(bool open, String text, [String none = known]) => !any ? first : open ? text : words ? none : known;
+          final reviewOpen = any && ready > 0, speakOpen = any && words && left.sentences.isNotEmpty, wordsOpen = any && words;
           return ListView(padding: const EdgeInsets.all(20), children: [
             Text('Practice', style: ts(30)),
             const SizedBox(height: 14),
             if (any) const MemoryCard(),
-            _card(Ic.brain, 'Daily review', !any ? first : ready == 0 ? 'Nothing due. Review early if you like' : ready == 1 ? '1 word ready, mixed from all topics' : app.dueCount > ready ? '${app.dueCount} words due, $ready at a time' : '$ready words ready, mixed from all topics',
-                C.green, C.greenD, any ? () => startReview(context) : null),
+            _card(Ic.brain, 'Daily review', sub(reviewOpen, ready == 1 ? '1 word ready, mixed from all topics' : app.dueCount > ready ? '${app.dueCount} words due, $ready at a time' : '$ready words ready, mixed from all topics', 'Done for now. Nothing to review yet'),
+                C.green, C.greenD, reviewOpen ? () => startReview(context) : null, done: any),
             _card(Ic.target, 'Review mistakes', n == 0 ? 'No mistakes to review' : n == 1 ? '1 item to strengthen' : '$n items to strengthen', C.red, C.redD,
-                n == 0 || !any ? null : () => _go(context, app.mistakes.take(9).toList(), mistakesTitle)),
-            _card(Ic.cards, 'Cartões', !any ? first : ready == 0 ? 'All caught up. Come back tomorrow' : ready == 1 ? '1 card ready, swipe or type' : '$ready cards ready, swipe or type', C.yellowD, _amberD,
-                any ? () => Navigator.push(context, slideUp(const FlashcardsScreen())) : null),
+                n == 0 ? null : () => _go(context, toFix.take(9).toList(), mistakesTitle), done: any),
+            _card(Ic.cards, 'Cartões', sub(reviewOpen, ready == 1 ? '1 card ready, swipe or type' : '$ready cards ready, swipe or type', 'Done for now. No cards waiting'), C.yellowD, _amberD,
+                reviewOpen ? () => Navigator.push(context, slideUp(const FlashcardsScreen())) : null, done: any),
             if (app.speakingEnabled)
-              _card(Ic.mic, 'Speaking practice', any ? 'Say it out loud' : first, C.red, C.redD,
-                  any ? () => _session(context, generateSpeakingPractice(), 'Speaking') : null),
-            _card(Ic.headphones, 'Listening practice', any ? 'Train your ear' : first, C.blue, C.blueD,
-                any ? () => _session(context, generateListeningPractice(), 'Listening') : null),
-            _card(Ic.story, 'Histórias', 'Short stories with your favourite characters', C.yellowD, _amberD,
-                () => Navigator.push(context, slideUp(const StoriesScreen()))),
+              _card(Ic.mic, 'Speaking practice', sub(speakOpen, 'Say it out loud', 'No sentences left to say'), C.red, C.redD,
+                  speakOpen ? () => _session(context, generateSpeakingPractice(), 'Speaking') : null, done: any),
+            _card(Ic.headphones, 'Listening practice', sub(wordsOpen, 'Train your ear'), C.blue, C.blueD,
+                wordsOpen ? () => _session(context, generateListeningPractice(), 'Listening') : null, done: any),
+            _card(Ic.story, 'Histórias', storiesRead ? 'All open stories read. Tap to read again' : 'Short stories with your favourite characters', C.yellowD, _amberD,
+                () => Navigator.push(context, slideUp(const StoriesScreen())), done: storiesRead, read: storiesRead),
             _card(Ic.review, 'Ouvir e Escrever', 'Dictation, spelling and comprehension', C.green, C.greenD,
                 () => Navigator.push(context, slideUp(const ListenTypeScreen()))),
             _card(Ic.sound, 'Sons', 'Pronunciation guide and sound quiz', C.blueD, const Color(0xFF0F3C7A),
                 () => Navigator.push(context, slideUp(const SoundsScreen()))),
             _card(Ic.books, 'Words learned', any ? '${app.wordsLearned} words, tap to hear them' : first, C.green, C.greenD,
                 any ? () => Navigator.push(context, slideUp(const WordsScreen())) : null),
-            _card(Ic.shuffle, 'Random review', any ? 'Mix of everything you learned' : first, C.blue, C.blueD,
-                any ? () => _go(context, const [], 'Review') : null),
+            _card(Ic.shuffle, 'Random review', sub(wordsOpen, 'Mix of everything you learned'), C.blue, C.blueD,
+                wordsOpen ? () => _go(context, const [], 'Review') : null, done: any),
           ]);
         },
       );
